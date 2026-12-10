@@ -129,6 +129,15 @@
       position: relative;
       height: 190px;
       background: #26262a center / cover no-repeat;
+      touch-action: none;
+    }
+
+    .banner-preview.has-image {
+      cursor: grab;
+    }
+
+    .banner-preview.has-image:active {
+      cursor: grabbing;
     }
 
     .banner-preview::after {
@@ -397,7 +406,7 @@
             </div>
             <input type="file" id="banner-file" class="banner-file-input" accept="image/*">
             <div class="banner-actions">
-              <small class="banner-hint">Pick a wide picture: a build, a screenshot or your skin. Max 8MB. It shows at the top of your profile, on your posts and in the preview card.</small>
+              <small class="banner-hint">Pick a picture: a build, a screenshot or your skin. Max 8MB. Drag it up or down to choose the part that shows. It appears on your profile, your posts and the preview card.</small>
               <button type="button" id="banner-clear" class="btn btn-cancel">Remove</button>
             </div>
           </div>

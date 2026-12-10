@@ -405,14 +405,19 @@ async function readPath(segs) {
   return readDocument(segs);
 }
 
+// Banners are big. Keep them out of every general profile read.
+const PROFILE_COLUMNS = ['id', ...new Set(Object.values(DEFS.profiles.cols))]
+  .filter((col) => typeof col === 'string' && /^[a-z_]+$/.test(col) && col !== 'banner_url')
+  .join(',');
+
 async function readUsers(segs) {
   if (segs.length === 1) {
-    const rows = await selectRows('profiles');
+    const rows = await selectRows('profiles', { columns: PROFILE_COLUMNS });
     return mapFromRows(rows, DEFS.profiles);
   }
   const uid = segs[1];
   if (!UUID_RE.test(uid)) return null;
-  const row = await selectRow('profiles', 'id', uid);
+  const row = await selectRow('profiles', 'id', uid, PROFILE_COLUMNS);
   if (!row) return null;
   const obj = objFromRow(row, DEFS.profiles);
   if (segs.length === 2) return obj;

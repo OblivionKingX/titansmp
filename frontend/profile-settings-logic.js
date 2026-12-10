@@ -9,7 +9,7 @@ const { auth, db } = window.supabaseApp;
 /**
  * Compresses an image File to a JPEG dataURL at max 256x256px.
  */
-function compressBanner(file, maxW = 1600, maxH = 525) {
+function compressBanner(file, maxW = 1600, maxH = 525, focus = 0.5) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -24,7 +24,9 @@ function compressBanner(file, maxW = 1600, maxH = 525) {
                 const ctx = canvas.getContext('2d');
                 ctx.imageSmoothingEnabled = true;
                 ctx.imageSmoothingQuality = 'high';
-                ctx.drawImage(img, (maxW - w) / 2, (maxH - h) / 2, w, h);
+                // focus 0 shows the top of the picture, 1 shows the bottom.
+                const dy = (maxH - h) * Math.min(1, Math.max(0, focus));
+                ctx.drawImage(img, (maxW - w) / 2, dy, w, h);
 
                 // Keep the banner sharp but small enough for the database.
                 let out = canvas.toDataURL('image/jpeg', 0.86);
@@ -69,6 +71,10 @@ let currentUser = null;
 let selectedFile = null;
 let selectedBanner = null;
 let removeBanner = false;
+let bannerSource = null;   // the file the player picked
+let bannerFocus = 0.5;     // which part of the picture shows
+let bannerDirty = false;   // the player moved the picture
+let bannerJob = null;      // compression still running
 
 const optCustom = document.getElementById('opt-custom');
 const optMC = document.getElementById('opt-mc');
@@ -86,9 +92,10 @@ const bannerHead = document.getElementById('banner-preview-pfp');
 const bannerName = document.getElementById('banner-preview-name');
 
 // Show the banner in a small copy of the real profile head.
-function setBannerPreview(url) {
+function setBannerPreview(url, focus = 0.5) {
     bannerPreview.classList.toggle('has-image', Boolean(url));
     bannerPreview.style.backgroundImage = url ? `url("${url}")` : 'none';
+    bannerPreview.style.backgroundPosition = `50% ${Math.round(focus * 100)}%`;
 }
 
 function setBannerHead(pfpUrl, name) {
@@ -107,24 +114,36 @@ async function handleBannerFile(file) {
         bannerFile.value = '';
         return;
     }
-    try {
-        showNotif("Preparing banner...", "success");
-        const dataUrl = await compressBanner(file);
-        if (dataUrl.length > 900000) {
-            selectedBanner = null;
+    bannerSource = file;
+    bannerFocus = 0.5;
+    bannerDirty = false;
+
+    // Keep the job, so Save can wait for it.
+    bannerJob = (async () => {
+        try {
+            showNotif("Preparing banner...", "success");
+            const dataUrl = await compressBanner(file, 1600, 525, bannerFocus);
+            if (dataUrl.length > 900000) {
+                selectedBanner = null;
+                showNotif("That image is too detailed. Try a smaller picture.", "error");
+                return;
+            }
+            selectedBanner = dataUrl;
+            removeBanner = false;
+            setBannerPreview(dataUrl, bannerFocus);
+            showNotif("Banner ready. Press Save Changes.", "success");
+        } catch (err) {
+            console.error('Banner error:', err);
+            showNotif(err.message || "Could not read that image", "error");
+        } finally {
             bannerFile.value = '';
-            showNotif("That image is too detailed. Try a smaller picture.", "error");
-            return;
         }
-        selectedBanner = dataUrl;
-        removeBanner = false;
-        setBannerPreview(dataUrl);
-        showNotif("Banner ready. Press Save Changes.", "success");
-    } catch (err) {
-        console.error('Banner error:', err);
-        showNotif(err.message || "Could not read that image", "error");
+    })();
+
+    try {
+        await bannerJob;
     } finally {
-        bannerFile.value = '';
+        bannerJob = null;
     }
 }
 const saveBtn = document.getElementById('save-btn');
@@ -158,7 +177,6 @@ async function loadSettings() {
     // Fill editable
     mcNameInput.value = meta.username || '';
     setBannerPreview(meta.bannerUrl || null);
-    setBannerHead(meta.pfpUrl, meta.username || 'Your name');
     bioInput.value = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : '';
     const pfpUrl = meta.pfpUrl || (meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : DEFAULT_PFP);
     previewImg.src = pfpUrl;
@@ -239,10 +257,38 @@ if (bannerDrop) {
 bannerClear.onclick = () => {
     selectedBanner = null;
     removeBanner = true;
+    bannerSource = null;
+    bannerDirty = false;
     bannerFile.value = '';
     setBannerPreview(null);
     showNotif("Banner will be removed on save", "success");
 };
+
+// Drag the picture up or down to choose the part that shows.
+let dragStartY = 0;
+let dragStartFocus = 0.5;
+let isDraggingBanner = false;
+
+bannerPreview.addEventListener('pointerdown', (e) => {
+    if (!bannerSource) return;
+    isDraggingBanner = true;
+    dragStartY = e.clientY;
+    dragStartFocus = bannerFocus;
+    if (bannerPreview.setPointerCapture) bannerPreview.setPointerCapture(e.pointerId);
+});
+
+bannerPreview.addEventListener('pointermove', (e) => {
+    if (!isDraggingBanner) return;
+    const next = Math.min(1, Math.max(0, dragStartFocus - (e.clientY - dragStartY) / 160));
+    if (Math.abs(next - bannerFocus) < 0.005) return;
+    bannerFocus = next;
+    bannerDirty = true;
+    bannerPreview.style.backgroundPosition = `50% ${Math.round(bannerFocus * 100)}%`;
+});
+
+['pointerup', 'pointercancel'].forEach((ev) => bannerPreview.addEventListener(ev, () => {
+    isDraggingBanner = false;
+}));
 
 // The skin preview follows the Minecraft username when no skin name is typed.
 mcNameInput.addEventListener('input', () => {
@@ -267,6 +313,23 @@ saveBtn.onclick = async () => {
 
     saveBtn.disabled = true;
     saveBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Saving...';
+
+    // Never save before the banner picture is ready.
+    if (bannerJob) {
+        showNotif('Finishing the banner...', 'success');
+        try { await bannerJob; } catch (err) { console.warn('Banner job failed:', err); }
+    }
+    if (bannerSource && (bannerDirty || !selectedBanner)) {
+        try {
+            const dataUrl = await compressBanner(bannerSource, 1600, 525, bannerFocus);
+            if (dataUrl.length <= 900000) {
+                selectedBanner = dataUrl;
+                removeBanner = false;
+            }
+        } catch (err) {
+            console.warn('Banner crop failed:', err);
+        }
+    }
 
     console.log("Save initiated. Mode:", currentMode);
     const updates = {};

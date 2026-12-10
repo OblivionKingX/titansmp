@@ -12,9 +12,24 @@ export const ADMIN_CONFIG = {
 /**
  * Fetches comprehensive metadata for a user.
  */
+const metadataPending = new Map();
+
 export async function getUserMetadata(uid, forceRefresh = false) {
   if (!uid) return null;
   if (!forceRefresh && metadataCache.has(uid)) return metadataCache.get(uid);
+  // One fetch per user, even when many cards ask at the same time.
+  if (!forceRefresh && metadataPending.has(uid)) return metadataPending.get(uid);
+
+  const job = loadUserMetadata(uid);
+  metadataPending.set(uid, job);
+  try {
+    return await job;
+  } finally {
+    metadataPending.delete(uid);
+  }
+}
+
+async function loadUserMetadata(uid) {
 
   // Fetch role and additional ranks from Firestore
   async function fetchUserRoles(targetUid) {
