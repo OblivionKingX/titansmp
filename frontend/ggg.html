@@ -10,29 +10,17 @@
     <title>TitanNetwork - Home</title>
     <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Firebase SDK -->
+    <!-- Supabase data layer -->
     <script type="module">
-        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js';
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updateProfile } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js';
-        import { getDatabase, ref, get, set, push, onValue, update, remove, query, orderByChild, limitToLast, onDisconnect, serverTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js';
-        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-storage.js';
-        import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js';
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query as fsQuery, where, getDocs, limit, serverTimestamp as fsTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
+        import { initializeApp } from './supabase-global.js';
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updateProfile } from './supabase-global.js';
+        import { getDatabase, ref, get, set, push, onValue, update, remove, query, orderByChild, limitToLast, onDisconnect, serverTimestamp } from './supabase-global.js';
+        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from './supabase-global.js';
+        import { getFunctions, httpsCallable } from './supabase-global.js';
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query as fsQuery, where, getDocs, limit, serverTimestamp as fsTimestamp } from './supabase-global.js';
 
-        // Firebase Configuration for TitanNetwork
-        const firebaseConfig = {
-            apiKey: "AIzaSyB3FVgVVOAkxXCWUrRJZBdV03jS1KiCcn8",
-            authDomain: "titannetwork-27026.firebaseapp.com",
-            databaseURL: "https://titannetwork-27026-default-rtdb.firebaseio.com",
-            projectId: "titannetwork-27026",
-            storageBucket: "titannetwork-27026.firebasestorage.app",
-            messagingSenderId: "128456072124",
-            appId: "1:128456072124:web:0b0f71900ceea4fd2ee689",
-            measurementId: "G-7ZSFHK2T6F"
-        };
-
-        // Initialize Firebase
-        const app = initializeApp(firebaseConfig);
+        // Initialize the Supabase-backed data layer
+        const app = initializeApp();
         const auth = getAuth(app);
         const db = getDatabase(app);
         const storage = getStorage(app);
@@ -117,8 +105,8 @@
             }
         };
 
-        // Make Firebase available globally
-        window.firebaseApp = {
+        // Merge the Supabase-backed services into the shared global
+        window.supabaseApp = Object.assign(window.supabaseApp || {}, {
             auth, db, storage, fs,
             getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updateProfile,
             getDatabase, ref, get, set, push, onValue, update, remove, query, orderByChild, limitToLast, onDisconnect, serverTimestamp,
@@ -127,7 +115,7 @@
             fsDoc: doc, fsGetDoc: getDoc, fsSetDoc: setDoc, fsUpdateDoc: updateDoc, 
             fsCollection: collection, fsQuery, fsWhere: where, fsGetDocs: getDocs, fsLimit: limit, fsTimestamp,
             ADMIN_CONFIG, getUserRole, setUserRole
-        };
+        });
     </script>
     <style>
         /* ===== CSS RESET & PERFORMANCE OPTIMIZATIONS ===== */
@@ -2216,7 +2204,7 @@
             <div class="server-info">
                 <div class="jartex-ip-box" onclick="copyIP()">
                     <div class="click-to-copy-badge">Click to Copy IP</div>
-                    <div class="server-ip-text">titannetwork.eu</div>
+                    <div class="server-ip-text">play.titannetwork.eu</div>
                     <div class="player-count" id="player-count">Loading players...</div>
                 </div>
                 <p class="server-motto">Join the ultimate premium experience</p>
@@ -2515,7 +2503,7 @@
         <div class="container">
             <p>&copy; 2026 TitanNetwork. All rights reserved.</p>
             <div class="footer-links">
-                <span class="footer-link" onclick="copyIP()">IP: titannetwork.eu</span>
+                <span class="footer-link" onclick="copyIP()">IP: play.titannetwork.eu</span>
                 <a href="https://discord.gg/ExFhgvtFng" class="footer-link" onclick="joinDiscord()">Join Discord</a>
                 <a href="privacy.html" class="footer-link">Privacy Policy</a>
                 <a href="terms.html" class="footer-link">Terms of Service</a>
@@ -2580,7 +2568,7 @@
         }
 
         function copyIP() {
-            copyToClipboard('titannetwork.eu');
+            copyToClipboard('play.titannetwork.eu');
         }
 
         function joinServer() {
@@ -2588,10 +2576,10 @@
 1. Open Minecraft
 2. Click "Multiplayer"
 3. Click "Add Server"
-4. Enter: titannetwork.eu
+4. Enter: play.titannetwork.eu
 5. Click "Done" and join!`;
             alert(instructions);
-            copyToClipboard('titannetwork.eu');
+            copyToClipboard('play.titannetwork.eu');
         }
 
         function joinDiscord() {
@@ -2607,7 +2595,7 @@
 
         // Initialize Firebase after the DOM is loaded
         document.addEventListener('DOMContentLoaded', async function () {
-            const { auth, db, onAuthStateChanged, getDatabase, ref, onValue, getFunctions, httpsCallable } = window.firebaseApp;
+            const { auth, db, onAuthStateChanged, getDatabase, ref, onValue, getFunctions, httpsCallable } = window.supabaseApp;
             const functions = getFunctions();
             const getUserRole = httpsCallable(functions, 'getUserRole');
             const setUserRole = httpsCallable(functions, 'setUserRole');
@@ -2733,7 +2721,7 @@
                 userName.textContent = displayName;
 
                 // Fetch and show PFP
-                const { db, ref, get } = window.firebaseApp;
+                const { db, ref, get } = window.supabaseApp;
                 const navbarPfp = document.getElementById('navbar-pfp');
                 const userBtnContent = document.getElementById('user-btn-content');
 
@@ -2845,7 +2833,7 @@
             status.textContent = `Updating to ${roleLabels[newRole] || newRole}...`;
             status.style.color = '#aaa';
             try {
-                const { getFunctions, httpsCallable, fs, fsDoc, fsGetDoc, fsSetDoc, fsUpdateDoc, fsCollection, fsQuery, fsWhere, fsGetDocs, fsLimit, fsTimestamp, ADMIN_CONFIG, getUserRole, setUserRole } = window.firebaseApp;
+                const { getFunctions, httpsCallable, fs, fsDoc, fsGetDoc, fsSetDoc, fsUpdateDoc, fsCollection, fsQuery, fsWhere, fsGetDocs, fsLimit, fsTimestamp, ADMIN_CONFIG, getUserRole, setUserRole } = window.supabaseApp;
                 const result = await setUserRole({ targetUid, newRole });
                 if (result.data && result.data.success) {
                     status.textContent = `\u2705 Success! User ...${targetUid.slice(-6)} is now ${roleLabels[newRole] || newRole}.`;
@@ -2868,7 +2856,7 @@
             if (!confirmed) return;
             try {
                 showNotification('Claiming owner role...', 'warning');
-                const { setUserRole } = window.firebaseApp;
+                const { setUserRole } = window.supabaseApp;
                 const result = await setUserRole({ targetUid: currentUser.uid, newRole: 'owner' });
                 if (result.data && result.data.success) {
                     showNotification('\ud83c\udf89 You are now the Owner! Reloading...', 'success');
@@ -2884,7 +2872,7 @@
 
         async function login(event) {
             event.preventDefault();
-            const { auth, signInWithEmailAndPassword } = window.firebaseApp;
+            const { auth, signInWithEmailAndPassword } = window.supabaseApp;
 
             const email = document.getElementById('login-email').value.trim();
             const password = document.getElementById('login-password').value;
@@ -2947,7 +2935,7 @@
 
         async function register(event) {
             event.preventDefault();
-            const { auth, createUserWithEmailAndPassword, updateProfile, db, ref, set } = window.firebaseApp;
+            const { auth, createUserWithEmailAndPassword, updateProfile, db, ref, set } = window.supabaseApp;
 
             const username = document.getElementById('register-username').value.trim();
             const email = document.getElementById('register-email').value.trim();
@@ -3004,7 +2992,8 @@
                     email: email,
                     username: username,
                     registeredAt: Date.now(),
-                    lastLogin: Date.now()
+                    lastLogin: Date.now(),
+                    onboarded: true
                 };
                 await set(ref(db, `users/${userCredential.user.uid}`), userData);
 
@@ -3047,7 +3036,7 @@
         }
 
         async function logout() {
-            const { auth, signOut } = window.firebaseApp;
+            const { auth, signOut } = window.supabaseApp;
             try {
                 await signOut(auth);
                 showNotification('Logged out successfully');
@@ -3093,7 +3082,7 @@
             if (!currentUser) return;
 
             try {
-                const { getFunctions, httpsCallable } = window.firebaseApp;
+                const { getFunctions, httpsCallable } = window.supabaseApp;
                 const setUserRole = httpsCallable(getFunctions(), 'setUserRole');
                 
                 showNotification("Updating role...", "warning");
@@ -3210,10 +3199,10 @@
         }
 
         async function publishNews() {
-            const { storageRef, uploadBytes, getDownloadURL, push } = window.firebaseApp;
+            const { storageRef, uploadBytes, getDownloadURL, push } = window.supabaseApp;
             const publishBtn = document.getElementById('publish-news-btn');
             
-            const { auth } = window.firebaseApp;
+            const { auth } = window.supabaseApp;
             const user = auth.currentUser;
             if (!user) {
                 showNotification('You must be logged in!', 'error');
@@ -3271,7 +3260,7 @@
 
                 // Get user's profile picture from pfp node
                 let authorAvatar = 'supreme_logo1.webp'; // Default fallback
-                const { db, ref, get } = window.firebaseApp;
+                const { db, ref, get } = window.supabaseApp;
                 try {
                     const pfpSnapshot = await get(ref(db, `pfp/${user.uid}`));
                     if (pfpSnapshot.exists()) {
@@ -3322,7 +3311,7 @@
         });
 
         async function viewStats() {
-            const { db, ref, get } = window.firebaseApp;
+            const { db, ref, get } = window.supabaseApp;
 
             try {
                 const [usersSnapshot, newsSnapshot] = await Promise.all([
@@ -3382,7 +3371,7 @@
 
         async function deleteNews(id) {
             if (!confirm('Are you sure you want to delete this news article?')) return;
-            const { remove, auth } = window.firebaseApp;
+            const { remove, auth } = window.supabaseApp;
             
             const user = auth.currentUser;
             if (!user) {
@@ -3413,7 +3402,7 @@
         }
 
         async function loadOwnerNews() {
-            const { db, ref, query, orderByChild, limitToLast, onValue } = window.firebaseApp;
+            const { db, ref, query, orderByChild, limitToLast, onValue } = window.supabaseApp;
 
             try {
                 const newsRef = ref(db, 'news');
@@ -3430,7 +3419,7 @@
         }
 
         async function loadPublicNews() {
-            const { db, ref, query, orderByChild, limitToLast, onValue } = window.firebaseApp;
+            const { db, ref, query, orderByChild, limitToLast, onValue } = window.supabaseApp;
 
             try {
                 const newsRef = ref(db, 'news');
@@ -3629,7 +3618,7 @@
             const onlineCountElement = document.getElementById('online-count');
 
             try {
-                const response = await fetch('https://api.mcsrvstat.us/2/titannetwork.eu');
+                const response = await fetch('https://api.mcsrvstat.us/2/play.titannetwork.eu');
                 if (!response.ok) throw new Error('Network response was not ok');
                 const data = await response.json();
 
@@ -3670,7 +3659,7 @@
         }
 
         async function loadStaffOnline() {
-            const { db, ref, onValue, get } = window.firebaseApp;
+            const { db, ref, onValue, get } = window.supabaseApp;
             const staffListElement = document.getElementById('staff-online-list');
 
             if (!staffListElement) return;
@@ -3796,7 +3785,7 @@
 
         // Track user online presence
         function setupPresenceTracking() {
-            const { auth, db, ref, set, onDisconnect } = window.firebaseApp;
+            const { auth, db, ref, set, onDisconnect } = window.supabaseApp;
             const user = auth.currentUser;
 
             if (!user) return;

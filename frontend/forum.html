@@ -2078,20 +2078,18 @@
     </div>
     <footer>© 2026 TitanNetwork — All Rights Reserved</footer>
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-app.js";
-        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-        import { getDatabase, ref, push, set, onValue, get, remove, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
-        import { getFunctions, httpsCallable } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js";
+        import { initializeApp } from "./supabase-global.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "./supabase-global.js";
+        import { getDatabase, ref, push, set, onValue, get, remove, update } from "./supabase-global.js";
+        import { getFunctions, httpsCallable } from "./supabase-global.js";
 
-        import { firebaseConfig } from "./firebase-config.js";
-
-        // Initialize Firebase
-        const app = initializeApp(firebaseConfig);
+        // Initialize the Supabase-backed data layer
+        const app = initializeApp();
         const auth = getAuth(app);
         const db = getDatabase(app);
 
-        // Make available globally
-        window.firebaseApp = { auth, db, ref, push, set, onValue, get, remove, update, getFunctions, httpsCallable };
+        // Merge into the shared global so every module sees the same client
+        window.supabaseApp = Object.assign(window.supabaseApp || {}, { auth, db, ref, push, set, onValue, get, remove, update, getFunctions, httpsCallable });
 
         const getUserRole = async (data) => {
             const func = httpsCallable(getFunctions(app), 'getUserRole');
@@ -2876,7 +2874,8 @@ Are you sure?`)) {
                     username: username,
                     registeredAt: Date.now(),
                     lastLogin: Date.now(),
-                    uid: user.uid
+                    uid: user.uid,
+                    onboarded: true
                 });
             } catch (error) {
                 console.error('Error storing user data:', error);
@@ -4153,7 +4152,6 @@ ${!notif.read ? '<div class="notification-badge"></div>' : ''}
                 notificationCount.style.display = unreadCount > 0 ? 'flex' : 'none';
                 if (notificationItems.length > 0) {
                     notificationList.innerHTML = notificationItems.join('');
-                    // Add event listeners for notification items
                     document.querySelectorAll('.notification-item').forEach(item => {
                         item.addEventListener('click', (e) => {
                             const notificationId = e.currentTarget.getAttribute('data-notification-id');
@@ -4219,9 +4217,6 @@ ${!notif.read ? '<div class="notification-badge"></div>' : ''}
             }
         }
 
-        // ====================================
-        // AUTH STATE MANAGEMENT
-        // ====================================
         onAuthStateChanged(auth, async user => {
             if (user) {
                 console.log('User logged in:', user.email);

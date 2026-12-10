@@ -40,8 +40,9 @@
     .nav-linkss {
       list-style: none;
       display: flex;
-      gap: 20px;
+      gap: 10px;
       align-items: center;
+      flex-wrap: wrap;
     }
 
     .nav-links li a {
@@ -66,15 +67,18 @@
     }
 
     @media (max-width: 768px) {
+      nav { padding: 10px 15px; }
+
       .nav-links {
         display: none;
         flex-direction: column;
         width: 100%;
         background: #081021;
         position: absolute;
-        top: 65px;
+        top: 60px;
         left: 0;
-        padding: 18px 0;
+        padding: 12px 0;
+        z-index: 999;
       }
 
       .nav-links.show {
@@ -85,35 +89,41 @@
         display: block;
       }
 
-      .homes {
-        padding: 2px 8px;
+      .homes, .newss, .ruless, .discords, .staffs {
+        padding: 8px 14px;
+        margin: 4px 8px;
+        margin-right: 8px;
+        font-size: 0.9rem;
       }
 
-      .newss {
-        padding: 2px 8px;
-      }
+      .nav-logo { font-size: 1.2rem; }
+    }
 
-      .ruless {
-        padding: 2px 8px;
-      }
+    @media (max-width: 480px) {
+      nav { padding: 8px 12px; }
+      .nav-logo { font-size: 1rem; }
+      .container { margin: 16px auto; padding: 14px 12px; }
+      h1 { font-size: 1.3rem; }
+      h2 { font-size: 1rem; }
+      button { padding: 8px 12px; font-size: 0.9rem; }
+      .google-btn { font-size: 0.85rem !important; padding: 8px !important; }
+    }
 
-      .discords {
-        padding: 2px 8px;
-      }
-
-      .staffs {
-        padding: 2px 8px;
-      }
+    @media (max-width: 360px) {
+      .container { padding: 10px 8px; }
+      h1 { font-size: 1.1rem; }
     }
 
     .container {
       max-width: 800px;
-      margin: 36px auto;
+      width: 100%;
+      margin: 24px auto;
       background: rgba(10, 20, 40, 0.88);
-      padding: 26px;
+      padding: 20px;
       border-radius: 12px;
       box-shadow: 0 0 30px rgba(0, 180, 255, 0.35);
       text-align: center;
+      box-sizing: border-box;
     }
 
     h1 {
@@ -262,9 +272,11 @@
 
     .imgs {
       border-radius: 65px 65px;
-      margin: 1px;
+      margin: 0 auto;
+      display: block;
       box-shadow: 0 0 10px #033240, 0 0 25px #137a99;
-      margin-left: 135px;
+      max-width: 100%;
+      height: auto;
     }
 
     footer {
@@ -329,6 +341,11 @@
       <input type="email" id="loginEmail" placeholder="Email">
       <input type="password" id="loginPassword" placeholder="Password">
       <button id="loginBtn">Login</button>
+      <div style="text-align: center; margin: 15px 0; color: #8fd3ff; font-size: 0.9rem;">OR</div>
+      <button class="btn google-btn" type="button" id="googleLoginBtn1" style="width:100%;background:white;color:#333;font-weight:700;border-radius:8px;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:10px;border:none;cursor:pointer;">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:20px;">
+        Sign in with Google
+      </button>
       <p id="loginError" class="error hidden"></p>
       <p style="margin-top:10px">Don’t have an account? <a href="#" id="showRegister" class="register">Register here</a>
       </p>
@@ -338,8 +355,13 @@
       <h2>Register</h2>
       <input type="email" id="registerEmail" placeholder="Email">
       <input type="password" id="registerPassword" placeholder="Password">
-      <input type="text" id="registerUsername" placeholder="Minecraft Username">
+      <input type="text" id="registerUsername" placeholder="Your Minecraft Username">
       <button id="registerBtn">Register</button>
+      <div style="text-align: center; margin: 15px 0; color: #8fd3ff; font-size: 0.9rem;">OR</div>
+      <button class="btn google-btn" type="button" id="googleLoginBtn2" style="width:100%;background:white;color:#333;font-weight:700;border-radius:8px;padding:10px 16px;display:flex;align-items:center;justify-content:center;gap:10px;border:none;cursor:pointer;">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:20px;">
+        Sign in with Google
+      </button>
       <p id="registerError" class="error hidden"></p>
       <p id="registerSuccess" class="success hidden"></p>
       <p style="margin-top:10px">Already have an account? <a href="#" id="showLogin">Login here</a></p>
@@ -375,8 +397,8 @@
 
   <!-- Firebase & Webhook Logic -->
   <script type="module">
-    import './firebase-global.js';
-    const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, getFunctions, httpsCallable } = window.firebaseApp;
+    import './supabase-global.js';
+    const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, getFunctions, httpsCallable, GoogleAuthProvider, signInWithPopup, get, ref, db, set, fs, setDoc, doc, fsTimestamp, collection, getDocs, where, fQuery } = window.supabaseApp;
 
     const loginDiv = document.getElementById('login-div');
     const registerDiv = document.getElementById('register-div');
@@ -398,8 +420,35 @@
       const username = document.getElementById('registerUsername').value.trim();
       if (!email || !pass || !username) { registerError.textContent = "❌ Fill all fields."; registerError.classList.remove('hidden'); return; }
       try {
+        const { collection, getDocs } = window.supabaseApp;
+        const usersSnap = await getDocs(collection(window.supabaseApp.fs, "users"));
+        let usernameTaken = false;
+        usersSnap.forEach(docSnap => {
+          const data = docSnap.data();
+          if (data.username && data.username.toLowerCase() === username.toLowerCase()) {
+            usernameTaken = true;
+          }
+        });
+
+        if (usernameTaken) {
+          registerError.innerHTML = '❌ Username is already taken.<br><span style="font-size: 0.85rem; margin-top: 5px; display: block; color: #dffaff;">If someone stole your account name, please open a ticket on our <a href="https://discord.gg/ExFhgvtFng" style="color: #00eaff; text-decoration: underline;" target="_blank">Discord</a>.</span>';
+          registerError.classList.remove('hidden');
+          return;
+        }
+
         const cred = await createUserWithEmailAndPassword(auth, email, pass);
         await updateProfile(cred.user, { displayName: username });
+        
+        // Sync to RTDB and Firestore like in navbar-logic.js
+        const { db, fs, ref, set, setDoc, doc, fsTimestamp } = window.supabaseApp;
+        await set(ref(db, `users/${cred.user.uid}`), { username, email, registeredAt: Date.now(), onboarded: true });
+        await setDoc(doc(fs, "users", cred.user.uid), {
+          username,
+          email: email.toLowerCase(),
+          ranks: [],
+          updatedAt: fsTimestamp()
+        }, { merge: true });
+
         registerSuccess.textContent = "✅ Registered successfully! Please log in.";
         registerSuccess.classList.remove('hidden');
         registerDiv.classList.add('hidden'); loginDiv.classList.remove('hidden');
@@ -417,12 +466,71 @@
       try {
         await signInWithEmailAndPassword(auth, email, pass);
       } catch (err) {
-        loginError.textContent = "❌ Wrong email or password.";
+        loginError.innerHTML = '❌ Wrong email or password. If you signed up with Google, please use the <a href="#" onclick="handleGoogleLogin(event); return false;" style="color: #00eaff; text-decoration: underline; font-weight: bold;">"Sign in with Google"</a> button instead.';
         loginError.classList.remove('hidden');
       }
     };
 
     document.getElementById('logoutBtn').onclick = () => signOut(auth);
+    
+    async function handleGoogleLogin(e) {
+      e.preventDefault();
+      const provider = new GoogleAuthProvider();
+      
+      // Prefill email if entered in the login or register inputs
+      const loginEmail = document.getElementById('loginEmail')?.value.trim();
+      const registerEmail = document.getElementById('registerEmail')?.value.trim();
+      const emailHint = loginEmail || registerEmail;
+      if (emailHint) {
+        provider.setCustomParameters({ login_hint: emailHint });
+      }
+
+      try {
+        const result = await signInWithPopup(auth, provider);
+        const user = result.user;
+        const userDoc = await get(ref(db, `users/${user.uid}`));
+        if (userDoc.exists()) {
+          return;
+        }
+        let mcUsername = prompt("Welcome! Since this is your first time, please enter your Minecraft Username:");
+        while (!mcUsername || mcUsername.trim().length < 3) {
+          if (mcUsername === null) {
+            await signOut(auth);
+            return;
+          }
+          mcUsername = prompt("A valid Minecraft Username is required (min 3 characters). Please enter your Minecraft Username:");
+        }
+        mcUsername = mcUsername.trim();
+        const usersSnap = await getDocs(collection(fs, "users"));
+        let usernameTaken = false;
+        usersSnap.forEach(docSnap => {
+          const data = docSnap.data();
+          if (data.username && data.username.toLowerCase() === mcUsername.toLowerCase()) {
+            usernameTaken = true;
+          }
+        });
+        if (usernameTaken) {
+          alert("That username is already taken. If it belongs to you, open a ticket on Discord. Your account creation was aborted.");
+          await signOut(auth);
+          return;
+        }
+        await updateProfile(user, { displayName: mcUsername });
+        await set(ref(db, `users/${user.uid}`), { username: mcUsername, email: user.email, registeredAt: Date.now(), onboarded: true });
+        await setDoc(doc(fs, "users", user.uid), {
+          username: mcUsername,
+          email: user.email.toLowerCase(),
+          ranks: [],
+          updatedAt: fsTimestamp()
+        }, { merge: true });
+        alert("Account created successfully!");
+      } catch (error) {
+        console.error("Google Sign-in Error:", error);
+        alert("Google Sign-In failed: " + error.message);
+      }
+    }
+    
+    document.getElementById('googleLoginBtn1').onclick = handleGoogleLogin;
+    document.getElementById('googleLoginBtn2').onclick = handleGoogleLogin;
 
     onAuthStateChanged(auth, user => {
       if (user) { authContainer.classList.add('hidden'); reportContainer.classList.remove('hidden'); }
@@ -464,19 +572,56 @@
         ]
       };
 
+      let dbSaved = false;
       try {
-        const res = await sendWebhook({ type: "REPORT_PLAYER", payload });
+        const { db, ref, push, set } = window.supabaseApp;
+        const newReportRef = push(ref(db, 'player_reports'));
+        await set(newReportRef, {
+          yourNick,
+          reportedNick,
+          proof,
+          discord: discord || "Not Provided",
+          reporterEmail: user.email,
+          timestamp: Date.now()
+        });
+        dbSaved = true;
+      } catch (dbErr) {
+        console.error("Database save failed:", dbErr);
+      }
+
+      let webhookSent = false;
+      try {
+        const netlifyResponse = await fetch('/.netlify/functions/send-webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ type: 'REPORT_PLAYER', payload })
+        });
         
-        if (res.data.success) {
-          reportStatus.textContent = "✅ Report submitted successfully!";
-          reportStatus.classList.remove('hidden');
-          document.getElementById('reportForm').reset();
-        } else {
-          throw new Error("Backend returned false");
+        if (netlifyResponse.ok) {
+          const netlifyData = await netlifyResponse.json();
+          if (netlifyData.success) webhookSent = true;
         }
-      } catch (error) {
-        console.error(error);
-        alert("Failed to send report. Check connection or backend.");
+      } catch (netErr) {
+        console.warn("Netlify function failed, trying Firebase...", netErr);
+      }
+
+      if (!webhookSent) {
+        try {
+          const res = await sendWebhook({ type: "REPORT_PLAYER", payload });
+          if (res.data && res.data.success) {
+            webhookSent = true;
+          }
+        } catch (fbErr) {
+          console.warn("Firebase function failed:", fbErr);
+        }
+      }
+
+      if (dbSaved || webhookSent) {
+        reportStatus.textContent = "✅ Report submitted successfully!";
+        reportStatus.classList.remove('hidden');
+        document.getElementById('reportForm').reset();
+      } else {
+        alert("Failed to send report. Please try again later.");
       }
     });
 

@@ -1,15 +1,15 @@
 {
   "name": "titansmp-rcon-bridge",
   "version": "1.0.0",
-  "description": "A bridge between Minecraft RCON and Firebase Realtime Database for live leaderboards.",
+  "description": "A bridge between Minecraft RCON and Supabase (leaderboards, player data, pending purchases).",
   "main": "src/index.js",
   "scripts": {
     "start": "node src/index.js",
     "dev": "nodemon src/index.js"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
     "dotenv": "^16.4.5",
-    "firebase-admin": "^12.1.0",
     "rcon-client": "^4.2.5"
   },
   "devDependencies": {

@@ -10,12 +10,12 @@
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
   <link rel="stylesheet" href="navbar-shared.css">
   <script type="module">
-    import './firebase-global.js';
+    import './supabase-global.js';
     import { renderBadges } from './user-metadata-logic.js';
 
-    const { auth, signOut, doc, getDoc, setDoc, collection, fQuery: query, where, getDocs, limit, fOrderBy: orderBy, fsTimestamp: serverTimestamp, db, get: getRTDB, ref } = window.firebaseApp;
-    const fs = window.firebaseApp.fs;
-    const app = window.firebaseApp.app;
+    const { auth, signOut, doc, getDoc, setDoc, collection, fQuery: query, where, getDocs, limit, fOrderBy: orderBy, fsTimestamp: serverTimestamp, db, get: getRTDB, ref, set: setRTDB } = window.supabaseApp;
+    const fs = window.supabaseApp.fs;
+    const app = window.supabaseApp.app;
 
     const ADMIN_CONFIG = {
       OWNER_EMAILS: ["oblivionkingx228@gmail.com", "lowiekstaessen@gmail.com"],
@@ -154,7 +154,39 @@
       }
     };
 
-    window.adminApp = { auth, signOut, getUserRole, setUserRole, listUsers, getUidByEmail, renderBadges };
+    const loadPayoutConfig = async () => {
+      try {
+        const snap = await getRTDB(ref(db, 'config/payouts'));
+        if (snap.exists()) {
+          const data = snap.val();
+          document.getElementById('payout-date').value = data.targetDate || '';
+          document.getElementById('payout-reward-1').value = data.rewards?.['1'] || '';
+          document.getElementById('payout-reward-2').value = data.rewards?.['2'] || '';
+          document.getElementById('payout-reward-3').value = data.rewards?.['3'] || '';
+        }
+      } catch (err) {
+        console.error("Failed to load payout config:", err);
+      }
+    };
+
+    const savePayoutConfig = async () => {
+      const date = document.getElementById('payout-date').value;
+      const r1 = document.getElementById('payout-reward-1').value;
+      const r2 = document.getElementById('payout-reward-2').value;
+      const r3 = document.getElementById('payout-reward-3').value;
+      
+      try {
+        await setRTDB(ref(db, 'config/payouts'), {
+          targetDate: date,
+          rewards: { '1': r1, '2': r2, '3': r3 }
+        });
+        toast("Payout Configuration Saved!", "success");
+      } catch (err) {
+        toast("Failed to save payout config: " + err.message, "error");
+      }
+    };
+
+    window.adminApp = { auth, signOut, getUserRole, setUserRole, listUsers, getUidByEmail, renderBadges, loadPayoutConfig, savePayoutConfig };
   </script>
   <style>
     :root {
@@ -365,6 +397,12 @@
       color: white;
     }
 
+    .role-btn.banned {
+      background: #ff1744;
+      color: white;
+      border: 2px solid #b71c1c;
+    }
+
     /* ── BADGES FOR TABLE ── */
     .badge-moderator {
       background: rgba(0, 206, 209, 0.12);
@@ -520,6 +558,12 @@
       background: rgba(120, 144, 156, 0.1);
       color: var(--user);
       border: 1px solid var(--user);
+    }
+
+    .badge-banned {
+      background: rgba(255, 23, 68, 0.15);
+      color: #ff1744;
+      border: 1px solid #ff1744;
     }
 
     .action-cell {
@@ -767,6 +811,7 @@
           Developer</button>
         <button id="role-btn-staff" class="role-btn staff" onclick="applyRole('staff')">⭐ Staff</button>
         <button id="role-btn-user" class="role-btn user" onclick="applyRole('user')">👤 Regular User</button>
+        <button id="role-btn-banned" class="role-btn banned" onclick="applyRole('banned')">🚫 Ban</button>
       </div>
       <div class="status-msg" id="uid-status"></div>
     </div>
@@ -801,6 +846,33 @@
         </button>
       </div>
       <div class="status-msg" id="add-staff-status"></div>
+    </div>
+
+    <!-- PAYOUTS CONFIGURATION -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-trophy"></i> Skyblock Payouts Configuration</div>
+      <p style="margin-bottom: 15px; font-size: 0.9rem; color: var(--text-secondary);">Configure the exact date of the next payout and the rewards for the Top 3 islands.</p>
+      
+      <div style="display: flex; flex-direction: column; gap: 15px; max-width: 600px;">
+        <div>
+          <label style="display: block; margin-bottom: 5px; font-weight: bold; color: var(--text);">Payout Date & Time</label>
+          <input type="datetime-local" id="payout-date" class="uid-input" style="width: 100%;">
+        </div>
+        <div>
+          <label style="display: block; margin-bottom: 5px; font-weight: bold; color: #ffd700;">1st Place Reward</label>
+          <input type="text" id="payout-reward-1" class="uid-input" placeholder="e.g. $100 PayPal + $50 Store Credit" style="width: 100%; border-left: 4px solid #ffd700;">
+        </div>
+        <div>
+          <label style="display: block; margin-bottom: 5px; font-weight: bold; color: #c0c0c0;">2nd Place Reward</label>
+          <input type="text" id="payout-reward-2" class="uid-input" placeholder="e.g. $50 PayPal + $25 Store Credit" style="width: 100%; border-left: 4px solid #c0c0c0;">
+        </div>
+        <div>
+          <label style="display: block; margin-bottom: 5px; font-weight: bold; color: #cd7f32;">3rd Place Reward</label>
+          <input type="text" id="payout-reward-3" class="uid-input" placeholder="e.g. $25 Store Credit" style="width: 100%; border-left: 4px solid #cd7f32;">
+        </div>
+        
+        <button class="refresh-btn" style="align-self: flex-start; margin-top: 10px;" onclick="window.adminApp.savePayoutConfig()"><i class="fas fa-save"></i> Save Configuration</button>
+      </div>
     </div>
 
     <!-- MANAGE ADDITIONAL RANKS -->
@@ -858,6 +930,26 @@
           <input id="rcon-input" class="terminal-input" type="text" placeholder="type command (e.g. list, help)..."
             onkeydown="handleRconKey(event)">
           <button class="terminal-send" onclick="sendRcon()"><i class="fas fa-paper-plane"></i></button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SHOP TRANSACTIONS -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-shopping-cart"></i> Shop Transactions</div>
+      <div class="table-header">
+        <div style="display: flex; align-items: center; gap: 15px;">
+          <div id="shop-tx-count"
+            style="background: rgba(255,255,255,0.05); padding: 8px 16px; border-radius: 8px; border: 1px solid var(--border); font-size: 0.9rem;">
+            Total Transactions: <span style="color: var(--accent); font-weight: 800;">0</span>
+          </div>
+        </div>
+        <button class="refresh-btn" onclick="loadShopTransactions()"><i class="fas fa-sync-alt"></i> Refresh</button>
+      </div>
+      <div id="shop-transactions-container" style="max-height: 400px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px;">
+        <div class="empty-state">
+          <i class="fas fa-spinner fa-spin"></i>
+          <p>Loading transactions...</p>
         </div>
       </div>
     </div>
@@ -1061,7 +1153,7 @@
 
     // Helper to sync a user to the Team collection and Email Roles
     async function syncUserToTeam(uid, email, role, username = null, pfp = null) {
-      const { fs, doc, setDoc, deleteDoc, fsTimestamp } = window.firebaseApp;
+      const { fs, doc, setDoc, deleteDoc, fsTimestamp } = window.supabaseApp;
       const staffRoles = ['owner', 'co-owner', 'admin', 'moderator', 'mod', 'helper', 'staff', 'manager', 'developer', 'lead developer', 'builder'];
       const isStaffRole = role && staffRoles.includes(role.toLowerCase());
 
@@ -1112,11 +1204,12 @@
         developer: '🛠️ Developer',
         staff: '⭐ Staff',
         manager: '💎 Manager',
-        user: '👤 User'
+        user: '👤 User',
+        banned: '🚫 Banned'
       };
 
       try {
-        const { fs, db, doc, get, ref } = window.firebaseApp;
+        const { fs, db, doc, get, ref } = window.supabaseApp;
         let uid = identifier;
         let email = identifier.includes('@') ? identifier.toLowerCase() : null;
 
@@ -1180,7 +1273,7 @@
       const email = emailInput.toLowerCase();
 
       try {
-        const { db, get, ref } = window.firebaseApp;
+        const { db, get, ref } = window.supabaseApp;
         status.textContent = 'Processing...';
         status.style.color = '#aaa';
 
@@ -1228,7 +1321,7 @@
       const email = emailInput.toLowerCase();
 
       try {
-        const { fs, doc, deleteDoc } = window.firebaseApp;
+        const { fs, doc, deleteDoc } = window.supabaseApp;
         status.textContent = 'Removing from team...';
 
         const { getUidByEmail, setUserRole } = window.adminApp;
@@ -1257,7 +1350,7 @@
     async function forceMassSync() {
       const status = document.getElementById('add-staff-status');
       try {
-        const { fs, db, doc, setDoc, get, ref, getDocs, collection, fsTimestamp } = window.firebaseApp;
+        const { fs, db, doc, setDoc, get, ref, getDocs, collection, fsTimestamp } = window.supabaseApp;
         const { getUidByEmail } = window.adminApp;
 
         status.textContent = 'Starting Mass Sync... Fetching staff list...';
@@ -1334,7 +1427,7 @@
       const selectedRanks = Array.from(checks).map(c => c.value);
 
       try {
-        const { fs, doc, setDoc, fsTimestamp: serverTimestamp } = window.firebaseApp;
+        const { fs, doc, setDoc, fsTimestamp: serverTimestamp } = window.supabaseApp;
         let uid = identifier;
         // Email lookup
         if (identifier.includes('@')) {
@@ -1382,7 +1475,7 @@
     // Quick promote/demote from user table
     async function quickRole(uid, newRole) {
       try {
-        const { db, get, ref } = window.firebaseApp;
+        const { db, get, ref } = window.supabaseApp;
         const { setUserRole } = window.adminApp;
 
         // Update Primary Role
@@ -1469,6 +1562,7 @@
               <button class="inline-btn demote" onclick="quickRole('${u.uid}', 'user')" title="Demote to user">
                 ↓ User
               </button>
+              ${u.role !== 'banned' ? `<button class="inline-btn demote" style="background:#ff1744;" onclick="quickRole('${u.uid}', 'banned')" title="Ban user">🚫 Ban</button>` : `<button class="inline-btn promote" onclick="quickRole('${u.uid}', 'user')" title="Unban user">Unban</button>`}
             ` : isGameOnly ? '<span style="color:#555;font-size:0.8rem">Register to manage</span>' : '<span style="color:#555;font-size:0.8rem">(you)</span>'}
           </td>
         </tr>
@@ -1517,6 +1611,101 @@
       if (counter) counter.querySelector('span').textContent = allUsers.length;
 
       renderTable(filtered);
+    }
+
+    let shopTransactions = [];
+    async function loadShopTransactions() {
+      const container = document.getElementById('shop-transactions-container');
+      const countSpan = document.getElementById('shop-tx-count').querySelector('span');
+      container.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading...</p></div>';
+      try {
+        const { get: getRTDB, ref, db } = window.supabaseApp;
+        const snap = await getRTDB(ref(db, 'shop_transactions'));
+        shopTransactions = [];
+        if (snap.exists()) {
+          const data = snap.val();
+          shopTransactions = Object.values(data).sort((a, b) => b.timestamp - a.timestamp);
+        }
+        
+        countSpan.textContent = shopTransactions.length;
+        renderShopTransactionsTable();
+      } catch (err) {
+        container.innerHTML = `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>${err.message}</p></div>`;
+      }
+    }
+
+    function renderShopTransactionsTable() {
+      const container = document.getElementById('shop-transactions-container');
+      if (!shopTransactions.length) {
+        container.innerHTML = '<div class="empty-state"><i class="fas fa-receipt"></i><p>No transactions found.</p></div>';
+        return;
+      }
+
+      const rows = shopTransactions.map(tx => {
+        const date = new Date(tx.timestamp).toLocaleString();
+        const costStr = [];
+        if (tx.goldDeducted > 0) costStr.push(`${tx.goldDeducted} Gold`);
+        if (tx.pointsDeducted > 0) costStr.push(`${tx.pointsDeducted} Points`);
+        
+        let statusBadge = '';
+        if (tx.status === 'success') statusBadge = '<span style="color:var(--success);"><i class="fas fa-check-circle"></i> Success</span>';
+        else if (tx.status === 'queued_offline') statusBadge = '<span style="color:var(--warning);"><i class="fas fa-clock"></i> Queued (Offline)</span>';
+        else statusBadge = `<span style="color:var(--danger);"><i class="fas fa-times-circle"></i> ${tx.status}</span>`;
+
+        return `
+          <tr>
+            <td style="color:var(--text-secondary); font-size: 0.8rem;">${date}</td>
+            <td style="font-weight:bold;">${tx.buyerIgn || 'Unknown'}</td>
+            <td>${tx.recipientIgn || 'Unknown'}</td>
+            <td style="color:var(--accent);">${tx.itemId || 'Unknown'}</td>
+            <td>${costStr.join(', ') || 'Free'}</td>
+            <td>${statusBadge}</td>
+            <td>
+              <button class="inline-btn" style="background:var(--warning); color:#111;" onclick="prepareRefund('${tx.buyerIgn}', ${tx.goldDeducted}, ${tx.pointsDeducted})">Refund</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      container.innerHTML = `
+        <table class="user-table" style="width: 100%;">
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Buyer</th>
+              <th>Recipient</th>
+              <th>Item</th>
+              <th>Cost</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      `;
+    }
+
+    function prepareRefund(buyerIgn, gold, points) {
+      if (!buyerIgn || buyerIgn === 'Unknown') return;
+      
+      const input = document.getElementById('rcon-input');
+      let command = '';
+      if (gold > 0 && points > 0) {
+        alert("This purchase used both Gold and Points.\\n\\nPre-filling Gold refund. After sending, run:\\npoints give " + buyerIgn + " " + points);
+        command = `p give ${buyerIgn} ${gold}`;
+      } else if (gold > 0) {
+        command = `p give ${buyerIgn} ${gold}`;
+      } else if (points > 0) {
+        command = `points give ${buyerIgn} ${points}`; // Assuming points command is like this
+      } else {
+        alert("This transaction cost nothing.");
+        return;
+      }
+
+      input.value = command;
+      // Scroll to RCON console
+      document.getElementById('rcon-input').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      toast("RCON terminal pre-filled with refund command!");
     }
 
     // ── EMAIL LOGIC ──
@@ -1672,6 +1861,10 @@
           if (allowedRoles.includes(role)) {
             panel.classList.remove('hidden');
             loadUsers();
+            loadShopTransactions();
+            if (window.adminApp.loadPayoutConfig) {
+              window.adminApp.loadPayoutConfig();
+            }
           } else {
             blocked.classList.remove('hidden');
           }

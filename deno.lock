@@ -11,7 +11,7 @@
   "workspace": {
     "packageJson": {
       "dependencies": [
-        "npm:firebase-admin@^13.8.0",
+        "npm:firebase-admin@^12.1.0",
         "npm:minecraft-server-util@^5.4.4",
         "npm:node-fetch@^3.3.2",
         "npm:rcon-client@^4.2.5",

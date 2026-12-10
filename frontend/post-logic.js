@@ -1,12 +1,12 @@
-import { getDatabase, ref, onValue, get, push, set, serverTimestamp, update, remove } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
-import './firebase-global.js';
+import { getDatabase, ref, onValue, get, push, set, serverTimestamp, update, remove } from "./supabase-global.js";
+import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js';
+import './supabase-global.js';
 import { updateUIForUser, initNavbar } from "./navbar-logic.js";
 import { getUserMetadata, incrementUserMessageCount, renderBadges } from "./user-metadata-logic.js";
 import { initProfileCardTriggers } from "./profile-card-logic.js";
 
-const { auth, db, fs } = window.firebaseApp;
+const { auth, db, fs } = window.supabaseApp;
 
 
 // Get URL Params

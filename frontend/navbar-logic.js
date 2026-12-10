@@ -1,4 +1,4 @@
-import './firebase-global.js';
+import './supabase-global.js';
 import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js';
 
 // Access globally initialized Firebase services and functions
@@ -6,9 +6,10 @@ const {
   auth, db, fs, functions, httpsCallable,
   onAuthStateChanged, getAuth,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signOut,
+  GoogleAuthProvider, signInWithPopup,
   getDatabase, ref, onValue, get, set,
-  doc, setDoc, serverTimestamp, fsTimestamp
-} = window.firebaseApp;
+  doc, setDoc, serverTimestamp, fsTimestamp, collection, getDocs, where, fQuery
+} = window.supabaseApp;
 
 let navbarInitialized = false;
 
@@ -68,12 +69,14 @@ window.login = async function (event) {
       case 'auth/user-not-found':
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
-        errorMessage += 'Invalid email or password.'; break;
+        errorMessage += 'Invalid email or password. If you signed up with Google, please use the <a href="#" onclick="window.googleLogin(event); return false;" style="color: #00eaff; text-decoration: underline; font-weight: bold;">"Sign in with Google"</a> button below instead.'; break;
       case 'auth/too-many-requests':
         errorMessage += 'Too many attempts. Try again later.'; break;
+      case 'auth/invalid-email':
+        errorMessage += 'Please enter a valid email address.'; break;
       default: errorMessage += err.message;
     }
-    if (msg) { msg.textContent = errorMessage; msg.className = 'form-message error'; msg.style.display = 'block'; }
+    if (msg) { msg.innerHTML = errorMessage; msg.className = 'form-message error'; msg.style.display = 'block'; }
   } finally {
     if (btn) { btn.textContent = 'Login'; btn.disabled = false; }
   }
@@ -96,17 +99,39 @@ window.register = async function (event) {
   }
 
   try {
-    if (btn) { btn.textContent = 'Creating account...'; btn.disabled = true; }
+    if (btn) { btn.textContent = 'Checking username...'; btn.disabled = true; }
+
+    // Check if username is already taken (case-insensitive)
+    const { collection, getDocs } = window.supabaseApp;
+    const usersSnap = await getDocs(collection(window.supabaseApp.fs, "users"));
+    let usernameTaken = false;
+    usersSnap.forEach(docSnap => {
+      const data = docSnap.data();
+      if (data.username && data.username.toLowerCase() === username.toLowerCase()) {
+        usernameTaken = true;
+      }
+    });
+
+    if (usernameTaken) {
+      if (msg) { 
+        msg.innerHTML = 'Username is already taken.<br><span style="font-size: 0.85rem; margin-top: 5px; display: block; color: #dffaff;">If someone stole your account name, please open a ticket on our <a href="https://discord.gg/ExFhgvtFng" style="color: #00eaff; text-decoration: underline;" target="_blank">Discord</a>.</span>'; 
+        msg.className = 'form-message error'; 
+        msg.style.display = 'block'; 
+      }
+      if (btn) { btn.textContent = 'Create Account'; btn.disabled = false; }
+      return;
+    }
+
+    if (btn) { btn.textContent = 'Creating account...'; }
     const cred = await createUserWithEmailAndPassword(auth, email, password);
     await updateProfile(cred.user, { displayName: username });
     const emailKey = email.replace(/\./g, '_');
-    await set(ref(db, `users/${cred.user.uid}`), { username, email, registeredAt: Date.now() });
+    await set(ref(db, `users/${cred.user.uid}`), { username, email, registeredAt: Date.now(), onboarded: true });
 
     // Sync to Firestore for Admin search and Rank Unification
     await setDoc(doc(fs, "users", cred.user.uid), {
       username,
       email: email.toLowerCase(),
-      role: 'member',
       ranks: [], // Initial empty additional ranks
       updatedAt: fsTimestamp()
     }, { merge: true });
@@ -123,6 +148,80 @@ window.register = async function (event) {
     if (msg) { msg.textContent = errorMessage; msg.className = 'form-message error'; msg.style.display = 'block'; }
   } finally {
     if (btn) { btn.textContent = 'Create Account'; btn.disabled = false; }
+  }
+};
+
+window.googleLogin = async function (event) {
+  if (event) event.preventDefault();
+  const provider = new GoogleAuthProvider();
+  
+  // Prefill email if entered in the login or register inputs
+  const loginEmail = document.getElementById('login-email')?.value.trim();
+  const registerEmail = document.getElementById('register-email')?.value.trim();
+  const emailHint = loginEmail || registerEmail;
+  if (emailHint) {
+    provider.setCustomParameters({ login_hint: emailHint });
+  }
+
+  try {
+    const result = await signInWithPopup(auth, provider);
+    const user = result.user;
+    
+    // Check if user already exists in DB
+    const userDoc = await get(ref(db, `users/${user.uid}`));
+    const existingUser = userDoc.exists() ? userDoc.val() : null;
+    if (existingUser && existingUser.onboarded === true) {
+      // Finished account, login success
+      window.closeAuthModal();
+      return;
+    }
+    
+    // New User: Prompt for Minecraft Username
+    let mcUsername = prompt("Welcome! Since this is your first time, please enter your Minecraft Username:");
+    while (!mcUsername || mcUsername.trim().length < 3) {
+      if (mcUsername === null) {
+        // User cancelled, sign out and abort
+        await signOut(auth);
+        return;
+      }
+      mcUsername = prompt("A valid Minecraft Username is required (min 3 characters). Please enter your Minecraft Username:");
+    }
+    
+    mcUsername = mcUsername.trim();
+    
+    // Check uniqueness
+    const usersSnap = await getDocs(collection(fs, "users"));
+    let usernameTaken = false;
+    usersSnap.forEach(docSnap => {
+      const data = docSnap.data();
+      if (data.username && data.username.toLowerCase() === mcUsername.toLowerCase()) {
+        usernameTaken = true;
+      }
+    });
+
+    if (usernameTaken) {
+      alert("That username is already taken. If it belongs to you, open a ticket on Discord. Your account creation was aborted.");
+      await signOut(auth);
+      return;
+    }
+
+    // Save new user profile
+    await updateProfile(user, { displayName: mcUsername });
+    await set(ref(db, `users/${user.uid}`), { username: mcUsername, email: user.email, registeredAt: Date.now(), onboarded: true });
+    
+    await setDoc(doc(fs, "users", user.uid), {
+      username: mcUsername,
+      email: user.email.toLowerCase(),
+      ranks: [],
+      updatedAt: fsTimestamp()
+    }, { merge: true });
+
+    alert("Account created successfully!");
+    window.closeAuthModal();
+
+  } catch (error) {
+    console.error("Google Sign-in Error:", error);
+    alert("Google Sign-In failed: " + error.message);
   }
 };
 
@@ -196,6 +295,15 @@ export async function updateUIForUser(user) {
 
     const primaryRank = meta.rank?.toLowerCase() || 'user';
     const otherRanks = meta.ranks || [];
+
+    // BAN CHECK
+    if (primaryRank === 'banned') {
+      await signOut(auth);
+      if (!window.location.pathname.includes('banned.html')) {
+        window.location.href = 'banned.html';
+      }
+      return;
+    }
 
     // Determine if owner for admin panel access
     const isOwner = primaryRank === 'owner' || otherRanks.some(r => r.toLowerCase() === 'owner');
@@ -418,6 +526,36 @@ export function initNavbar() {
       if (e.target === authModal) window.closeAuthModal();
     });
   }
+
+  // Highlight active link in the navigation
+  highlightActiveLink();
+}
+
+/**
+ * Dynamically highlights the active navbar link based on the current page path
+ */
+export function highlightActiveLink() {
+  const path = window.location.pathname.toLowerCase();
+  
+  // Remove all active classes first
+  document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+  
+  if (path.includes('index.html') || path === '/' || path.endsWith('/')) {
+    document.querySelector('.nav-links .home')?.classList.add('active');
+  } else if (path.includes('forum') || path.includes('post') || path.includes('thread')) {
+    document.querySelector('.nav-links .forum')?.classList.add('active');
+  } else if (path.includes('leaderboard')) {
+    document.querySelector('.nav-links .leaderboard')?.classList.add('active');
+  } else if (path.includes('vote')) {
+    document.querySelector('.nav-links .vote')?.classList.add('active');
+  } else if (path.includes('shop')) {
+    document.querySelector('.nav-links .store')?.classList.add('active');
+  } else if (path.includes('team')) {
+    document.querySelector('.nav-links .staff')?.classList.add('active');
+  } else if (path.includes('rules') || path.includes('apply') || path.includes('appeal') || path.includes('wiki')) {
+    // Highlight "More" parent button
+    document.getElementById('moreBtn')?.classList.add('active');
+  }
 }
 
 // Global Auth Listener to keep UI in sync
@@ -433,5 +571,116 @@ onAuthStateChanged(auth, (user) => {
   }
 });
 
-// Initialize on load
-document.addEventListener('DOMContentLoaded', initNavbar);
+// Auto-load template and initialize navbar on DOMContentLoaded
+document.addEventListener('DOMContentLoaded', async () => {
+  const placeholder = document.getElementById('navbar-placeholder');
+  if (placeholder && !placeholder.innerHTML.trim()) {
+    try {
+      const response = await fetch('navbar-template.html');
+      if (response.ok) {
+        placeholder.innerHTML = await response.text();
+      }
+    } catch (err) {
+      console.error('Failed to auto-load navbar template:', err);
+    }
+  }
+  
+  initNavbar();
+  initCookieConsent();
+
+  // Re-sync UI state if auth is already resolved
+  if (auth.currentUser) {
+    updateUIForUser(auth.currentUser);
+  }
+});
+
+function initCookieConsent() {
+  if (localStorage.getItem('cookieConsentAccepted')) return;
+
+  const banner = document.createElement('div');
+  banner.id = 'cookie-consent-banner';
+  banner.innerHTML = `
+    <div class="cookie-consent-content">
+      <div class="cookie-text">
+        <i class="fas fa-cookie-bite" style="color: #ff8c00; font-size: 1.5rem;"></i>
+        <p>We use cookies to ensure you get the best experience on our website. <a href="privacy.html" style="color: #00ccff; text-decoration: underline;">Learn more</a></p>
+      </div>
+      <button id="accept-cookies-btn" class="cookie-accept-btn">Got it!</button>
+    </div>
+  `;
+
+  const style = document.createElement('style');
+  style.innerHTML = `
+    #cookie-consent-banner {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      width: 100%;
+      background: rgba(15, 20, 25, 0.95);
+      backdrop-filter: blur(10px);
+      border-top: 1px solid rgba(255, 140, 0, 0.3);
+      color: white;
+      z-index: 10000;
+      padding: 15px 20px;
+      box-shadow: 0 -5px 15px rgba(0,0,0,0.5);
+      font-family: 'Barlow', sans-serif;
+      transition: transform 0.3s ease;
+    }
+    .cookie-consent-content {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    .cookie-text {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+      flex: 1;
+    }
+    .cookie-text p {
+      margin: 0;
+      font-size: 0.95rem;
+      line-height: 1.4;
+    }
+    .cookie-accept-btn {
+      background: var(--accent-color, #ff8c00);
+      color: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 4px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: background 0.2s, transform 0.1s;
+    }
+    .cookie-accept-btn:hover {
+      background: #e67e00;
+      transform: translateY(-2px);
+    }
+    @media (max-width: 600px) {
+      .cookie-consent-content {
+        flex-direction: column;
+        text-align: center;
+      }
+      .cookie-text {
+        flex-direction: column;
+        text-align: center;
+        gap: 10px;
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+  document.body.appendChild(banner);
+
+  document.getElementById('accept-cookies-btn').addEventListener('click', () => {
+    localStorage.setItem('cookieConsentAccepted', 'true');
+    banner.style.transform = 'translateY(100%)';
+    setTimeout(() => banner.remove(), 300);
+  });
+}
+

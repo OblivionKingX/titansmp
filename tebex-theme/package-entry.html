@@ -1,0 +1,36 @@
+
+<div class="item-card">
+  <div class="item-icon">
+    {% if package.image %}
+      <img src="{{ package.image }}" alt="{{ package.name }}" style="height: 64px; object-fit: contain;">
+    {% else %}
+      <i class="fas fa-box-open" style="color: var(--accent-color);"></i>
+    {% endif %}
+  </div>
+  <h3 class="item-name">{{ package.name }}</h3>
+  
+  <div class="item-price gold" style="color: #2ecc71;">
+    <i class="fas fa-money-bill-wave"></i> {{ package.price|money }}
+  </div>
+  <a href="#" class="claim-btn" data-toggle="modal" data-target="#package-{{ package.id }}" style="text-decoration: none; display: inline-block;">
+    Purchase
+  </a>
+</div>
+
+<!-- Package Modal Structure -->
+<div class="modal fade" id="package-{{ package.id }}" tabindex="-1" role="dialog" style="display: none;">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content" style="background: #0d1b2a; border: 2px solid var(--accent-color); border-radius: 16px; text-align: center;">
+      <div class="modal-header" style="border: none;">
+        <h2 class="modal-title" style="color: white; font-weight: 800;">{{ package.name }}</h2>
+        <button type="button" class="close-modal" data-dismiss="modal" style="background: none; border: none; color: white;">&times;</button>
+      </div>
+      <div class="modal-body" style="color: var(--text-secondary); text-align: left;">
+        {{ package.description|raw }}
+      </div>
+      <div class="modal-footer" style="border: none; justify-content: center;">
+        <a href="{{ package.basketLink }}" class="confirm-btn" style="text-decoration: none; display: inline-block; width: 100%;">Add to Cart - {{ package.price|money }}</a>
+      </div>
+    </div>
+  </div>
+</div>

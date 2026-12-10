@@ -1,9 +1,9 @@
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import { getDatabase, ref, update } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-database.js";
-import './firebase-global.js';
+import { getAuth, onAuthStateChanged } from "./supabase-global.js";
+import { getDatabase, ref, update } from "./supabase-global.js";
+import './supabase-global.js';
 import { getUserMetadata } from "./user-metadata-logic.js";
 
-const { auth, db } = window.firebaseApp;
+const { auth, db } = window.supabaseApp;
 
 /**
  * Compresses an image File to a JPEG dataURL at max 256x256px.
@@ -154,7 +154,7 @@ saveBtn.onclick = async () => {
 
         // SYNC TO TEAM COLLECTION (IF STAFF)
         try {
-            const { fs, doc, setDoc, fsTimestamp } = window.firebaseApp;
+            const { fs, doc, setDoc, fsTimestamp } = window.supabaseApp;
             const meta = await getUserMetadata(currentUser.uid, true); // Get fresh rank
             const STAFF_ROLES = ['owner', 'co-owner', 'admin', 'manager', 'mod', 'moderator', 'staff', 'helper', 'developer', 'lead developer', 'builder'];
             const isStaff = STAFF_ROLES.includes((meta.rank || '').toLowerCase()) || 

@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="shop-section-header">
+  <h2><i class="fas fa-store" style="color: var(--accent-color); margin-right: 12px;"></i>Titan Store</h2>
+  {% if page.content %}
+    <div style="color: var(--text-secondary); max-width: 800px; margin: 0 auto;">
+      {{ page.content|raw }}
+    </div>
+  {% else %}
+    <p>Premium rewards for our dedicated players. Support the server and get amazing perks!</p>
+  {% endif %}
+</div>
+
+<!-- Iterate through every category and display its packages on this single page -->
+{% for category in store.categories %}
+  
+  <div class="category-section" style="margin-bottom: 60px;">
+    <div class="shop-section-header" style="padding: 20px;">
+      <h3 style="color: white; font-size: 1.8rem; text-transform: uppercase; border-bottom: 2px solid var(--accent-color); display: inline-block; padding-bottom: 5px;">
+        {{ category.name }}
+      </h3>
+      {% if category.description %}
+        <p style="margin-top: 10px;">{{ category.description|raw }}</p>
+      {% endif %}
+    </div>
+
+    {% if category.packages|length > 0 %}
+      <div class="items-grid">
+        {% for package in category.packages %}
+          {% include "package-entry.html" ignore missing %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="text-align: center; color: var(--text-secondary);">No packages available in this category.</p>
+    {% endif %}
+  </div>
+
+{% endfor %}
+{% endblock %}

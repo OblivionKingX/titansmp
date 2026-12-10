@@ -1,4 +1,4 @@
-import { db, ref, onValue } from './firebase-global.js';
+import { db, ref, onValue } from './supabase-global.js';
 
 const leaderboardBody = document.getElementById('leaderboard-body');
 const leaderboardTable = document.getElementById('leaderboard-table');

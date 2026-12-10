@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{ store.name }}</title>
+  <link rel="icon" href="/assets/img/favicon.png" type="image/x-icon">
+  <meta name="theme-color" content="#ff8c00">
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/assets/css/styles.css">
+  <link rel="stylesheet" href="/styles.css">
+  {{ head }}
+  <style>
+    {% include 'styles.css' ignore missing %}
+  </style>
+</head>
+<body>
+  <!-- HEADER -->
+  <header id="header-bg">
+    <div class="header-content">
+      <div class="server-info">
+        <div class="jartex-ip-box">
+          <div class="server-ip-text">play.titannetwork.eu</div>
+        </div>
+        <p class="server-motto">Join the ultimate premium experience</p>
+      </div>
+
+      <div class="logo-3d-container">
+        <div class="logo-3d">
+          <h2 class="titan-text">TITAN<span class="network-accent">NETWORK</span></h2>
+          <div class="logo-aura"></div>
+        </div>
+        <div class="logo-subtitle">PREMIUM MINECRAFT EXPERIENCE</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVBAR -->
+  <nav class="navbar">
+    <div class="nav-container">
+      <div class="logo" style="display: flex; align-items: center; gap: 10px;">
+        <h1 style="color: #0088cc; text-shadow: 0px 0px 10px blue; margin: 0;">TitanShop</h1>
+      </div>
+      <button class="mobile-menu-btn" onclick="document.getElementById('nav-links').classList.toggle('active')">
+        <i class="fas fa-bars"></i>
+      </button>
+      <ul class="nav-links" id="nav-links">
+        <li><a href="https://titannetwork.eu" class="home">Home</a></li>
+        <li><a href="https://titannetwork.eu/forums" class="forum">Forums</a></li>
+        <li><a href="/" class="store active">Store</a></li>
+        <li class="user-menu">
+          <a href="/checkout/basket" class="tebex-cart-btn">
+            <i class="fas fa-shopping-cart"></i> Basket ({{ basket.packages|length }})
+          </a>
+        </li>
+      </ul>
+    </div>
+  </nav>
+
+  <!-- MAIN CONTENT (INJECTED BY TEBEX) -->
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="container">
+      <p>&copy; 2026 TitanNetwork. All rights reserved.</p>
+    </div>
+  </footer>
+</body>
+</html>

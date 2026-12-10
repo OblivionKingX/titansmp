@@ -2337,7 +2337,6 @@ footer p {
     gap: 20px;
 }
 
-@media (max-width: 768px) {
     .viewer-image-container {
         height: 350px;
     }
@@ -2348,5 +2347,96 @@ footer p {
 
     .viewer-body {
         padding: var(--space-xl);
+    }
+}
+
+/* ===== GLOBAL MOBILE RESPONSIVE UTILITIES ===== */
+/* Ensures all pages benefit from these base rules */
+
+/* Prevent any element from causing horizontal overflow */
+* {
+    max-width: 100%;
+}
+
+img, video, iframe {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Tables - make scrollable on mobile */
+table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* Fix auth modal on very small screens */
+@media (max-width: 480px) {
+    .auth-content {
+        padding: 1.25rem;
+    }
+
+    .auth-modal {
+        align-items: flex-start;
+        padding-top: 1rem;
+    }
+
+    .titan-text {
+        font-size: 1.5rem !important;
+        letter-spacing: -0.5px;
+    }
+
+    .logo-subtitle {
+        font-size: 0.7rem;
+        letter-spacing: 3px;
+    }
+
+    .server-ip {
+        font-size: 1.1rem;
+    }
+
+    .section-title {
+        font-size: 1.3rem !important;
+    }
+
+    .news-archive-container {
+        grid-template-columns: 1fr !important;
+    }
+
+    .features-grid {
+        grid-template-columns: 1fr !important;
+    }
+
+    .path-buttons {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .news-actions {
+        flex-direction: column;
+    }
+
+    .news-action-btn {
+        width: 100%;
+        text-align: center;
+    }
+}
+
+@media (max-width: 360px) {
+    .titan-text {
+        font-size: 1.3rem !important;
+    }
+
+    .logo-subtitle {
+        font-size: 0.6rem;
+        letter-spacing: 2px;
+    }
+
+    .server-ip {
+        font-size: 1rem;
+    }
+
+    .path-buttons {
+        grid-template-columns: 1fr;
     }
 }

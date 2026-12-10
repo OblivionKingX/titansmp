@@ -1,0 +1,205 @@
+# TitanNetwork — Supabase setup
+
+The site no longer uses Google Firebase for data. Accounts, ranks, profile
+pictures, bios, news, forums, points, coins, shop orders and presence now live
+in Supabase (Postgres + Auth + Storage + Realtime).
+
+The browser talks to Supabase with `frontend/supabase-global.js`, which exposes
+the same function names the pages already used (`ref`, `get`, `set`, `onValue`,
+`signInWithEmailAndPassword`, …). No page had to be rewritten.
+
+```
+frontend/supabase-config.js   project URL + publishable key
+frontend/supabase-client.js   client, auth, storage, callable functions, Firestore-style API
+frontend/supabase-db.js       Realtime-Database-style API mapped onto tables
+frontend/supabase-global.js   single entry point (window.supabaseApp)
+supabase/schema.sql           tables, RLS, triggers, storage bucket, realtime
+supabase/migrate-firebase.mjs move an old Firebase export into Supabase
+supabase/functions/send-webhook  Discord webhook proxy (replaces a Cloud Function)
+```
+
+## Status (10 December 2026)
+
+Done and tested on the live project:
+
+- `schema.sql` applied: 25 tables, RLS on all of them, triggers, RPCs,
+  18 tables in the Realtime publication, public `avatars` bucket.
+- Auth: site URL `https://titannetwork.eu`, redirect allow list for the live
+  site and local dev, **Confirm email off** (sign-up logs you in).
+- Owner rows in `email_roles`, profiles backfilled for accounts made before
+  the trigger existed.
+- Browser test on a local copy of the pages: register in the modal, bio and
+  picture edit, new forum thread from the Create Post form, presence list,
+  sign out. REST test with the same keys: feed post and reply, anonymous
+  staff application. Rank escalation and coin minting from the browser are
+  refused. On the live domain the test was a guest visit only.
+- Live site deployed (Netlify CLI, 10 December 2026). The pages read Supabase
+  with the publishable key; the functions read the secret key.
+- Server keys are in place: Netlify (all contexts), GitHub Actions secrets,
+  root `.env` and `rcon-bridge/.env`.
+- The secret key was **rotated** on 10 December 2026. The old key returns 401.
+  The live key is the secret named `titanlive2026` in **Settings → API Keys**.
+  To read its value, use the reveal button there; a copy made from the masked
+  list gives you dots, not the key.
+
+Still to do, by hand:
+
+1. **Google sign-in** is off. Add the Google client id and secret in
+   Authentication → Providers, then turn the provider on.
+2. **Custom SMTP** is not set. Password-reset mails use the built-in mailer,
+   which is rate limited. Add SMTP for real traffic.
+3. Move the old Firebase data (section 5) and deploy the webhook function
+   (section 6).
+
+## 1. Restore the project
+
+The project `xlxnmitnwqzvkccodeyd` (`oblivionkingx`) was paused. Open
+<https://supabase.com/dashboard/project/xlxnmitnwqzvkccodeyd> and click
+**Restore project**. Use another project? Change both values in
+`frontend/supabase-config.js`.
+
+## 2. Create the tables
+
+Dashboard → **SQL Editor** → New query → paste all of
+`supabase/schema.sql` → **Run**.
+
+The script is idempotent. It creates:
+
+| Old Firebase node | Supabase table |
+| --- | --- |
+| `users/<uid>` | `profiles` (+ `auth.users`) |
+| `pfp/<uid>`, `bios/<uid>` | `profiles.pfp_url`, `profiles.bio` |
+| `ranks/<email key>` | `ranks` |
+| `nicknames/<email key>` | `nicknames` |
+| Firestore `users`, `email_roles`, `team` | `profiles.rank`, `email_roles`, `team` |
+| `playerData/<ign>` | `player_data` (gold, points, playtime, `data`) |
+| `point_transactions` | `point_transactions` |
+| `news` | `news` |
+| `threads/<forum>/<thread>` | `threads` |
+| `threads/<forum>/<thread>/replies` | `posts` |
+| `posts`, `posts/<id>/replies` (community feed) | `feed_posts`, `feed_replies` |
+| `online-users`, `online-staff`, `online-guests` | `presence` |
+| `leaderboard/<stat>` | `leaderboard` |
+| `shop_items`, `shop_transactions`, `pending_purchases` | same names |
+| `player_reports`, `staff_applications`, `broadcasts`, `backups` | same names |
+| `config/<key>` | `app_config` |
+| anything else | `documents` |
+
+It also creates the public `avatars` storage bucket and the RPCs
+`increment_profile_counter`, `add_player_balance` and `role_admin`, plus a
+trigger that stops a normal user from changing their own rank or e-mail.
+Coin and point balances can only be written by the service role.
+
+## 3. Auth settings
+
+Dashboard → **Authentication**:
+
+1. **URL Configuration**: already set to site URL `https://titannetwork.eu`
+   with `https://titannetwork.eu/**`, `http://localhost:3000/**`,
+   `http://localhost:8888/**` and `http://127.0.0.1:8123/**` allowed.
+   Add any other host you deploy to.
+2. **Providers → Email**: turn **Confirm email** off if you want the current
+   "register and you are logged in" flow. Leave it on if you prefer a
+   confirmation mail.
+3. **Providers → Google**: add the Google client id and secret, and the
+   `https://<project-ref>.supabase.co/auth/v1/callback` redirect URI in Google
+   Cloud Console.
+
+Owners and admins are seeded by e-mail in `email_roles`:
+`oblivionkingx228@gmail.com`, `lowiekstaessen@gmail.com` (owner),
+`tadejmuhic8@gmail.com` (co-owner).
+
+## 4. Environment variables
+
+**Netlify** (site settings → environment):
+
+```
+SUPABASE_URL=https://xlxnmitnwqzvkccodeyd.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<service_role key, never in git>
+```
+
+Keep `RCON_*`, `TEBEX_*`, `RESEND_*`, `WEBHOOK_*`.
+
+**rcon-bridge `.env`**:
+
+```
+SUPABASE_URL=https://xlxnmitnwqzvkccodeyd.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<service_role key>
+```
+
+**GitHub Actions secrets**: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+Remove the old `FIREBASE_*` secrets.
+
+**Local scripts** (root `.env`, template in `.env.example`):
+
+```
+SUPABASE_URL=https://xlxnmitnwqzvkccodeyd.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=<secret key>
+```
+
+`test-supabase.js`, `seed-shop.js` and `migrate-firebase.mjs` read this file
+with `dotenv`. Both `.env` files are in `.gitignore`.
+
+The service role key is in Dashboard → Project Settings → API keys. It bypasses
+row level security, so it belongs only on servers.
+
+## 5. Move the old data
+
+```bash
+# Firebase console -> Realtime Database -> menu -> Export JSON
+export SUPABASE_URL=https://xlxnmitnwqzvkccodeyd.supabase.co
+export SUPABASE_SERVICE_ROLE_KEY=...
+node supabase/migrate-firebase.mjs firebase-export.json --dry-run
+node supabase/migrate-firebase.mjs firebase-export.json --create-users
+```
+
+`--create-users` makes a Supabase account for every old user e-mail, so people
+can use "Forgot password". Passwords cannot leave Firebase: every user has to
+set a new one, or sign in with Google using the same address.
+
+Without the flag only the data is copied; users then sign up again with the same
+username and the script links their profile by e-mail.
+
+## 6. Deploy the webhook function
+
+```bash
+supabase functions deploy send-webhook
+supabase secrets set \
+  WEBHOOK_MEDIA_APP=... WEBHOOK_REPORT_PLAYER=... \
+  WEBHOOK_STAFF_APPLY=... WEBHOOK_UNBAN_APPEAL=...
+```
+
+The staff apply, report, appeal and media forms call it. Role changes
+(`getUserRole`, `setUserRole`, `listUsers`) run through the `role_admin` SQL
+function and do not need an edge function.
+
+## 7. Check Realtime
+
+Dashboard → **Database → Publications** → `supabase_realtime` must contain
+`profiles`, `news`, `threads`, `posts`, `feed_posts`, `feed_replies`,
+`presence`, `player_data`, `leaderboard`, `point_transactions`, `app_config`,
+`documents`. `schema.sql` adds them.
+
+Google sign-in opens a popup. If a browser blocks popups, the site falls back
+to a full redirect and the first-time "Minecraft username" prompt is skipped
+until the account is completed on the profile page.
+
+## 8. What to check after deploying
+
+- Register, log out, log in, Google login.
+- Profile picture upload and bio save (profile settings).
+- Navbar shows the right rank badge and coins/points.
+- News list and one news article with comments.
+- Forum: create thread, reply, latest post per forum, counts.
+- Leaderboard tabs and payouts page.
+- Shop: coins/points balances and one test purchase.
+- Online users widget.
+
+## Notes
+
+- `frontend/firebase-global.js`, `firebase-auth.js` and `firebase-config.js` are
+  gone. `window.firebaseApp` still exists as an alias of `window.supabaseApp`
+  for older snippets and can be removed later.
+- `firebase.json` now only keeps the static hosting block.
+- Points and coins are written only by the service role (rcon bridge, shop
+  function). Browser sessions cannot change balances.

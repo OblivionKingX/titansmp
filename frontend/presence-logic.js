@@ -14,7 +14,7 @@ export function stopPresenceHeartbeat() {
 }
 
 export function startPresenceHeartbeat() {
-  const { auth, db, ref, update } = window.firebaseApp;
+  const { auth, db, ref, update } = window.supabaseApp;
   const user = auth.currentUser;
   if (!user) return;
 
@@ -67,7 +67,7 @@ export function startPresenceHeartbeat() {
 
 // Track user online presence
 export async function setupPresenceTracking(existingMeta = null) {
-  const { auth, db, ref, set, onDisconnect, onValue } = window.firebaseApp;
+  const { auth, db, ref, set, onDisconnect, onValue } = window.supabaseApp;
   const user = auth.currentUser;
 
   if (!user) return;
@@ -139,7 +139,7 @@ export async function setupPresenceTracking(existingMeta = null) {
 }
 
 export function cleanupPresenceOnLogout() {
-  const { auth, db, ref, set } = window.firebaseApp;
+  const { auth, db, ref, set } = window.supabaseApp;
 
   if (presenceListenerAttachedFor) {
     const userStatusRef = ref(db, `online-users/${presenceListenerAttachedFor}`);

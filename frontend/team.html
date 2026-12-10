@@ -561,10 +561,36 @@
     }
 
     /* ── MOBILE ── */
+    @media (max-width: 1100px) {
+      .titan-text { font-size: 3.5rem; }
+    }
+
     @media (max-width: 768px) {
       .hero { padding-top: 100px; }
-      .controls-wrapper { flex-direction: column; }
+      .controls-wrapper { flex-direction: column; gap: 10px; }
       .staff-grid { grid-template-columns: 1fr; }
+      #header-bg { min-height: auto; padding: 60px 0 30px; }
+      .titan-text { font-size: 2.5rem; }
+      .hero-logo { height: 80px; }
+      .logo-subtitle { font-size: 0.7rem; letter-spacing: 2px; }
+      .header-content { padding: 2rem 1rem; }
+    }
+
+    @media (max-width: 480px) {
+      .titan-text { font-size: 1.9rem; letter-spacing: -0.5px; }
+      .hero-logo { height: 60px; }
+      .logo-subtitle { font-size: 0.6rem; letter-spacing: 1.5px; }
+      .header-content { padding: 1.5rem 0.75rem; }
+      .staff-grid { gap: 8px; padding: 10px; }
+      .controls-wrapper { padding: 10px; }
+      .search-box input { font-size: 0.9rem; padding: 10px 10px 10px 40px; }
+      .filter-box select { padding: 0 12px; font-size: 0.85rem; }
+      .container { padding: 0 12px; }
+    }
+
+    @media (max-width: 360px) {
+      .titan-text { font-size: 1.5rem; }
+      .hero-logo { height: 50px; }
     }
   </style>
 </head>
@@ -660,12 +686,17 @@
         <input id="login-password" type="password" class="form-control" placeholder="Enter your password" minlength="6" required>
       </div>
       <button id="login-btn" class="btn" type="submit" style="width:100%;background:var(--accent-color);color:#003366;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;">Login</button>
+      <div style="text-align: center; margin: 15px 0; color: #8fd3ff; font-size: 0.9rem;">OR</div>
+      <button class="btn google-btn" type="button" onclick="window.googleLogin(event)" style="width:100%;background:white;color:#333;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;display:flex;align-items:center;justify-content:center;gap:10px;border:none;cursor:pointer;">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:20px;">
+        Sign in with Google
+      </button>
     </form>
     <form id="register-form" class="auth-form">
       <div id="register-message" class="form-message"></div>
       <div class="form-group">
-        <label for="register-username">Username</label>
-        <input id="register-username" type="text" class="form-control" placeholder="Choose a username" minlength="3" maxlength="20" required>
+        <label for="register-username">Your Minecraft Username</label>
+        <input id="register-username" type="text" class="form-control" placeholder="Your Minecraft Username" minlength="3" maxlength="20" required>
       </div>
       <div class="form-group">
         <label for="register-email">Email</label>
@@ -680,6 +711,11 @@
         <input id="register-confirm-password" type="password" class="form-control" placeholder="Re-enter your password" minlength="6" required>
       </div>
       <button id="register-btn" class="btn" type="submit" style="width:100%;background:var(--accent-color);color:#003366;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;">Create Account</button>
+      <div style="text-align: center; margin: 15px 0; color: #8fd3ff; font-size: 0.9rem;">OR</div>
+      <button class="btn google-btn" type="button" onclick="window.googleLogin(event)" style="width:100%;background:white;color:#333;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;display:flex;align-items:center;justify-content:center;gap:10px;border:none;cursor:pointer;">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:20px;">
+        Sign in with Google
+      </button>
     </form>
   </div>
 </div>
@@ -755,12 +791,12 @@
   </div>
 
   <script type="module">
-    import './firebase-global.js';
+    import './supabase-global.js';
     import { updateUIForUser, initNavbar } from './navbar-logic.js';
     import { renderBadges, getUserMetadata } from './user-metadata-logic.js';
     import { 
       auth, db, fs, ref, get, onValue, setDoc, deleteDoc, doc, collection, getDocs, onAuthStateChanged, fsTimestamp, fQuery, where, limit
-    } from './firebase-global.js';
+    } from './supabase-global.js';
     import { initProfileCardTriggers } from './profile-card-logic.js';
 
     // --- SHARED UTILITIES (FROM INDEX) ---
@@ -777,10 +813,10 @@
       });
     };
 
-    window.copyIP = function() { window.copyToClipboard('titannetwork.eu'); };
+    window.copyIP = function() { window.copyToClipboard('play.titannetwork.eu'); };
 
     window.joinServer = function() {
-      const instructions = `To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: titannetwork.eu\n5. Click "Done" and join!`;
+      const instructions = `To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: play.titannetwork.eu\n5. Click "Done" and join!`;
       alert(instructions);
       window.copyIP();
     };
@@ -793,7 +829,7 @@
       const playerCount = document.getElementById('player-count');
       if (!playerCount) return;
       try {
-        const response = await fetch('https://api.mcsrvstat.us/2/titannetwork.eu');
+        const response = await fetch('https://api.mcsrvstat.us/2/play.titannetwork.eu');
         const data = await response.json();
         if (data.online) {
           const count = data.players?.online || 0;

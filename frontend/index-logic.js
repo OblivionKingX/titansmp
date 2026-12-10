@@ -1,4 +1,4 @@
-import './firebase-global.js';
+import './supabase-global.js';
 import { updateUIForUser, initNavbar } from './navbar-logic.js';
 import { getUserMetadata } from './user-metadata-logic.js';
 
@@ -6,7 +6,7 @@ import { getUserMetadata } from './user-metadata-logic.js';
 const {
     auth, db, onAuthStateChanged,
     ref, onValue, get, push, set, remove, query, orderByChild, limitToLast, serverTimestamp
-} = window.firebaseApp;
+} = window.supabaseApp;
 
 let userRanks = [];
 let currentPathRole = null;
@@ -54,10 +54,10 @@ window.copyToClipboard = function (text) {
     });
 };
 
-window.copyIP = function () { window.copyToClipboard('titannetwork.eu'); };
+window.copyIP = function () { window.copyToClipboard('play.titannetwork.eu'); };
 
 window.joinServer = function () {
-    const instructions = `To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: titannetwork.eu\n5. Click "Done" and join!`;
+    const instructions = `To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: play.titannetwork.eu\n5. Click "Done" and join!`;
     alert(instructions);
     window.copyIP();
 };
@@ -499,7 +499,7 @@ async function updateServerStatus() {
     if (!playerCount) return;
 
     try {
-        const response = await fetch('https://api.mcsrvstat.us/2/titannetwork.eu');
+        const response = await fetch('https://api.mcsrvstat.us/2/play.titannetwork.eu');
         if (!response.ok) throw new Error('Network response fallback');
         const data = await response.json();
 
@@ -754,6 +754,40 @@ window.viewStats = async function () {
 document.addEventListener('DOMContentLoaded', async () => {
     initNavbar();
 
+    // ── Payout Banner Timer ──
+    const { onValue: _onValue, ref: _ref, db: _db } = window.supabaseApp;
+    const payoutBanner = document.getElementById('payout-banner');
+    const homeTimerEl = document.getElementById('home-payout-timer');
+    let homeTimerInterval = null;
+
+    if (payoutBanner && homeTimerEl) {
+        _onValue(_ref(_db, 'config/payouts'), (snap) => {
+            if (!snap.exists()) return;
+            const cfg = snap.val();
+            if (!cfg.targetDate) return;
+
+            payoutBanner.style.display = 'flex';
+            const target = new Date(cfg.targetDate).getTime();
+
+            if (homeTimerInterval) clearInterval(homeTimerInterval);
+            homeTimerInterval = setInterval(() => {
+                const dist = target - Date.now();
+                if (dist < 0) {
+                    homeTimerEl.textContent = 'Payouts are here!';
+                    clearInterval(homeTimerInterval);
+                    return;
+                }
+                const d = Math.floor(dist / 86400000);
+                const h = Math.floor((dist % 86400000) / 3600000);
+                const m = Math.floor((dist % 3600000) / 60000);
+                const s = Math.floor((dist % 60000) / 1000);
+                homeTimerEl.textContent = (d > 0 ? `${d}d ` : '') + `${h}h ${m}m ${s}s`;
+            }, 1000);
+        });
+    }
+
+    setInterval(updateServerStatus, 30000);
+
     try {
         const { initOnlineUsersWidgets } = await import('./online-users-logic.js');
         initOnlineUsersWidgets();
@@ -761,7 +795,6 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.error("Online widgets initialization failed:", e);
     }
 
-    setInterval(updateServerStatus, 30000);
 
     const newsForm = document.getElementById('news-creation-form');
     if (newsForm) {

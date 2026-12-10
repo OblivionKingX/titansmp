@@ -247,9 +247,10 @@
       backdrop-filter: blur(8px);
       display: none;
       justify-content: center;
-      align-items: center;
+      align-items: flex-start;
+      overflow-y: auto;
       z-index: 2000;
-      padding: var(--space-md);
+      padding: 50px var(--space-md);
     }
 
     .modal-card {
@@ -262,6 +263,8 @@
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 30px rgba(0, 191, 255, 0.1);
       position: relative;
       animation: modalFadeIn 0.3s ease-out;
+      margin: auto;
+      box-sizing: border-box;
     }
 
     @keyframes modalFadeIn {
@@ -468,6 +471,14 @@
         width: 60px;
         height: 60px;
         margin-bottom: 0;
+      }
+      .modal-overlay {
+        padding: 20px 10px;
+      }
+      .modal-card {
+        padding: var(--space-md);
+        margin: 10px auto;
+        width: 100%;
       }
     }
   </style>

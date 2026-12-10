@@ -1,9 +1,9 @@
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-auth.js";
-import './firebase-global.js';
+import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js";
+import './supabase-global.js';
 import { initNavbar, updateUIForUser } from "./navbar-logic.js";
 import { getUserMetadata, fetchUserPosts, renderBadges } from "./user-metadata-logic.js";
 
-const { auth, db, ref, onValue, query, orderByChild, equalTo, get } = window.firebaseApp;
+const { auth, db, ref, onValue, query, orderByChild, equalTo, get } = window.supabaseApp;
 
 let profileMeta = null;
 

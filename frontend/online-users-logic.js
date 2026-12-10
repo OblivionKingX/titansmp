@@ -1,7 +1,7 @@
 // frontend/online-users-logic.js
 
 export async function initOnlineUsersWidgets() {
-  const { onValue, ref, db, auth, set } = window.firebaseApp;
+  const { onValue, ref, db, auth, set } = window.supabaseApp;
   const { renderBadges } = await import('./user-metadata-logic.js');
 
   const staffListContainer = document.getElementById('staff-online-list');
@@ -150,9 +150,9 @@ export async function initOnlineUsersWidgets() {
 }
 
 function trackGuestPresence() {
-  const { auth, db, ref, set, onDisconnect, onValue } = window.firebaseApp;
+  const { auth, db, ref, set, onDisconnect, onValue } = window.supabaseApp;
 
-  const { update } = window.firebaseApp;
+  const { update } = window.supabaseApp;
   let guestListenerAttached = false;
   let guestStatusRef = null;
   let connectedRefListener = null;
@@ -239,7 +239,7 @@ const FORUM_IDS = [
 ];
 
 async function initForumStatsWidget() {
-  const { ref, db, onValue } = window.firebaseApp;
+  const { ref, db, onValue } = window.supabaseApp;
   const globalStats = {};
   
   FORUM_IDS.forEach(forumId => {

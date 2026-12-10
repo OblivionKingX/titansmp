@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TitanNetwork - Banned</title>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
+  <style>
+    :root {
+      --bg: #0a0a12;
+      --surface: #12121f;
+      --card: #1a1a2e;
+      --border: #2a2a40;
+      --danger: #ff1744;
+      --text: #e0e0f0;
+      --text-secondary: #8888aa;
+    }
+    body {
+      margin: 0;
+      font-family: 'Barlow', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      text-align: center;
+      padding: 20px;
+    }
+    .banned-container {
+      background: var(--card);
+      border: 2px solid var(--danger);
+      border-radius: 12px;
+      padding: 50px 30px;
+      max-width: 500px;
+      box-shadow: 0 10px 40px rgba(255, 23, 68, 0.2);
+    }
+    .banned-icon {
+      font-size: 5rem;
+      color: var(--danger);
+      margin-bottom: 20px;
+    }
+    .banned-title {
+      font-size: 2.2rem;
+      font-weight: 800;
+      margin: 0 0 15px 0;
+      color: white;
+    }
+    .banned-message {
+      font-size: 1.1rem;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      margin-bottom: 30px;
+    }
+    .discord-btn {
+      display: inline-block;
+      background: #5865F2;
+      color: white;
+      text-decoration: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 1.1rem;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .discord-btn:hover {
+      background: #4752C4;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="banned-container">
+    <i class="fas fa-gavel banned-icon"></i>
+    <h1 class="banned-title">Account Suspended</h1>
+    <p class="banned-message">
+      Your account has been banned from TitanNetwork for violating our community guidelines or terms of service. You no longer have access to this website.
+    </p>
+    <p class="banned-message" style="font-size: 0.95rem;">
+      If you believe this is an error, please open a ticket on our Discord.
+    </p>
+    <a href="https://discord.gg/ExFhgvtFng" target="_blank" class="discord-btn">
+      <i class="fab fa-discord" style="margin-right: 8px;"></i> Join Discord to Appeal
+    </a>
+  </div>
+
+</body>
+</html>

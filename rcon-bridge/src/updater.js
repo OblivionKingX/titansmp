@@ -1,5 +1,5 @@
 const rcon = require('./rcon');
-const firebase = require('./firebase');
+const store = require('./supabase');
 const parser = require('./parser');
 const forumSync = require('./forum-sync');
 require('dotenv').config();
@@ -24,40 +24,29 @@ class SyncManager {
   }
 
   /**
-   * Loads all players ever stored in Firebase into knownPlayers Set.
+   * Loads all players ever stored in Supabase into the knownPlayers Set.
    * This ensures we continue syncing offline players even after a bridge restart.
    */
-  async loadPlayersFromFirebase() {
+  async loadKnownPlayers() {
     try {
-      console.log('[Sync] Fetching existing player names from Firebase database...');
-      if (!firebase.db) {
-        console.warn('[Sync] Firebase database not initialized yet, skipping fetch');
+      console.log('[Sync] Fetching existing player names from Supabase...');
+      if (!store.ready) {
+        console.warn('[Sync] Supabase client not initialized yet, skipping fetch');
         return;
       }
 
-      // Load from playerData
-      const playerDataSnap = await firebase.db.ref('playerData').once('value');
-      const playerData = playerDataSnap.val() || {};
-      Object.keys(playerData).forEach(name => {
+      // player_data + leaderboard/money
+      const names = await store.getAllPlayerNames();
+      names.forEach(name => {
         const clean = parser.cleanName(name);
         if (clean && clean.length >= 3 && clean.length <= 16) {
           this.knownPlayers.add(clean);
         }
       });
 
-      // Load from leaderboard/money
-      const leaderboardSnap = await firebase.db.ref('leaderboard/money').once('value');
-      const leaderboardData = leaderboardSnap.val() || {};
-      Object.keys(leaderboardData).forEach(name => {
-        const clean = parser.cleanName(name);
-        if (clean && clean.length >= 3 && clean.length <= 16) {
-          this.knownPlayers.add(clean);
-        }
-      });
-
-      console.log(`[Sync] Loaded ${this.knownPlayers.size} unique players from Firebase.`);
+      console.log(`[Sync] Loaded ${this.knownPlayers.size} unique players from Supabase.`);
     } catch (err) {
-      console.error('[Sync] Failed to load players from Firebase:', err.message);
+      console.error('[Sync] Failed to load players from Supabase:', err.message);
     }
   }
 
@@ -115,8 +104,8 @@ class SyncManager {
     console.log('[Sync] Starting synchronization...');
 
     try {
-      // 1. Pre-load all registered players from Firebase
-      await this.loadPlayersFromFirebase();
+      // 1. Pre-load all registered players from Supabase
+      await this.loadKnownPlayers();
 
       // 2. Discover currently online players to make sure new players are instantly captured
       try {
@@ -212,13 +201,12 @@ class SyncManager {
             playtime: !isNaN(playtime) ? playtime : 0
           };
 
-          // Retrieve current points and lastPlaytime from Firebase to calculate playtime rewards
+          // Retrieve current points and lastPlaytime from Supabase to calculate playtime rewards
           let currentPoints = 0;
           let lastPlaytimeVal = 0;
           try {
-            const playerSnap = await firebase.db.ref(`playerData/${playerName}`).once('value');
-            if (playerSnap.exists()) {
-              const pData = playerSnap.val();
+            const pData = await store.getPlayerData(playerName);
+            if (pData) {
               currentPoints = pData.points || 0;
               lastPlaytimeVal = pData.lastPlaytime || 0;
             }
@@ -266,9 +254,9 @@ class SyncManager {
             metaUpdates.points = currentPoints + pointsToAward;
           }
 
-          // Write unified updates to Firebase
+          // Write unified updates to Supabase
           if (Object.keys(metaUpdates).length > 0) {
-            await firebase.updatePlayerMetadata(playerName, metaUpdates);
+            await store.updatePlayerMetadata(playerName, metaUpdates);
           }
 
           if (pointsToAward > 0) {
@@ -276,8 +264,7 @@ class SyncManager {
             
             // Log the point transaction
             try {
-              const txRef = firebase.db.ref('point_transactions').push();
-              await txRef.set({
+              await store.logPointTransaction({
                 playerName,
                 amount: pointsToAward,
                 type: 'playtime',
@@ -294,19 +281,18 @@ class SyncManager {
         }
       }
 
-      // 5. Update Firebase leaderboards for all categories
+      // 5. Update Supabase leaderboards for all categories
       for (const stat of this.objectives) {
         try {
           const statData = {};
           for (const [name, stats] of Object.entries(allStats.players)) {
-            // Ensure no invalid Firebase database keys
-            if (stats[stat] !== undefined && name && !/[.#$/\[\]]/.test(name)) {
+            if (stats[stat] !== undefined && name) {
               statData[name] = stats[stat];
             }
           }
 
           if (Object.keys(statData).length > 0) {
-            await firebase.updateLeaderboard(stat, statData);
+            await store.updateLeaderboard(stat, statData);
           }
         } catch (statErr) {
           console.error(`[Sync] Failed to update leaderboard for ${stat}:`, statErr.message);
@@ -358,14 +344,14 @@ class SyncManager {
             const cleanPrefix = this.cleanPrefix(prefixResponse);
             
             if (cleanPrefix) {
-              await firebase.updatePlayerMetadata(leaderName, { rank: cleanPrefix });
+              await store.updatePlayerMetadata(leaderName, { rank: cleanPrefix });
             }
           }
         }
       }
 
       if (Object.keys(islandData).length > 0) {
-        await firebase.updateLeaderboard('islands', islandData);
+        await store.updateLeaderboard('islands', islandData);
         console.log(`[Sync] Successfully synced ${Object.keys(islandData).length} islands.`);
       } else {
         console.log('[Sync] No valid islands found to sync.');
@@ -375,18 +361,16 @@ class SyncManager {
     }
   }
   /**
-   * Checks Firebase for pending (offline) purchases and delivers them if the player is now online.
+   * Checks Supabase for pending (offline) purchases and delivers them if the player is now online.
    */
   async deliverPendingPurchases() {
     try {
-      if (!firebase.db) return;
+      if (!store.ready) return;
 
-      const snap = await firebase.db.ref('pending_purchases').orderByChild('delivered').equalTo(false).once('value');
-      const pending = snap.val();
-      if (!pending) return;
+      const pending = await store.getPendingPurchases();
+      if (!pending.length) return;
 
-      const keys = Object.keys(pending);
-      console.log(`[PendingShop] Found ${keys.length} undelivered purchase(s). Checking online players...`);
+      console.log(`[PendingShop] Found ${pending.length} undelivered purchase(s). Checking online players...`);
 
       // Get current online player list via RCON
       let onlinePlayers = [];
@@ -403,11 +387,10 @@ class SyncManager {
         return;
       }
 
-      for (const key of keys) {
-        const purchase = pending[key];
-        const { ign, command, commands, itemId } = purchase;
+      for (const purchase of pending) {
+        const { id: key, ign, commands, itemId } = purchase;
 
-        if (!onlinePlayers.includes(ign.toLowerCase())) {
+        if (!ign || !onlinePlayers.includes(ign.toLowerCase())) {
           // Player still offline, skip
           continue;
         }
@@ -415,14 +398,14 @@ class SyncManager {
         // Player is now online — deliver the item
         try {
           console.log(`[PendingShop] Delivering pending item "${itemId}" to ${ign}...`);
-          const cmds = commands || (command ? [command] : []);
+          const cmds = commands || [];
           for (let cmd of cmds) {
             const result = await rcon.sendCommand(cmd);
             console.log(`[PendingShop] Delivered "${itemId}" command to ${ign}. RCON response: ${result}`);
           }
 
-          // Mark as delivered in Firebase
-          await firebase.db.ref(`pending_purchases/${key}`).update({ delivered: true, deliveredAt: Date.now() });
+          // Mark as delivered in Supabase
+          await store.markPendingPurchaseDelivered(key);
           console.log(`[PendingShop] Marked purchase ${key} as delivered.`);
         } catch (deliverErr) {
           console.error(`[PendingShop] Failed to deliver "${itemId}" to ${ign}:`, deliverErr.message);

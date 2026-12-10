@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="shop-section-header">
+  <h2>{{ category.name }}</h2>
+  {% if category.description %}
+    <p>{{ category.description|raw }}</p>
+  {% endif %}
+</div>
+
+<div class="shop-tabs">
+  {% for cat in store.categories %}
+    <a href="{{ cat.url }}" class="shop-tab {% if cat.id == category.id %}active{% endif %}">
+      {{ cat.name }}
+    </a>
+  {% endfor %}
+</div>
+
+{% if category.packages|length > 0 %}
+  <div class="items-grid">
+    {% for package in category.packages %}
+      {% include "package-entry.html" ignore missing %}
+    {% endfor %}
+  </div>
+{% else %}
+  <p style="text-align: center; color: var(--text-secondary);">No packages available in this category.</p>
+{% endif %}
+{% endblock %}

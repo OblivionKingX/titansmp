@@ -1,13 +1,13 @@
-functionsDirectory = "C:\\Users\\munir\\OneDrive\\Desktop\\Titansmp\\netlify\\functions"
+functionsDirectory = "C:\\Users\\munir\\OneDrive\\Desktop\\‍\\Titansmp\\netlify\\functions"
 functionsDirectoryOrigin = "config-v1"
+headersOrigin = "config"
 redirectsOrigin = "config"
 plugins = []
-headers = []
 
 [build]
-publish = "C:\\Users\\munir\\OneDrive\\Desktop\\Titansmp\\frontend"
+publish = "C:\\Users\\munir\\OneDrive\\Desktop\\‍\\Titansmp\\frontend"
 publishOrigin = "config"
-functions = "C:\\Users\\munir\\OneDrive\\Desktop\\Titansmp\\netlify\\functions"
+functions = "C:\\Users\\munir\\OneDrive\\Desktop\\‍\\Titansmp\\netlify\\functions"
 
 [build.environment]
 
@@ -26,6 +26,13 @@ functions = "C:\\Users\\munir\\OneDrive\\Desktop\\Titansmp\\netlify\\functions"
 [functions]
 
 [functions."*"]
+node_bundler = "nft"
+
+[[headers]]
+for = "/*"
+
+[headers.values]
+Cache-Control = "public, max-age=0, must-revalidate"
 
 [[redirects]]
 from = "/*"

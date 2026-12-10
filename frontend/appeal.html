@@ -7,7 +7,7 @@
   <title>TitanNetwork - Unban Appeal</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="navbar-shared.css">
   <style>
     :root {
       --primary-bg: #0f1720;
@@ -37,88 +37,6 @@
       color: var(--text-color);
       line-height: 1.6;
       min-height: 100vh;
-    }
-
-    .navbar {
-      background: var(--secondary-bg);
-      border-bottom: 2px solid var(--border-color);
-      position: sticky;
-      top: 0;
-      z-index: 1000;
-    }
-
-    .nav-container {
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 0 1rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      min-height: 70px;
-    }
-
-    .logo h1 {
-      color: var(--accent-color);
-      font-size: 1.5rem;
-      text-shadow: 0 0 10px rgba(0, 191, 255, .4);
-    }
-
-    .mobile-menu-btn {
-      display: none;
-      background: none;
-      color: var(--text-color);
-      border: none;
-      font-size: 1.5rem;
-    }
-
-    .nav-links {
-      list-style: none;
-      display: flex;
-      gap: .35rem;
-      align-items: center;
-    }
-
-    .nav-links a {
-      color: var(--text-color);
-      text-decoration: none;
-      padding: .7rem 1rem;
-      border-radius: 8px;
-      font-weight: 700;
-      display: flex;
-      gap: .4rem;
-      align-items: center;
-      transition: .25s;
-    }
-
-    .nav-links a:hover,
-    .nav-links a.active {
-      color: var(--accent-color);
-      background: var(--button-bg);
-    }
-
-    .more-btn {
-      position: relative;
-    }
-
-    .more-menu {
-      display: none;
-      position: absolute;
-      top: 100%;
-      left: 0;
-      min-width: 200px;
-      background: var(--card-bg);
-      border: 2px solid var(--border-color);
-      border-radius: 12px;
-      padding: .4rem;
-      z-index: 1000;
-    }
-
-    .more-menu.active {
-      display: block;
-    }
-
-    .more-menu li {
-      list-style: none;
     }
 
     .hero {
@@ -218,72 +136,12 @@
       padding: 1.2rem;
       color: var(--text-secondary);
     }
-
-    @media (max-width: 900px) {
-      .mobile-menu-btn {
-        display: block;
-      }
-
-      .nav-links {
-        position: fixed;
-        top: 70px;
-        left: 0;
-        right: 0;
-        background: var(--secondary-bg);
-        flex-direction: column;
-        padding: .8rem;
-        transform: translateY(-120%);
-        opacity: 0;
-        visibility: hidden;
-        transition: .25s;
-      }
-
-      .nav-links.active {
-        transform: translateY(0);
-        opacity: 1;
-        visibility: visible;
-      }
-
-      .nav-links li,
-      .nav-links a {
-        width: 100%;
-        justify-content: center;
-      }
-
-      .more-menu {
-        position: static;
-        width: 100%;
-      }
-    }
   </style>
 </head>
 
 <body>
-  <nav class="navbar">
-    <div class="nav-container">
-      <div class="logo" style="display: flex; align-items: center; gap: 10px;">
-        <img src="supreme_logo1.webp" alt="TitanNetwork Logo" style="height: 40px; border-radius: 8px;">
-        <h1 style="color: var(--accent-color); font-size: 1.5rem; text-shadow: 0 0 10px rgba(0, 191, 255, .4); margin: 0;">TitanNetwork</h1>
-      </div>
-      <button class="mobile-menu-btn" onclick="toggleMobileMenu()"><i class="fas fa-bars"></i></button>
-      <ul class="nav-links" id="nav-links">
-        <li><a href="index.html"><i class="fas fa-home"></i> Home</a></li>
-        <li><a href="forums.html"><i class="fas fa-newspaper"></i> Forums</a></li>
-        <li><a href="vote.html"><i class="fas fa-vote-yea"></i> Vote</a></li>
-        <li><a href="https://discord.gg/ExFhgvtFng"><i class="fab fa-discord"></i> Discord</a></li>
-        <li><a href="team.html"><i class="fas fa-users"></i> Team</a></li>
-        <li class="more-btn">
-          <a href="#" id="moreBtn">More ▾</a>
-          <ul class="more-menu" id="moreMenu">
-            <li><a href="rules.html"><i class="fas fa-gavel"></i> Rules</a></li>
-            <li><a href="apply.html"><i class="fas fa-file-alt"></i> Apply</a></li>
-            <li><a href="appeal.html" class="active"><i class="fas fa-balance-scale"></i> Appeal</a></li>
-            <li><a href="wiki.html"><i class="fas fa-book"></i> Wiki</a></li>
-          </ul>
-        </li>
-      </ul>
-    </div>
-  </nav>
+  <div id="notification-container"></div>
+  <div id="navbar-placeholder"></div>
 
   <section class="hero">
     <h1>Unban Appeal</h1>
@@ -328,9 +186,9 @@
   </footer>
 
   <script type="module">
-    import './firebase-global.js';
+    import './supabase-global.js';
     
-    const { getFunctions, httpsCallable } = window.firebaseApp;
+    const { getFunctions, httpsCallable } = window.supabaseApp;
     const sendWebhook = async (data) => {
       const func = httpsCallable(getFunctions(), 'sendWebhook');
       return await func(data);
@@ -383,16 +241,7 @@
     });
   </script>
 
-  <script>
-    function toggleMobileMenu() {
-      document.getElementById('nav-links').classList.toggle('active');
-    }
-
-    document.getElementById('moreBtn')?.addEventListener('click', function (e) {
-      e.preventDefault();
-      document.getElementById('moreMenu').classList.toggle('active');
-    });
-  </script>
+  <script type="module" src="navbar-logic.js"></script>
 </body>
 
 </html>

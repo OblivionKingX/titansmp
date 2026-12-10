@@ -18,26 +18,78 @@ jobs:
           sudo mv mcrecon-0.7.2-linux-amd64/mcrecon /usr/local/bin/mcrecon
           chmod +x /usr/local/bin/mcrecon
 
-      - name: Sync Data
+      - name: Sync Data to Supabase
         env:
           RCON_HOST: ${{ secrets.RCON_HOST }}
           RCON_PORT: ${{ secrets.RCON_PORT }}
           RCON_PASSWORD: ${{ secrets.RCON_PASSWORD }}
-          FIREBASE_URL: ${{ secrets.FIREBASE_DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: |
-          # 1. Fetch Online Players
-          PLAYERS=$(mcrecon -H $RCON_HOST -P $RCON_PORT -p $RCON_PASSWORD "list" | grep -oP '(?<=: ).*' | sed 's/,//g')
-          
+          set -uo pipefail
+          WORK="$RUNNER_TEMP/tn-sync"
+          mkdir -p "$WORK"
+          echo '{}' > "$WORK/kills.json"
+
+          # 1. Fetch online players
+          PLAYERS=$(mcrecon -H "$RCON_HOST" -P "$RCON_PORT" -p "$RCON_PASSWORD" "list" | grep -oP '(?<=: ).*' | sed 's/,//g' || true)
+
           echo "Online players: $PLAYERS"
-          
-          # 2. Iterate and fetch stats (Example for one stat)
-          # Note: This is a simplified example of how terminal commands can work
+
+          # 2. Collect the kills score of every online player
           for PLAYER in $PLAYERS; do
-            SCORE=$(mcrecon -H $RCON_HOST -P $RCON_PORT -p $RCON_PASSWORD "scoreboard players get $PLAYER kills" | grep -oP '\d+')
-            if [ ! -z "$SCORE" ]; then
+            SCORE=$(mcrecon -H "$RCON_HOST" -P "$RCON_PORT" -p "$RCON_PASSWORD" "scoreboard players get $PLAYER kills" | grep -oP '\d+' | head -n 1 || true)
+            if [ -n "${SCORE:-}" ]; then
               echo "Player $PLAYER has $SCORE kills"
-              # 3. Push to Firebase via REST API
-              curl -X PATCH "$FIREBASE_URL/leaderboard/kills.json" \
-                -d "{\"$PLAYER\": $SCORE}"
+              jq --arg name "$PLAYER" --argjson score "$SCORE" '.[$name] = $score' "$WORK/kills.json" > "$WORK/kills.next.json"
+              mv "$WORK/kills.next.json" "$WORK/kills.json"
             fi
           done
+
+          # 3. Write the rows to Supabase (public.leaderboard)
+          cd "$WORK"
+          npm init -y > /dev/null 2>&1
+          npm install --no-audit --no-fund @supabase/supabase-js@2 > /dev/null
+
+          node --input-type=module -e '
+            import { readFileSync } from "node:fs";
+            import { createRequire } from "node:module";
+
+            // Resolve the package that was just installed in this working directory
+            const require = createRequire(process.cwd() + "/");
+            const { createClient } = require("@supabase/supabase-js");
+
+            const url = process.env.SUPABASE_URL;
+            const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+            if (!url || !key) {
+              console.error("SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY secrets are required");
+              process.exit(1);
+            }
+
+            const kills = JSON.parse(readFileSync("./kills.json", "utf8"));
+            const now = new Date().toISOString();
+            const rows = Object.entries(kills).map(([player, value]) => ({
+              stat: "kills",
+              player,
+              value,
+              updated_at: now
+            }));
+
+            if (rows.length === 0) {
+              console.log("No leaderboard rows to sync.");
+              process.exit(0);
+            }
+
+            const supabase = createClient(url, key, { auth: { persistSession: false } });
+            const { error } = await supabase
+              .from("leaderboard")
+              .upsert(rows, { onConflict: "stat,player" });
+
+            if (error) {
+              console.error("Supabase upsert failed:", error.message);
+              process.exit(1);
+            }
+
+            console.log("Upserted " + rows.length + " kills rows into Supabase.");
+          '

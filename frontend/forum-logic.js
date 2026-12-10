@@ -1,4 +1,4 @@
-import './firebase-global.js';
+import './supabase-global.js';
 import { updateUIForUser, initNavbar } from "./navbar-logic.js";
 import { getUserMetadata, renderBadges, incrementUserMessageCount } from "./user-metadata-logic.js";
 
@@ -6,7 +6,7 @@ import { getUserMetadata, renderBadges, incrementUserMessageCount } from "./user
 const { 
     auth, db, onAuthStateChanged, 
     ref, onValue, get, push, query, orderByChild, limitToLast, serverTimestamp, onDisconnect, set 
-} = window.firebaseApp;
+} = window.supabaseApp;
 
 // DOM Elements
 const openForumModalBtn = document.getElementById('open-forum-modal');

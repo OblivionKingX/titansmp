@@ -115,6 +115,22 @@
       ".read": true,
       ".write": false,
       ".indexOn": ["playerName"]
+    },
+    "staff_applications": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.uid === 'Sis5kxG0cIfV2ACggILMUKWzAI52' || auth.uid === 'rG63xvzM49aA49vD5sMzXV9pp6t1')",
+      "$appId": {
+        ".write": "true"
+      }
+    },
+    "player_reports": {
+      ".read": "auth != null && (root.child('admins').child(auth.uid).exists() || auth.uid === 'Sis5kxG0cIfV2ACggILMUKWzAI52' || auth.uid === 'rG63xvzM49aA49vD5sMzXV9pp6t1')",
+      "$reportId": {
+        ".write": "true"
+      }
+    },
+    "config": {
+      ".read": true,
+      ".write": "auth != null && (auth.uid === 'Sis5kxG0cIfV2ACggILMUKWzAI52' || auth.uid === 'rG63xvzM49aA49vD5sMzXV9pp6t1' || root.child('admins').child(auth.uid).exists())"
     }
   }
 }

@@ -288,8 +288,8 @@
   </script>
 
   <script type="module">
-    import './firebase-global.js';
-    const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, getFunctions, httpsCallable } = window.firebaseApp;
+    import './supabase-global.js';
+    const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, getFunctions, httpsCallable } = window.supabaseApp;
 
     const loginDiv = document.getElementById('login-div');
     const registerDiv = document.getElementById('register-div');

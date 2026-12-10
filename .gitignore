@@ -70,3 +70,7 @@ node_modules/
 
 # Local Netlify folder
 .netlify
+
+# Local scratch tools and test data
+scratch/
+TikSave-*

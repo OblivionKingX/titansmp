@@ -1,6 +1,6 @@
-import './firebase-global.js';
+import './supabase-global.js';
 import { initNavbar, updateUIForUser } from './navbar-logic.js';
-const { auth, onAuthStateChanged, db, ref, get, onValue } = window.firebaseApp;
+const { auth, onAuthStateChanged, db, ref, get, onValue } = window.supabaseApp;
 
 
 // Shop Items Configuration (loaded dynamically from Firebase)
@@ -14,12 +14,18 @@ let userPoints = 0;
 document.addEventListener('DOMContentLoaded', () => {
   initNavbar();
   
-  // Listen for shop items from Firebase database
-  const shopItemsRef = ref(db, 'shop_items');
-  onValue(shopItemsRef, (snapshot) => {
-    SHOP_ITEMS = snapshot.val() || [];
-    renderItems();
-  });
+  // Fetch shop items from Tebex API via Netlify Function
+  fetch('/.netlify/functions/tebex-packages')
+    .then(res => res.json())
+    .then(data => {
+      if (data.error) {
+        console.error("Error fetching packages:", data.error);
+        return;
+      }
+      SHOP_ITEMS = data || [];
+      renderItems();
+    })
+    .catch(err => console.error("Failed to load Tebex packages:", err));
 
   updateServerStatus();
   setInterval(updateServerStatus, 30000);
@@ -128,6 +134,10 @@ function renderItems() {
       priceHtml = `<i class="fas fa-star"></i> ${item.pricePoints.toLocaleString()} Points`;
       priceClass = 'points';
       iconColor = 'color: #00ccff;';
+    } else if (currencyType === 'real_money') {
+      priceHtml = `<i class="fas fa-money-bill-wave"></i> $${item.priceGold.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+      priceClass = 'real-money';
+      iconColor = 'color: #2ecc71;';
     } else {
       priceHtml = `<i class="fas fa-coins"></i> ${item.priceGold.toLocaleString()} Coins`;
       priceClass = 'gold';
@@ -185,6 +195,9 @@ window.openClaimModal = (itemId) => {
   } else if (currencyType === 'points') {
     priceDisplay.innerHTML = `Price: <i class="fas fa-star"></i> ${currentItem.pricePoints.toLocaleString()} Points`;
     priceDisplay.style.color = '#00ccff';
+  } else if (currencyType === 'real_money') {
+    priceDisplay.innerHTML = `Price: <i class="fas fa-money-bill-wave"></i> $${currentItem.priceGold.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    priceDisplay.style.color = '#2ecc71';
   } else {
     priceDisplay.innerHTML = `Price: <i class="fas fa-coins"></i> ${currentItem.priceGold.toLocaleString()} Coins`;
     priceDisplay.style.color = 'var(--gold-color)';
@@ -232,6 +245,11 @@ window.updateModalBalance = () => {
       btn.disabled = false;
       btn.innerText = `Pay with ${currencyName}`;
     }
+  } else if (currencyType === 'real_money') {
+    btn.disabled = false;
+    btn.innerText = "Checkout via Tebex";
+    status.innerText = "You will be redirected to the secure Tebex gateway.";
+    status.style.color = "var(--text-secondary)";
   } else {
     const isPoints = currencyType === 'points';
     const userBalance = isPoints ? userPoints : userGold;
@@ -269,6 +287,37 @@ window.executeClaim = async () => {
   let paymentMethod = currencyType;
   if (currencyType === 'either') {
     paymentMethod = document.querySelector('input[name="payment_method"]:checked').value;
+  }
+
+  if (currencyType === 'real_money') {
+    btn.disabled = true;
+    btn.innerText = "Redirecting...";
+    status.innerText = "⏳ Connecting to Tebex...";
+    status.style.color = "var(--text-secondary)";
+
+    try {
+      const res = await fetch('/.netlify/functions/tebex-checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ign: ign,
+          packageId: currentItem.id
+        })
+      });
+      const data = await res.json();
+      if (res.ok && data.checkoutUrl) {
+        status.innerText = "Redirecting to checkout...";
+        window.location.href = data.checkoutUrl;
+      } else {
+        throw new Error(data.error || "Failed to create checkout session");
+      }
+    } catch (err) {
+      status.innerText = `❌ Error: ${err.message}`;
+      status.style.color = "var(--error-color)";
+      btn.disabled = false;
+      btn.innerText = "Try Again";
+    }
+    return;
   }
 
   btn.disabled = true;

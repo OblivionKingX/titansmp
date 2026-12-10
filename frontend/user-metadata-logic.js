@@ -1,4 +1,4 @@
-import { db, fs, ref, get, update, increment, doc, getDoc } from './firebase-global.js';
+import { db, fs, ref, get, update, increment, doc, getDoc } from './supabase-global.js';
 
 const metadataCache = new Map();
 

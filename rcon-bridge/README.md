@@ -1,17 +1,17 @@
-# Minecraft RCON to Firebase Bridge
+# Minecraft RCON to Supabase Bridge
 
-A production-ready Node.js application that synchronizes Minecraft player statistics with Firebase Realtime Database.
+A production-ready Node.js application that synchronizes Minecraft player statistics with a Supabase Postgres database.
 
 ## Features
-- **Live Leaderboard Sync**: Automatically fetches data from Minecraft and pushes to Firebase.
+- **Live Leaderboard Sync**: Automatically fetches data from Minecraft and pushes it to Supabase.
 - **Resilient Connection**: Handles RCON disconnects and retries.
 - **Flexible Stats**: Track any scoreboard objective defined in Minecraft.
-- **Structured Data**: Stores data in a clean format optimized for web leaderboards.
+- **Structured Data**: Writes to `leaderboard`, `player_data` and `players` tables.
 
 ## Prerequisites
 - Node.js 18+
 - A Minecraft server with RCON enabled
-- A Firebase project with Realtime Database enabled
+- A Supabase project with `supabase/schema.sql` applied
 
 ## Installation
 
@@ -22,8 +22,9 @@ A production-ready Node.js application that synchronizes Minecraft player statis
     ```
 3.  **Setup Configuration**:
     - Copy `.env.example` to `.env`.
-    - Fill in your RCON details and Firebase Database URL.
-    - Place your Firebase Service Account JSON file in the project folder and update `FIREBASE_SERVICE_ACCOUNT_PATH` in `.env`.
+    - Fill in your RCON details and `SUPABASE_URL`.
+    - Add `SUPABASE_SERVICE_ROLE_KEY` from Supabase → Project Settings → API keys.
+      It bypasses row level security, so keep it on the server only.
 
 ## Minecraft Setup
 

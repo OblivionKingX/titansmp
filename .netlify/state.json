@@ -12,11 +12,11 @@
 				"name": "North Rhine-Westphalia"
 			},
 			"timezone": "Europe/Berlin",
-			"latitude": 50.9663,
-			"longitude": 6.9564,
-			"postalCode": "50733"
+			"latitude": 50.9324,
+			"longitude": 6.9174,
+			"postalCode": "50931"
 		},
-		"timestamp": 1778518413378
+		"timestamp": 1781031125935
 	},
-	"dbConnectionString": "postgres://localhost:58361/postgres"
+	"dbConnectionString": "postgres://localhost:63837/postgres"
 }

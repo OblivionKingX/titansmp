@@ -1,11 +1,11 @@
-import './firebase-global.js';
+import './supabase-global.js';
 import { initNavbar } from './navbar-logic.js';
 import { getUserMetadata, renderBadges, fetchUserPosts, incrementUserMessageCount } from './user-metadata-logic.js';
 
 const { 
     auth, db, onAuthStateChanged, 
     ref, onValue, get, push, set, serverTimestamp 
-} = window.firebaseApp;
+} = window.supabaseApp;
 
 let currentThreadId = null;
 

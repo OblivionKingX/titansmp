@@ -1,9 +1,4 @@
 {
-  "emulators": {
-    "dataconnect": {
-      "dataDir": "dataconnect/.dataconnect/pgliteData"
-    }
-  },
   "hosting": {
     "site": "titannetwork",
     "public": "frontend",
@@ -23,17 +18,5 @@
         ]
       }
     ]
-  },
-  "functions": {
-    "source": "backend/functions"
-  },
-  "dataconnect": {
-    "source": "dataconnect"
-  },
-  "database": {
-    "rules": "database.rules.json"
-  },
-  "firestore": {
-    "rules": "firestore.rules"
   }
 }

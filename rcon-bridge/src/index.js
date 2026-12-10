@@ -4,7 +4,7 @@ require('dotenv').config();
 
 async function main() {
   console.log('-------------------------------------------');
-  console.log('   Minecraft RCON to Firebase Bridge      ');
+  console.log('   Minecraft RCON to Supabase Bridge      ');
   console.log('-------------------------------------------');
 
   // Verify RCON connection before starting

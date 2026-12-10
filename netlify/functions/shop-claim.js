@@ -1,140 +1,128 @@
 const Rcon = require('rcon');
-const https = require('https');
-const crypto = require('crypto');
+const { createClient } = require('@supabase/supabase-js');
 
-// ── Firebase REST API helpers (no firebase-admin, fully bundler-safe) ──────────
-let _cachedToken = null;
-let _tokenExpiry = 0;
+// ── Supabase helpers (service role, server side only) ────────────────────────
+let _supabase = null;
 
-function base64url(buf) {
-  return buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+function getSupabase() {
+  if (_supabase) return _supabase;
+
+  const url = process.env.SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
+
+  if (!url || !serviceKey) {
+    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
+  }
+
+  _supabase = createClient(url, serviceKey, {
+    auth: { persistSession: false, autoRefreshToken: false }
+  });
+
+  return _supabase;
 }
 
+/** Verifies the caller's Supabase access token and returns the user id. */
 async function verifyIdToken(idToken) {
-  const apiKey = process.env.FIREBASE_API_KEY || "AIzaSyB3FVgVVOAkxXCWUrRJZBdV03jS1KiCcn8";
-  const body = JSON.stringify({ idToken });
-  return new Promise((resolve, reject) => {
-    const req = https.request({
-      hostname: 'identitytoolkit.googleapis.com',
-      path: '/v1/accounts:lookup?key=' + apiKey,
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) }
-    }, res => {
-      let d = ''; res.on('data', c => d += c);
-      res.on('end', () => {
-        const parsed = JSON.parse(d || '{}');
-        if (parsed.error) return reject(new Error(parsed.error.message));
-        if (!parsed.users || parsed.users.length === 0) return reject(new Error('User not found'));
-        resolve(parsed.users[0].localId);
-      });
-    });
-    req.on('error', reject); req.write(body); req.end();
-  });
-}
+  const supabase = getSupabase();
+  const { data, error } = await supabase.auth.getUser(idToken);
 
-async function getAccessToken() {
-  if (_cachedToken && Date.now() < _tokenExpiry - 60000) return _cachedToken;
+  if (error) throw new Error(error.message || 'Invalid token');
+  if (!data || !data.user) throw new Error('User not found');
 
-  const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
-  if (!raw) throw new Error('FIREBASE_SERVICE_ACCOUNT_JSON not set');
-
-  const sa = JSON.parse(raw);
-  const privateKey = sa.private_key.replace(/\\n/g, '\n');
-  const clientEmail = sa.client_email;
-
-  const now = Math.floor(Date.now() / 1000);
-  const header = base64url(Buffer.from(JSON.stringify({ alg: 'RS256', typ: 'JWT' })));
-  const payload = base64url(Buffer.from(JSON.stringify({
-    iss: clientEmail, sub: clientEmail,
-    aud: 'https://oauth2.googleapis.com/token',
-    iat: now, exp: now + 3600,
-    scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email'
-  })));
-
-  const sign = crypto.createSign('RSA-SHA256');
-  sign.update(`${header}.${payload}`);
-  const signature = base64url(sign.sign(privateKey));
-  const jwt = `${header}.${payload}.${signature}`;
-
-  const tokenData = await new Promise((resolve, reject) => {
-    const body = `grant_type=urn%3Aietf%3Aparams%3Aoauth%3Agrant-type%3Ajwt-bearer&assertion=${jwt}`;
-    const req = https.request({
-      hostname: 'oauth2.googleapis.com', path: '/token', method: 'POST',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(body) }
-    }, res => {
-      let d = ''; res.on('data', c => d += c);
-      res.on('end', () => resolve(JSON.parse(d)));
-    });
-    req.on('error', reject); req.write(body); req.end();
-  });
-
-  if (!tokenData.access_token) throw new Error('Failed to get access token: ' + JSON.stringify(tokenData));
-  _cachedToken = tokenData.access_token;
-  _tokenExpiry = Date.now() + (tokenData.expires_in * 1000);
-  return _cachedToken;
-}
-
-function fbRequest(method, path, body, token) {
-  const dbUrl = (process.env.FIREBASE_DATABASE_URL || process.env.NETLIFY_DATABASE_URL).replace('https://', '');
-  const hostname = dbUrl.replace(/\/$/, '');
-  const urlPath = `/${path}.json?access_token=${token}`;
-  const postData = body !== undefined ? JSON.stringify(body) : undefined;
-
-  return new Promise((resolve, reject) => {
-    const options = {
-      hostname, path: urlPath, method,
-      headers: postData ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(postData) } : {}
-    };
-    const req = https.request(options, res => {
-      let d = ''; res.on('data', c => d += c);
-      res.on('end', () => resolve(JSON.parse(d || 'null')));
-    });
-    req.on('error', reject);
-    if (postData) req.write(postData);
-    req.end();
-  });
+  return data.user.id;
 }
 
 async function getPoints(ign) {
-  const token = await getAccessToken();
-  const val = await fbRequest('GET', `playerData/${ign}/points`, undefined, token);
-  return val || 0;
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('player_data')
+    .select('points')
+    .eq('ign', ign)
+    .maybeSingle();
+
+  if (error) throw error;
+  return Number(data?.points || 0);
 }
 
-async function setPoints(ign, newPoints) {
-  const token = await getAccessToken();
-  await fbRequest('PUT', `playerData/${ign}/points`, newPoints, token);
+/** Atomically adds delta to the player's points. Returns the new balance. */
+async function changePoints(ign, delta) {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.rpc('add_player_balance', {
+    p_ign: ign,
+    p_column: 'points',
+    p_delta: delta
+  });
+
+  if (error) throw error;
+  return Number(data || 0);
 }
 
 async function logTransaction(ign, amount, itemId, pointsPrice) {
-  const token = await getAccessToken();
+  const supabase = getSupabase();
   const entry = {
-    playerName: ign, amount: -amount, type: 'shop_purchase',
+    player_name: ign,
+    amount: -amount,
+    type: 'shop_purchase',
     description: `Purchased ${itemId} for ${pointsPrice} Points.`,
-    timestamp: Date.now()
+    created_at: new Date().toISOString()
   };
-  await fbRequest('POST', 'point_transactions', entry, token);
+
+  const { error } = await supabase.from('point_transactions').insert(entry);
+  if (error) throw error;
 }
 
 async function logShopTransaction(buyerIgn, recipientIgn, itemId, goldDeducted, pointsDeducted, status) {
   try {
-    const token = await getAccessToken();
+    const supabase = getSupabase();
     const entry = {
-      buyerIgn,
-      recipientIgn,
-      itemId,
-      goldDeducted,
-      pointsDeducted,
+      buyer_ign: buyerIgn,
+      recipient_ign: recipientIgn,
+      item_id: itemId,
+      gold_deducted: goldDeducted,
+      points_deducted: pointsDeducted,
       status,
-      timestamp: Date.now()
+      created_at: new Date().toISOString()
     };
-    await fbRequest('POST', 'shop_transactions', entry, token);
+
+    const { error } = await supabase.from('shop_transactions').insert(entry);
+    if (error) throw error;
+
     console.log(`[Shop] Logged shop transaction: ${buyerIgn} bought ${itemId} for ${recipientIgn}`);
   } catch (err) {
     console.error('[Shop] Failed to log shop transaction:', err.message);
   }
 }
 
+async function getBuyerIgn(uid) {
+  const supabase = getSupabase();
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('username')
+    .eq('id', uid)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!data) throw new Error('User not found in database');
+
+  const username = data.username || null;
+  if (!username) throw new Error('User has no IGN set');
+
+  return username;
+}
+
+async function getShopItems() {
+  const supabase = getSupabase();
+  const { data, error } = await supabase.from('shop_items').select('id, data');
+  if (error) throw error;
+
+  return (data || []).map((row) => ({ id: row.id, ...(row.data || {}) }));
+}
+
+async function savePendingPurchase(entry) {
+  const supabase = getSupabase();
+  const { error } = await supabase.from('pending_purchases').insert(entry);
+  if (error) throw error;
+}
 
 exports.handler = async (event) => {
   if (event.httpMethod.toUpperCase() !== 'POST') return { statusCode: 405, body: 'Method Not Allowed' };
@@ -145,7 +133,7 @@ exports.handler = async (event) => {
       return { statusCode: 401, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Missing or invalid Authorization header' }) };
     }
     const idToken = authHeader.split('Bearer ')[1];
-    
+
     let uid;
     try {
       uid = await verifyIdToken(idToken);
@@ -161,26 +149,21 @@ exports.handler = async (event) => {
 
     let buyerIgn;
     try {
-      const token = await getAccessToken();
-      const userSnap = await fbRequest('GET', `users/${uid}`, undefined, token);
-      if (!userSnap) throw new Error('User not found in database');
-      buyerIgn = userSnap.username || userSnap.displayName;
-      if (!buyerIgn) throw new Error('User has no IGN set');
+      buyerIgn = await getBuyerIgn(uid);
     } catch (err) {
       return { statusCode: 403, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Failed to authenticate buyer IGN: ' + err.message }) };
     }
 
-    // Fetch shop items dynamically from Firebase database
+    // Fetch shop items from the database
     let shopItems = [];
     try {
-      const token = await getAccessToken();
-      shopItems = await fbRequest('GET', 'shop_items', undefined, token) || [];
+      shopItems = await getShopItems();
     } catch (dbErr) {
-      console.error('[Shop] Failed to fetch shop config from Firebase:', dbErr.message);
+      console.error('[Shop] Failed to fetch shop config from Supabase:', dbErr.message);
       return { statusCode: 500, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Failed to load shop configuration.' }) };
     }
 
-    const item = shopItems.find(i => i.id === itemId);
+    const item = shopItems.find((i) => i.id === itemId);
     if (!item) {
       return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Invalid itemId' }) };
     }
@@ -202,7 +185,7 @@ exports.handler = async (event) => {
     }
 
     const host = process.env.RCON_HOST;
-    const port = parseInt(process.env.RCON_PORT || "25575");
+    const port = parseInt(process.env.RCON_PORT || '25575');
     const password = process.env.RCON_PASSWORD;
 
     if (!host || !password) {
@@ -237,7 +220,7 @@ exports.handler = async (event) => {
       goldPrice = priceDef;
     }
 
-    // 1. Process Points First (Firebase REST API)
+    // 1. Process Points first (atomic balance change in Supabase)
     if (needPointsDeduct) {
       try {
         const currentPoints = await getPoints(buyerIgn);
@@ -247,29 +230,23 @@ exports.handler = async (event) => {
           return { statusCode: 400, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: `Not enough Points! You have ${currentPoints}` }) };
         }
 
-        await setPoints(buyerIgn, currentPoints - pointsPrice);
+        const remaining = await changePoints(buyerIgn, -pointsPrice);
         await logTransaction(buyerIgn, pointsPrice, itemId, pointsPrice);
-        console.log(`[Shop] Deducted ${pointsPrice} points from ${buyerIgn}. Remaining: ${currentPoints - pointsPrice}`);
+        console.log(`[Shop] Deducted ${pointsPrice} points from ${buyerIgn}. Remaining: ${remaining}`);
       } catch (err) {
         console.error('[Shop] Points processing failed:', err.message);
         return { statusCode: 500, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ error: 'Failed to process points: ' + err.message }) };
       }
     }
 
-
-    // Helper: save a pending purchase to Firebase for offline delivery
-    async function savePendingPurchase(token) {
-      const entry = {
-        ign,
-        buyerIgn,
-        itemId,
-        commands: commandsArray.map(c => c.replace(/{player}/g, ign)),
-        goldDeducted: goldPrice,
-        timestamp: Date.now(),
-        delivered: false
-      };
-      await fbRequest('POST', 'pending_purchases', entry, token);
-      console.log(`[Shop] Saved pending purchase for offline player ${ign}: ${itemId}`);
+    async function refundPoints() {
+      if (!needPointsDeduct) return;
+      try {
+        await changePoints(buyerIgn, pointsPrice);
+        console.log(`[Shop] Refunded ${pointsPrice} points to ${buyerIgn}.`);
+      } catch (refundErr) {
+        console.error('[Shop] Points refund failed:', refundErr.message);
+      }
     }
 
     // 2. Connect to RCON to check balance, deduct gold, check online status, and deliver item
@@ -289,7 +266,7 @@ exports.handler = async (event) => {
         }
       }).on('response', async (str) => {
         if (finished) return;
-        
+
         console.log(`[Shop] RCON Response (${step}): ${str}`);
 
         if (step === 'check_buyer_balance') {
@@ -300,10 +277,7 @@ exports.handler = async (event) => {
             finished = true;
             conn.disconnect();
 
-            if (needPointsDeduct) {
-              getPoints(buyerIgn).then(cur => setPoints(buyerIgn, cur + pointsPrice)).catch(() => {});
-              console.log(`[Shop] Refunded ${pointsPrice} points to ${buyerIgn} due to failed Gold check.`);
-            }
+            await refundPoints();
 
             resolve({
               statusCode: 400,
@@ -323,10 +297,7 @@ exports.handler = async (event) => {
             finished = true;
             conn.disconnect();
 
-            if (needPointsDeduct) {
-              getPoints(buyerIgn).then(cur => setPoints(buyerIgn, cur + pointsPrice)).catch(() => {});
-              console.log(`[Shop] Refunded ${pointsPrice} points to ${buyerIgn} due to full inventory.`);
-            }
+            await refundPoints();
 
             resolve({
               statusCode: 400,
@@ -343,7 +314,7 @@ exports.handler = async (event) => {
             step = 'check_online';
             conn.send(`list`);
           }
-        } 
+        }
         else if (step === 'deduct_gold') {
           step = 'check_online';
           conn.send(`list`);
@@ -351,14 +322,21 @@ exports.handler = async (event) => {
         else if (step === 'check_online') {
           // /list returns something like: "There are X of a max Y players online: Player1, Player2"
           const isOnline = str.toLowerCase().includes(ign.toLowerCase());
-          
+
           if (!isOnline) {
             // Player is offline — save to pending queue and respond with success
             finished = true;
             conn.disconnect();
             try {
-              const token = await getAccessToken();
-              await savePendingPurchase(token);
+              await savePendingPurchase({
+                ign,
+                buyer_ign: buyerIgn,
+                item_id: itemId,
+                commands: commandsArray.map((c) => c.replace(/{player}/g, ign)),
+                gold_deducted: goldPrice,
+                delivered: false,
+                created_at: new Date().toISOString()
+              });
               await logShopTransaction(buyerIgn, ign, itemId, needGoldDeduct ? goldPrice : 0, needPointsDeduct ? pointsPrice : 0, 'queued_offline');
             } catch (pendingErr) {
               console.error('[Shop] Failed to save pending purchase or log transaction:', pendingErr.message);
@@ -406,7 +384,7 @@ exports.handler = async (event) => {
       });
 
       conn.connect();
-      
+
       setTimeout(() => {
         if (!finished) {
           finished = true;
@@ -417,7 +395,7 @@ exports.handler = async (event) => {
             body: JSON.stringify({ error: 'Server connection timed out' }),
           });
         }
-      }, 10000); 
+      }, 10000);
     });
 
   } catch (err) {

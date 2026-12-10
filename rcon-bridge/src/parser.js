@@ -52,7 +52,7 @@ class Parser {
     });
 
     // 3. IMPORTANT: Remove all characters that are NOT valid in a Minecraft name 
-    // This also ensures the name is a valid Firebase key.
+    // This also keeps the name safe as a database key.
     // Minecraft names only allow A-Z, a-z, 0-9 and _
     cleaned = cleaned.replace(/[^A-Za-z0-9_]/g, '');
 
