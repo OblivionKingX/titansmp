@@ -171,13 +171,13 @@ async function handleBannerFile(file) {
 const saveBtn = document.getElementById('save-btn');
 const notif = document.getElementById('notification');
 
+// Settings live inside the profile page now.
 onAuthStateChanged(auth, async (user) => {
     if (!user) {
         window.location.href = 'index.html';
         return;
     }
-    currentUser = user;
-    loadSettings();
+    window.location.replace(`profile.html?user=${user.uid}&edit=1`);
 });
 
 const DEFAULT_PFP = 'https://cdn.pfps.gg/pfps/2331-minecraft-cat.png';

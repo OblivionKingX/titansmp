@@ -2,6 +2,7 @@ import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=202
 import './supabase-global.js?v=20261210b';
 import { initNavbar, updateUIForUser } from "./navbar-logic.js?v=20261210b";
 import { getUserMetadata, fetchUserPosts, renderBadges } from "./user-metadata-logic.js?v=20261210b";
+import { initProfileEditor, openProfileEditor } from "./profile-edit-logic.js?v=20261210b";
 
 const { auth, db, ref, onValue, query, orderByChild, equalTo, get } = window.supabaseApp;
 
@@ -11,7 +12,18 @@ let profileMeta = null;
 const urlParams = new URLSearchParams(window.location.search);
 const profileUid = urlParams.get('user');
 
+// The edit button shows only on your own profile.
+function updateEditButton() {
+    const btn = document.getElementById('edit-profile-btn');
+    if (!btn) return;
+    const mine = Boolean(auth.currentUser && profileUid && auth.currentUser.uid === profileUid);
+    btn.style.display = mine ? 'inline-flex' : 'none';
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+    initProfileEditor();
+    updateEditButton();
+
     // Inject Navbar
     fetch('navbar-template.html')
         .then(res => res.text())
@@ -37,6 +49,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
 onAuthStateChanged(auth, (user) => {
     updateUIForUser(user);
+    updateEditButton();
+    if (user && profileUid && user.uid === profileUid && urlParams.get('edit') === '1') {
+        openProfileEditor();
+    }
 });
 
 // Polyfill for logout and toggle functions if used in template
@@ -97,6 +113,7 @@ async function loadProfile() {
         const ptsBtn = document.getElementById('points-tab-btn');
         if (ptsBtn) ptsBtn.style.display = 'inline-block';
     }
+    updateEditButton();
 
     // Ranks Display logic
     const badgesHtml = renderBadges(profileMeta);

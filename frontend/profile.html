@@ -99,6 +99,38 @@
       margin-top: 0;
     }
 
+    .profile-edit-btn {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(12, 12, 14, 0.78);
+      color: #ece9e2;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .profile-edit-btn:hover {
+      border-color: var(--accent-color);
+    }
+
+    @media (max-width: 700px) {
+      .profile-edit-btn {
+        top: 8px;
+        right: 8px;
+        padding: 6px 10px;
+        font-size: 12px;
+      }
+    }
+
     .profile-header:not(.has-banner) .profile-info {
       padding-top: 0;
     }
@@ -376,6 +408,7 @@
         <!-- Profile Header -->
         <div class="profile-header" id="profile-header">
             <div id="profile-banner" class="profile-banner" hidden></div>
+            <button type="button" id="edit-profile-btn" class="profile-edit-btn" style="display: none;"><i class="fas fa-pen"></i> Edit profile</button>
             <div class="profile-top">
                 <img id="pfp-display" src="" class="profile-pfp" alt="PFP">
                 <div class="profile-info">
@@ -421,6 +454,7 @@
   </div>
 
   <script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+  <link rel="stylesheet" href="profile-edit.css?v=20261210b">
   <script type="module" src="profile-logic.js?v=20261210b"></script>
 </body>
 </html>
