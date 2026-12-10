@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Profile Settings - TitanNetwork</title>
+  <title>Account Settings - TitanNetwork</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="navbar-shared.css?v=20261210b">
   <style>
@@ -27,7 +27,7 @@
     }
 
     .container {
-      max-width: 800px;
+      max-width: 760px;
       margin: 44px auto 60px;
       padding: 0 20px;
     }
@@ -36,341 +36,204 @@
       background: var(--card-bg);
       border-radius: var(--radius-lg);
       border: 1px solid var(--border-color);
-      padding: 40px;
-      position: relative;
+      padding: 36px 40px;
     }
 
     .settings-title {
       font-size: 2rem;
       font-weight: 800;
-      margin-bottom: 30px;
-      border-bottom: 2px solid var(--border-color);
-      padding-bottom: 15px;
+      margin: 0 0 8px;
     }
 
-    .form-group {
-      margin-bottom: 25px;
-    }
-
-    .form-label {
-      display: block;
-      font-weight: 700;
-      margin-bottom: 10px;
-      color: white;
-    }
-
-    .form-input, .form-textarea {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid var(--border-color);
-      border-radius: var(--radius-md);
-      padding: 12px 15px;
-      color: white;
-      font-size: 1rem;
-      box-sizing: border-box;
-      transition: border-color 0.2s;
-    }
-
-    .form-input:focus, .form-textarea:focus {
-      outline: none;
-      border-color: var(--accent-color);
-    }
-
-    .form-textarea {
-      height: 120px;
-      resize: vertical;
-    }
-
-    .pfp-options {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 20px;
-      margin-top: 10px;
-    }
-
-    .pfp-option {
-      border: 2px solid var(--border-color);
-      border-radius: var(--radius-lg);
-      padding: 20px;
-      cursor: pointer;
-      text-align: center;
-      transition: all 0.2s;
-    }
-
-    .pfp-option:hover {
-      background: rgba(255, 255, 255, 0.03);
-    }
-
-    .pfp-option.active {
-      border-color: var(--accent-color);
-      background: rgba(233, 185, 73, 0.06);
-    }
-
-    .pfp-option i {
-      font-size: 2rem;
-      margin-bottom: 10px;
-      color: var(--accent-color);
-    }
-
-    .banner-preview-wrap {
-      position: relative;
-      border: 2px solid var(--border-color);
-      border-radius: var(--radius-md);
-      overflow: hidden;
-      background: #26262a;
-      transition: border-color 0.2s;
-    }
-
-    .banner-preview-wrap.is-drop {
-      border-color: var(--accent-color);
-    }
-
-    .banner-preview {
-      position: relative;
-      height: 190px;
-      background: #26262a center / cover no-repeat;
-      touch-action: pan-y;
-    }
-
-    .banner-preview.has-image {
-      cursor: grab;
-    }
-
-    .banner-preview.has-image:active {
-      cursor: grabbing;
-    }
-
-    .banner-preview::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, rgba(20, 20, 22, 0) 55%, rgba(20, 20, 22, 0.9) 100%);
-    }
-
-    .banner-empty {
-      position: absolute;
-      inset: 0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #85827d;
-      font-size: 14px;
-      text-align: center;
-      padding: 0 20px;
-    }
-
-    #banner-preview.has-image .banner-empty {
-      display: none;
-    }
-
-    .banner-preview-head {
-      position: absolute;
-      left: 20px;
-      bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      z-index: 1;
-    }
-
-    .banner-preview-head img {
-      width: 54px;
-      height: 54px;
-      border-radius: var(--radius-md);
-      border: 3px solid #1b1b1e;
-      background: #1b1b1e;
-      object-fit: cover;
-      image-rendering: pixelated;
-    }
-
-    .banner-preview-name {
-      color: #fff;
-      font-size: 1.05rem;
-      font-weight: 800;
-      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
-    }
-
-    .banner-edit {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      z-index: 1;
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 12px;
-      border-radius: var(--radius-sm);
-      background: rgba(12, 12, 14, 0.78);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #ece9e2;
-      font-family: inherit;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .banner-edit:hover {
-      border-color: var(--accent-color);
-    }
-
-    .banner-file-input {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      opacity: 0;
-      overflow: hidden;
-      pointer-events: none;
-    }
-
-    .banner-actions {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 10px;
-      flex-wrap: wrap;
-    }
-
-    .banner-actions .banner-hint {
-      flex: 1;
-      min-width: 200px;
+    .settings-sub {
+      margin: 0 0 28px;
       color: var(--text-secondary);
-      font-size: 12px;
+      font-size: 14px;
       line-height: 1.5;
     }
 
-    .banner-buttons {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
+    .settings-section {
+      padding: 22px 0;
+      border-top: 1px solid var(--border-color);
     }
 
-    @media (max-width: 600px) {
-      .banner-preview {
-        height: 130px;
-      }
-
-      .banner-preview-head {
-        left: 12px;
-        bottom: 8px;
-        gap: 10px;
-      }
-
-      .banner-preview-head img {
-        width: 42px;
-        height: 42px;
-        border-width: 2px;
-      }
-
-      .banner-preview-name {
-        font-size: 0.95rem;
-      }
-
-      .banner-edit {
-        top: 8px;
-        right: 8px;
-        padding: 6px 10px;
-        font-size: 12px;
-      }
-
-      .banner-actions {
-        flex-direction: column;
-        align-items: stretch;
-      }
-
-      .banner-buttons .btn {
-        flex: 1;
-      }
+    .settings-section:first-of-type {
+      border-top: none;
+      padding-top: 4px;
     }
 
-    .pfp-preview {
-      width: 100px;
-      height: 100px;
-      border-radius: var(--radius-md);
-      margin: 15px auto 0;
-      display: block;
-      object-fit: cover;
-      border: 2px solid var(--border-color);
-    }
-
-    .readonly-field {
-      display: flex;
-      justify-content: space-between;
-      padding: 10px 0;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    }
-
-    .readonly-lbl {
+    .section-title {
+      margin: 0 0 6px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
       color: var(--text-secondary);
+    }
+
+    .section-note {
+      margin: 6px 0 16px;
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .info-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .info-row:last-of-type {
+      border-bottom: none;
+    }
+
+    .info-lbl {
+      flex: 0 0 150px;
+      color: var(--text-secondary);
+      font-size: 13px;
       font-weight: 600;
     }
 
-    .readonly-val {
-      color: white;
+    .info-val {
+      flex: 1;
+      min-width: 0;
+      color: #fff;
+      font-weight: 700;
+      font-size: 14px;
+      overflow-wrap: anywhere;
+    }
+
+    .info-val.mono {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #d8d4cc;
+    }
+
+    .tag {
+      flex: 0 0 auto;
+      padding: 2px 8px;
+      border: 1px solid rgba(233, 185, 73, 0.5);
+      border-radius: 999px;
+      color: var(--accent-color);
+      font-size: 11px;
       font-weight: 700;
     }
 
-    .settings-actions {
-      display: flex;
-      gap: 15px;
-      margin-top: 40px;
+    .copy-btn {
+      flex: 0 0 auto;
+      padding: 6px 10px;
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      background: #242428;
+      color: var(--text-color);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--accent-color);
     }
 
     .btn {
-      padding: 12px 25px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 20px;
       border-radius: var(--radius-md);
-      font-weight: 800;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
       cursor: pointer;
-      border: none;
-      transition: all 0.2s;
+      border: 1px solid transparent;
+      text-decoration: none;
     }
 
-    .btn-save {
+    .edit-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 18px;
+      padding: 11px 20px;
+      border-radius: var(--radius-md);
       background: var(--accent-color);
       color: #1a1408;
-      flex: 1;
+      font-size: 14px;
+      font-weight: 700;
+      text-decoration: none;
     }
 
-    .btn-save:hover {
+    .edit-link:hover {
       background: var(--accent-light);
-      transform: translateY(-2px);
-    }
-
-    .btn-save:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
     }
 
     .btn-cancel {
-      background: rgba(255, 255, 255, 0.1);
-      color: white;
+      background: rgba(255, 255, 255, 0.08);
+      border-color: var(--border-color);
+      color: var(--text-color);
     }
 
     .btn-cancel:hover {
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.14);
     }
 
     #notification {
-        position: fixed;
-        bottom: 30px;
-        right: 30px;
-        padding: 15px 25px;
-        border-radius: var(--radius-md);
-        display: none;
-        animation: slideIn 0.3s ease;
-        z-index: 10000;
-        font-weight: 700;
+      position: fixed;
+      bottom: 30px;
+      right: 30px;
+      padding: 14px 22px;
+      border-radius: var(--radius-md);
+      display: none;
+      background: #2f5b26;
+      color: #eef6ea;
+      font-weight: 700;
+      z-index: 10000;
     }
 
-    @keyframes slideIn {
-        from { transform: translateX(100%); opacity: 0; }
-        to { transform: translateX(0); opacity: 1; }
+    #notification.show {
+      display: block;
     }
-
-    .notif-success { background: #2f5b26; color: #eef6ea; }
-    .notif-error { background: #7d2f2a; color: #fbeceb; }
 
     @media (max-width: 600px) {
-      .pfp-options { grid-template-columns: 1fr; }
+      .container {
+        margin: 20px auto 40px;
+        padding: 0 12px;
+      }
+
+      .settings-card {
+        padding: 24px 18px;
+        border-radius: var(--radius-md);
+      }
+
+      .settings-title {
+        font-size: 1.55rem;
+      }
+
+      .info-row {
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: flex-start;
+      }
+
+      .info-lbl {
+        flex: 1 0 100%;
+        font-size: 12px;
+      }
+
+      .info-val {
+        flex: 1 1 auto;
+      }
+
+      .settings-section .btn,
+      .settings-section .edit-link {
+        width: 100%;
+      }
 
       #notification {
         left: 12px;
@@ -392,96 +255,58 @@
 
   <div class="container">
     <div class="settings-card">
-      <h1 class="settings-title">Profile Settings</h1>
-      
+      <h1 class="settings-title">Account settings</h1>
+      <p class="settings-sub">Your account details. To change your banner, picture, name or bio, open your profile and press Edit profile.</p>
+
       <div id="settings-loading" style="text-align: center; padding: 40px;">
-          <i class="fas fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--accent-color);"></i>
+        <i class="fas fa-circle-notch fa-spin" style="font-size: 2rem; color: var(--accent-color);"></i>
       </div>
 
-      <div id="settings-form-content" style="display: none;">
-          <!-- Minecraft username -->
-          <div class="form-group">
-            <label class="form-label" for="mc-name-input">Minecraft username</label>
-            <input type="text" id="mc-name-input" class="form-input" maxlength="16" placeholder="OblivionKingX"
-              autocomplete="off" spellcheck="false">
-            <small style="color: var(--text-secondary); margin-top: 5px; display: block;">3 to 16 letters, numbers or underscores. This name shows on the site.</small>
+      <div id="settings-content" style="display: none;">
+        <section class="settings-section">
+          <h2 class="section-title">Account</h2>
+          <div class="info-row">
+            <span class="info-lbl">Email</span>
+            <span class="info-val" id="email-val">---</span>
+            <span class="tag" id="email-tag" hidden>Verified</span>
           </div>
+          <div class="info-row">
+            <span class="info-lbl">Member ID</span>
+            <span class="info-val mono" id="uid-val">---</span>
+            <button type="button" class="copy-btn" id="copy-uid">Copy</button>
+          </div>
+          <div class="info-row">
+            <span class="info-lbl">Joined</span>
+            <span class="info-val" id="joined-val">---</span>
+          </div>
+          <div class="info-row">
+            <span class="info-lbl">Last sign in</span>
+            <span class="info-val" id="last-val">---</span>
+          </div>
+        </section>
 
-          <!-- Profile banner -->
-          <div class="form-group">
-            <label class="form-label" for="banner-file">Profile banner</label>
-            <div class="banner-preview-wrap" id="banner-drop">
-              <div id="banner-preview" class="banner-preview">
-                <span class="banner-empty">No banner yet. Tap “Change image” or drop a picture here.</span>
-              </div>
-              <div class="banner-preview-head">
-                <img id="banner-preview-pfp" src="" alt="">
-                <span id="banner-preview-name" class="banner-preview-name">Your name</span>
-              </div>
-              <button type="button" id="banner-pick" class="banner-edit"><i class="fas fa-image"></i> Change image</button>
-            </div>
-            <input type="file" id="banner-file" class="banner-file-input" accept="image/*">
-            <div class="banner-actions">
-              <small class="banner-hint">Pick a picture: a build, a screenshot or your skin. Max 8MB. Use Move up or Move down to choose the part that shows. It appears on your profile, your posts and the preview card.</small>
-              <div class="banner-buttons">
-                <button type="button" id="banner-up" class="btn btn-cancel" hidden>Move up</button>
-                <button type="button" id="banner-down" class="btn btn-cancel" hidden>Move down</button>
-                <button type="button" id="banner-clear" class="btn btn-cancel">Remove</button>
-              </div>
-            </div>
+        <section class="settings-section">
+          <h2 class="section-title">Profile</h2>
+          <div class="info-row">
+            <span class="info-lbl">Minecraft name</span>
+            <span class="info-val" id="mc-val">---</span>
           </div>
+          <div class="info-row">
+            <span class="info-lbl">Rank</span>
+            <span class="info-val" id="rank-val">---</span>
+          </div>
+          <div class="info-row">
+            <span class="info-lbl">Posts</span>
+            <span class="info-val" id="posts-val">---</span>
+          </div>
+          <a id="edit-profile-link" class="edit-link" href="profile.html">Edit profile</a>
+        </section>
 
-          <!-- Profile Picture -->
-          <div class="form-group">
-            <label class="form-label">Profile Picture</label>
-            <div class="pfp-options">
-              <div class="pfp-option" id="opt-custom">
-                <i class="fas fa-upload"></i>
-                <div class="pfp-option-title">Upload Image</div>
-              </div>
-              <div class="pfp-option" id="opt-mc">
-                <i class="fas fa-cubes"></i>
-                <div class="pfp-option-title">Minecraft Skin</div>
-              </div>
-            </div>
-            
-            <div id="input-custom" style="margin-top: 15px; display: none;">
-              <input type="file" id="pfp-file" class="form-input" accept="image/*">
-              <small style="color: var(--text-secondary); margin-top: 5px; display: block;">Max size: 2MB. Format: JPG, PNG, GIF</small>
-            </div>
-            <div id="input-mc" style="margin-top: 15px; display: none;">
-              <input type="text" id="mc-username" class="form-input" placeholder="Same as your Minecraft name">
-            </div>
-            <img id="preview-img" src="" class="pfp-preview">
-          </div>
-
-          <!-- Bio -->
-          <div class="form-group">
-            <label class="form-label">About Me (Bio)</label>
-            <textarea id="bio-input" class="form-textarea" placeholder="Tell us something about yourself..."></textarea>
-          </div>
-
-          <!-- Account Info (Read-only) -->
-          <div class="form-group">
-            <label class="form-label">Account Information</label>
-            <div class="readonly-field">
-              <span class="readonly-lbl">Email Address</span>
-              <span id="email-val" class="readonly-val">---</span>
-            </div>
-            <div class="readonly-field">
-              <span class="readonly-lbl">Joining Date</span>
-              <span id="joined-val" class="readonly-val">---</span>
-            </div>
-            <div class="readonly-field">
-              <span class="readonly-lbl">Total Posts</span>
-              <span id="posts-val" class="readonly-val">---</span>
-            </div>
-          </div>
-
-          <div class="settings-actions">
-            <button id="cancel-btn" class="btn btn-cancel">Cancel</button>
-            <button id="save-btn" class="btn btn-save">Save Changes</button>
-          </div>
+        <section class="settings-section">
+          <h2 class="section-title">Session</h2>
+          <p class="section-note">Sign out of this browser. You need your email and password to sign in again.</p>
+          <button type="button" class="btn btn-cancel" id="sign-out">Sign out</button>
+        </section>
       </div>
     </div>
   </div>
