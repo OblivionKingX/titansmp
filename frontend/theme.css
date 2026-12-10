@@ -2102,6 +2102,166 @@ footer {
   }
 }
 
+/* ---------- Shop inventory (chest GUI) ---------- */
+
+.shop-section-header h2 i {
+  color: var(--tb-accent) !important;
+}
+
+.shop-section-header p {
+  margin: 6px 0 0;
+}
+
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  max-width: 720px;
+  margin: 0;
+  padding: 10px;
+  background: rgba(14, 14, 16, 0.65);
+  border: 2px solid #2b2b30;
+  border-radius: 8px;
+}
+
+.items-grid.is-empty {
+  display: block;
+  padding: 32px 24px;
+  text-align: center;
+}
+
+.inv-empty {
+  margin: 0;
+  color: var(--tb-text-2);
+  font-size: 14px;
+}
+
+.inv-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1 / 1;
+  min-width: 0;
+  padding: 0;
+  appearance: none;
+  background: #26262a;
+  border: 2px solid #35353a;
+  border-radius: 4px;
+  color: var(--tb-text-2);
+  font-size: 22px;
+  cursor: pointer;
+  transition: border-color 100ms ease, background-color 100ms ease, color 100ms ease;
+}
+
+.inv-slot:hover,
+.inv-slot:focus-visible {
+  outline: none;
+  background: #303035;
+  border-color: var(--tb-text);
+  color: var(--tb-text);
+}
+
+.inv-slot .inv-img {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+
+.inv-slot.has-badge::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--tb-accent);
+}
+
+.inv-tip {
+  position: fixed;
+  z-index: 3000;
+  width: max-content;
+  max-width: 280px;
+  padding: 10px 12px;
+  background: #150f1d;
+  border: 2px solid #3a1f5c;
+  border-radius: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 100ms ease, transform 100ms ease;
+}
+
+.inv-tip.is-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.inv-tip-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: #f2eef7;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.inv-tip-tag {
+  padding: 1px 5px;
+  border: 1px solid rgba(233, 185, 73, 0.55);
+  border-radius: 3px;
+  color: var(--tb-accent);
+  font-family: var(--tb-mono);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+}
+
+.inv-tip-desc {
+  margin-top: 6px;
+  color: #b9b2c4;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.inv-tip-price {
+  margin-top: 9px;
+  color: var(--tb-accent);
+  font-family: var(--tb-mono);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.inv-tip-price i {
+  color: var(--tb-accent);
+}
+
+.inv-tip-price.is-free {
+  color: #7cc25e;
+}
+
+.inv-tip-hint {
+  margin-top: 6px;
+  color: #7b7583;
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .items-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 5px;
+    padding: 8px;
+  }
+
+  .inv-slot {
+    font-size: 18px;
+  }
+}
+
 /* Role names read as quiet text, not pills */
 
 .user-role,

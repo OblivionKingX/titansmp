@@ -16,16 +16,25 @@ document.addEventListener('DOMContentLoaded', () => {
   
   // Fetch shop items from Tebex API via Netlify Function
   fetch('/.netlify/functions/tebex-packages')
-    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) throw new Error(`Store feed returned ${res.status}`);
+      return res.json();
+    })
     .then(data => {
       if (data.error) {
         console.error("Error fetching packages:", data.error);
+        SHOP_ITEMS = [];
+        renderItems();
         return;
       }
-      SHOP_ITEMS = data || [];
+      SHOP_ITEMS = Array.isArray(data) ? data : [];
       renderItems();
     })
-    .catch(err => console.error("Failed to load Tebex packages:", err));
+    .catch(err => {
+      console.error("Failed to load Tebex packages:", err);
+      SHOP_ITEMS = [];
+      renderItems();
+    });
 
   updateServerStatus();
   setInterval(updateServerStatus, 30000);
@@ -103,63 +112,113 @@ window.filterItems = (category) => {
   renderItems();
 };
 
+function priceInfo(item) {
+  const currencyType = item.currencyType || 'gold';
+  const isFree = ((currencyType === 'points' && item.pricePoints === 0) || (currencyType !== 'points' && item.priceGold === 0)) && currencyType !== 'both' && currencyType !== 'either';
+
+  if (isFree) return { html: 'Free', isFree };
+  if (currencyType === 'both') return { html: `<i class="fas fa-coins"></i> ${item.priceGold.toLocaleString()} &amp; <i class="fas fa-star"></i> ${item.pricePoints.toLocaleString()}`, isFree };
+  if (currencyType === 'either') return { html: `<i class="fas fa-coins"></i> ${item.priceGold.toLocaleString()} / <i class="fas fa-star"></i> ${item.pricePoints.toLocaleString()}`, isFree };
+  if (currencyType === 'points') return { html: `<i class="fas fa-star"></i> ${item.pricePoints.toLocaleString()} Points`, isFree };
+  if (currencyType === 'real_money') return { html: `<i class="fas fa-money-bill-wave"></i> $${item.priceGold.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`, isFree };
+  return { html: `<i class="fas fa-coins"></i> ${item.priceGold.toLocaleString()} Coins`, isFree };
+}
+
+function stripTags(html) {
+  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
 function renderItems() {
   const grid = document.getElementById('items-grid');
+  if (!grid) return;
   grid.innerHTML = '';
+  grid.classList.remove('is-empty');
 
   const filtered = SHOP_ITEMS.filter(item => currentFilter === 'all' || item.category === currentFilter);
 
-  filtered.forEach((item, index) => {
-    const card = document.createElement('div');
-    card.className = 'item-card';
-    card.style.animationDelay = `${index * 0.1}s`;
+  if (!filtered.length) {
+    grid.classList.add('is-empty');
+    const note = document.createElement('p');
+    note.className = 'inv-empty';
+    note.textContent = 'No items in this category yet.';
+    grid.appendChild(note);
+    return;
+  }
 
-    const currencyType = item.currencyType || 'gold';
-    const isFree = ((currencyType === 'points' && item.pricePoints === 0) || (currencyType !== 'points' && item.priceGold === 0)) && currencyType !== 'both' && currencyType !== 'either';
+  filtered.forEach(item => {
+    const price = priceInfo(item);
+    const slot = document.createElement('button');
+    slot.type = 'button';
+    slot.className = 'inv-slot';
+    if (item.badge) slot.classList.add('has-badge');
+    slot.dataset.itemId = item.id;
+    slot.setAttribute('aria-label', `${item.name}, ${price.isFree ? 'free' : stripTags(price.html)}`);
+    slot.innerHTML = item.image
+      ? `<img class="inv-img" src="${item.image}" alt="" loading="lazy">`
+      : `<i class="fas ${item.icon || 'fa-cube'}" aria-hidden="true"></i>`;
 
-    let priceHtml = '';
-    let priceClass = '';
-    let iconColor = '';
-
-    if (isFree) {
-      priceHtml = 'FREE';
-      priceClass = 'free';
-    } else if (currencyType === 'both') {
-      priceHtml = `<i class="fas fa-coins"></i> ${item.priceGold.toLocaleString()} & <i class="fas fa-star" style="color: #00ccff;"></i> ${item.pricePoints.toLocaleString()}`;
-      priceClass = 'gold';
-    } else if (currencyType === 'either') {
-      priceHtml = `<i class="fas fa-coins"></i> ${item.priceGold.toLocaleString()} / <i class="fas fa-star" style="color: #00ccff;"></i> ${item.pricePoints.toLocaleString()}`;
-      priceClass = 'gold';
-    } else if (currencyType === 'points') {
-      priceHtml = `<i class="fas fa-star"></i> ${item.pricePoints.toLocaleString()} Points`;
-      priceClass = 'points';
-      iconColor = 'color: #00ccff;';
-    } else if (currencyType === 'real_money') {
-      priceHtml = `<i class="fas fa-money-bill-wave"></i> $${item.priceGold.toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-      priceClass = 'real-money';
-      iconColor = 'color: #2ecc71;';
-    } else {
-      priceHtml = `<i class="fas fa-coins"></i> ${item.priceGold.toLocaleString()} Coins`;
-      priceClass = 'gold';
-    }
-
-    card.innerHTML = `
-      ${item.badge ? `<div class="badge ${currencyType === 'points' || currencyType === 'both' ? 'points-badge' : ''}">${item.badge}</div>` : ''}
-      <div class="item-icon">
-        ${item.image ? `<img src="${item.image}" alt="item image" style="height: 64px; object-fit: contain;">` : `<i class="fas ${item.icon}" style="${iconColor}"></i>`}
-      </div>
-      <h3 class="item-name">${item.name}</h3>
-      <p class="item-desc">${item.description}</p>
-      <div class="item-price ${priceClass}" style="${iconColor}">
-        ${priceHtml}
-      </div>
-      <button class="claim-btn" onclick="openClaimModal('${item.id}')">
-        ${isFree ? 'Claim Reward' : 'Purchase'}
-      </button>
-    `;
-    grid.appendChild(card);
+    const show = () => showInvTip(slot, item);
+    slot.addEventListener('mouseenter', show);
+    slot.addEventListener('focus', show);
+    slot.addEventListener('mouseleave', hideInvTip);
+    slot.addEventListener('blur', hideInvTip);
+    slot.addEventListener('click', () => openClaimModal(item.id));
+    grid.appendChild(slot);
   });
 }
+
+let invTip = null;
+let tipShownAt = 0;
+
+function ensureInvTip() {
+  if (!invTip) {
+    invTip = document.createElement('div');
+    invTip.className = 'inv-tip';
+    invTip.setAttribute('role', 'tooltip');
+    document.body.appendChild(invTip);
+  }
+  return invTip;
+}
+
+function showInvTip(slot, item) {
+  const tip = ensureInvTip();
+  const price = priceInfo(item);
+  const badge = item.badge ? `<span class="inv-tip-tag">${item.badge}</span>` : '';
+  const desc = item.description ? `<div class="inv-tip-desc">${item.description}</div>` : '';
+
+  tip.innerHTML = `
+    <div class="inv-tip-name"><span>${item.name}</span>${badge}</div>
+    ${desc}
+    <div class="inv-tip-price${price.isFree ? ' is-free' : ''}">${price.html}</div>
+    <div class="inv-tip-hint">${price.isFree ? 'Click to claim' : 'Click to buy'}</div>
+  `;
+  tipShownAt = Date.now();
+  tip.classList.add('is-open');
+  positionInvTip(slot, tip);
+  // Place it again after the layout settles (image load or a scroll).
+  requestAnimationFrame(() => positionInvTip(slot, tip));
+}
+
+function positionInvTip(slot, tip) {
+  if (!tip.classList.contains('is-open')) return;
+  const rect = slot.getBoundingClientRect();
+  const width = tip.offsetWidth;
+  const height = tip.offsetHeight;
+  const left = Math.max(8, Math.min(rect.left + rect.width / 2 - width / 2, window.innerWidth - width - 8));
+  let top = rect.top - height - 10;
+  if (top < 8) top = rect.bottom + 10;
+  tip.style.left = `${left}px`;
+  tip.style.top = `${top}px`;
+}
+
+function hideInvTip() {
+  if (invTip) invTip.classList.remove('is-open');
+}
+
+// A scroll that brings a slot into view must not close the tooltip at once.
+window.addEventListener('scroll', () => {
+  if (Date.now() - tipShownAt > 200) hideInvTip();
+}, { passive: true });
 
 window.openClaimModal = (itemId) => {
   if (!auth.currentUser) {

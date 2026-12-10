@@ -260,32 +260,54 @@ export async function updateUIForUser(user) {
   const settingsLink = document.getElementById('settings-link');
 
   if (user) {
-    const displayName = user.displayName || user.email.split('@')[0];
-    if (userBtnText) userBtnText.textContent = displayName.substring(0, 15) + (displayName.length > 15 ? '...' : '');
-    if (userName) userName.textContent = displayName;
+    // The account button shows the in-game name and the profile picture.
+    const meta = await getUserMetadata(user.uid);
+    const nick = (meta && meta.username) || user.displayName || (user.email || '').split('@')[0] || 'Account';
+    const shortNick = nick.length > 16 ? nick.slice(0, 16).trim() + '…' : nick;
+    if (userBtnText) {
+      userBtnText.textContent = shortNick;
+      userBtnText.title = nick;
+    }
+    if (userName) userName.textContent = nick;
 
-    // Fetch and show PFP
-    get(ref(db, `pfp/${user.uid}`)).then(snapshot => {
-      if (snapshot.exists()) {
-        if (navbarPfp) {
-          navbarPfp.src = snapshot.val();
-          navbarPfp.style.display = 'block';
-        }
-        if (navbarUserIcon) navbarUserIcon.style.display = 'none';
-        const btn = document.querySelector('.user-btn');
-        if (btn) btn.style.padding = '4px 12px';
-      } else {
+    const btn = document.querySelector('.user-btn');
+    // If the player has no uploaded picture, show the Minecraft head of the nick.
+    const defaultHead = nick ? `https://minotar.net/avatar/${encodeURIComponent(nick)}/48` : null;
+    const showPfp = (url) => {
+      const src = url || defaultHead;
+      const hide = () => {
         if (navbarPfp) navbarPfp.style.display = 'none';
         if (navbarUserIcon) navbarUserIcon.style.display = 'inline-block';
-        const btn = document.querySelector('.user-btn');
         if (btn) btn.style.padding = '';
+      };
+      if (!navbarPfp || !src) {
+        hide();
+        return;
       }
-    }).catch(err => {
-      console.error("Error fetching PFP:", err);
-    });
+      navbarPfp.onerror = () => {
+        navbarPfp.onerror = null;
+        hide();
+      };
+      navbarPfp.src = src;
+      navbarPfp.alt = nick + ' profile picture';
+      navbarPfp.style.display = 'block';
+      if (navbarUserIcon) navbarUserIcon.style.display = 'none';
+      if (btn) btn.style.padding = '4px 12px';
+    };
 
-    // Unified Rank & Metadata Fetching
-    const meta = await getUserMetadata(user.uid);
+    if (meta && meta.pfpUrl) {
+      showPfp(meta.pfpUrl);
+    } else {
+      // Fall back to the picture node.
+      get(ref(db, `pfp/${user.uid}`)).then(snapshot => {
+        showPfp(snapshot.exists() ? snapshot.val() : null);
+      }).catch(err => {
+        console.error('Error fetching PFP:', err);
+        showPfp(null);
+      });
+    }
+
+    // Rank badges
     const badgesHtml = renderBadges(meta);
 
     if (userRole) {
@@ -388,7 +410,10 @@ export async function updateUIForUser(user) {
 
   } else {
     // Guest user
-    if (userBtnText) userBtnText.textContent = 'Account';
+    if (userBtnText) {
+      userBtnText.textContent = 'Account';
+      userBtnText.removeAttribute('title');
+    }
     if (userName) userName.textContent = 'Guest';
     if (userRole) {
       userRole.textContent = 'Guest';
@@ -403,7 +428,10 @@ export async function updateUIForUser(user) {
     if (profileLink) profileLink.style.display = 'none';
     if (settingsLink) settingsLink.style.display = 'none';
 
-    if (navbarPfp) navbarPfp.style.display = 'none';
+    if (navbarPfp) {
+      navbarPfp.style.display = 'none';
+      navbarPfp.removeAttribute('src');
+    }
     if (navbarUserIcon) navbarUserIcon.style.display = 'inline-block';
     const btn = document.querySelector('.user-btn');
     if (btn) btn.style.padding = '';

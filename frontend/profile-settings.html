@@ -8,27 +8,27 @@
   <link rel="stylesheet" href="navbar-shared.css">
   <style>
     :root {
-      --primary-bg: #0f1720;
-      --card-bg: #16212e;
-      --accent-color: #00bfff;
-      --accent-light: #40d4ff;
-      --text-color: #f0f0f0;
-      --text-secondary: #a0aec0;
-      --border-color: rgba(255, 255, 255, 0.1);
-      --radius-lg: 12px;
-      --radius-md: 8px;
+      --primary-bg: #141416;
+      --card-bg: #1b1b1e;
+      --accent-color: #e9b949;
+      --accent-light: #f0c86a;
+      --text-color: #ece9e2;
+      --text-secondary: #a8a5a0;
+      --border-color: #2b2b30;
+      --radius-lg: 8px;
+      --radius-md: 6px;
     }
 
     body {
       background-color: var(--primary-bg);
       color: var(--text-color);
-      font-family: 'Barlow', sans-serif;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
       margin: 0;
     }
 
     .container {
       max-width: 800px;
-      margin: 120px auto 40px;
+      margin: 44px auto 60px;
       padding: 0 20px;
     }
 
@@ -103,7 +103,7 @@
 
     .pfp-option.active {
       border-color: var(--accent-color);
-      background: rgba(0, 191, 255, 0.05);
+      background: rgba(233, 185, 73, 0.06);
     }
 
     .pfp-option i {
@@ -156,7 +156,7 @@
 
     .btn-save {
       background: var(--accent-color);
-      color: #003366;
+      color: #1a1408;
       flex: 1;
     }
 
@@ -196,8 +196,8 @@
         to { transform: translateX(0); opacity: 1; }
     }
 
-    .notif-success { background: #10b981; color: white; }
-    .notif-error { background: #ef4444; color: white; }
+    .notif-success { background: #2f5b26; color: #eef6ea; }
+    .notif-error { background: #7d2f2a; color: #fbeceb; }
 
     @media (max-width: 600px) {
       .pfp-options { grid-template-columns: 1fr; }

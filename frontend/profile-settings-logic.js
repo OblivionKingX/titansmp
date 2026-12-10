@@ -2,6 +2,7 @@ import { getAuth, onAuthStateChanged } from "./supabase-global.js";
 import { getDatabase, ref, update } from "./supabase-global.js";
 import './supabase-global.js';
 import { getUserMetadata } from "./user-metadata-logic.js";
+import './navbar-logic.js';
 
 const { auth, db } = window.supabaseApp;
 
@@ -55,24 +56,32 @@ onAuthStateChanged(auth, async (user) => {
     loadSettings();
 });
 
+const DEFAULT_PFP = 'https://cdn.pfps.gg/pfps/2331-minecraft-cat.png';
+
 async function loadSettings() {
-    const meta = await getUserMetadata(currentUser.uid);
-    if (!meta) return;
+    let meta = null;
+    try {
+        meta = await getUserMetadata(currentUser.uid);
+    } catch (err) {
+        console.warn('Could not load profile metadata:', err);
+    }
+    meta = meta || {};
 
     // Fill read-only
-    document.getElementById('email-val').textContent = currentUser.email;
-    document.getElementById('joined-val').textContent = meta.joined;
-    document.getElementById('posts-val').textContent = meta.messageCount;
-    
+    document.getElementById('email-val').textContent = currentUser.email || 'Unknown';
+    document.getElementById('joined-val').textContent = meta.joined || 'Unknown';
+    document.getElementById('posts-val').textContent = meta.messageCount || 0;
+
     // Fill editable
-    bioInput.value = meta.bio !== 'No bio yet.' ? meta.bio : '';
-    previewImg.src = meta.pfpUrl;
-    
+    bioInput.value = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : '';
+    const pfpUrl = meta.pfpUrl || (meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : DEFAULT_PFP);
+    previewImg.src = pfpUrl;
+
     // Check if it's a minotar URL or other
-    if (meta.pfpUrl.includes('minotar.net')) {
+    if (pfpUrl.includes('minotar.net')) {
         setMode('mc');
-        const username = meta.pfpUrl.split('/').pop();
-        if (username !== '100') {
+        const username = pfpUrl.split('/').pop();
+        if (username && username !== '100') {
             document.getElementById('mc-username').value = username;
         }
     } else {
