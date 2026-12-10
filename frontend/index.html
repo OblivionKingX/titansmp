@@ -4,13 +4,13 @@
 <head>
   <meta name="google-site-verification" content="KAS-TH8AGGiHh5p2Y4ihkP_W0moOMd8QfTlpg7kUgWk" />
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
-  <meta name="theme-color" content="#161513">
+  <meta name="theme-color" content="#141416">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>TitanNetwork — Minecraft server for builders, PvPers and grinders</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="navbar-shared.css">
   <link rel="stylesheet" href="profile-card.css">
@@ -20,7 +20,7 @@
 
 </head>
 
-<body>
+<body class="title-page">
 
   <div id="notification-container"></div>
 
@@ -197,40 +197,11 @@
     </div>
   </div>
 
-  <header id="header-bg">
-    <div class="header-content">
-      <div class="hero-copy">
-        <p class="hero-eyebrow"><span class="blockmark" aria-hidden="true"></span> Minecraft server</p>
-        <h1 class="titan-text">A Minecraft server for builders, PvPers and grinders</h1>
-        <p class="logo-subtitle">Skyblock, PvP arenas and weekly events on play.titannetwork.eu. The leaderboard,
-          the payouts and the forums all live here.</p>
-      </div>
-
-      <div class="server-info">
-        <div class="server-entry-head"><span class="server-block" aria-hidden="true"></span><span class="server-entry-name">TitanNetwork</span></div>
-        <div class="jartex-ip-box" onclick="copyIP()">
-          <div class="click-to-copy-badge">Server address · click to copy</div>
-          <div class="server-ip-text">play.titannetwork.eu</div>
-          <div class="player-count" id="player-count">Loading players...</div>
-        </div>
-      </div>
-
-      <div class="header-actions">
-        <button class="play-button" onclick="joinServer()">
-          <i class="fas fa-play"></i> Play now
-        </button>
-        <button class="discord-widget" onclick="joinDiscord()">
-          <i class="fab fa-discord"></i> Discord
-        </button>
-      </div>
-    </div>
-  </header>
-
   <nav class="navbar">
     <div class="nav-container">
       <div class="logo" style="display: flex; align-items: center; gap: 10px;">
         <img src="supreme_logo1.webp" alt="TitanNetwork Logo" style="height: 40px; border-radius: 8px;">
-        <h1 style="color: #0088cc; text-shadow: 0px 0px 10px blue; margin: 0;">TitanNetwork</h1>
+        <span class="nav-wordmark" style="margin: 0;">TitanNetwork</span>
       </div>
       <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
         <i class="fas fa-bars"></i>
@@ -293,6 +264,66 @@
       </ul>
     </div>
   </nav>
+
+  <header id="header-bg" class="title-screen">
+    <div class="title-screen__inner">
+      <div class="title-brand">
+        <img class="title-logo" src="supreme_logo1.webp" alt="" width="76" height="76">
+        <h1 class="title-word">TitanNetwork</h1>
+        <p class="splash">Payouts every season</p>
+        <p class="title-sub">A Minecraft server for builders, PvPers and grinders</p>
+      </div>
+
+      <div class="title-actions">
+        <button class="play-button" onclick="joinServer()">
+          <i class="fas fa-play"></i> Play now
+        </button>
+        <button class="discord-widget" onclick="joinDiscord()">
+          <i class="fab fa-discord"></i> Discord
+        </button>
+      </div>
+
+      <div class="server-info">
+        <div class="server-entry-head"><span class="server-block" aria-hidden="true"></span><span class="server-entry-name">TitanNetwork</span></div>
+        <div class="jartex-ip-box" onclick="copyIP()">
+          <div class="click-to-copy-badge">Server address · click to copy</div>
+          <div class="server-ip-text">play.titannetwork.eu</div>
+          <div class="player-count" id="player-count">Loading players...</div>
+        </div>
+      </div>
+
+      <nav class="hotbar" aria-label="Server links">
+        <button class="hb-slot" type="button" data-key="1" onclick="joinServer()" title="Copy the server address">
+          <span class="hb-key" aria-hidden="true">1</span><i class="fas fa-play"></i><span>Play</span>
+        </button>
+        <a class="hb-slot" data-key="2" href="https://store.titannetwork.eu" target="_blank" rel="noopener">
+          <span class="hb-key" aria-hidden="true">2</span><i class="fas fa-bag-shopping"></i><span>Store</span>
+        </a>
+        <a class="hb-slot" data-key="3" href="leaderboard.html">
+          <span class="hb-key" aria-hidden="true">3</span><i class="fas fa-chart-simple"></i><span>Stats</span>
+        </a>
+        <a class="hb-slot" data-key="4" href="payouts.html">
+          <span class="hb-key" aria-hidden="true">4</span><i class="fas fa-coins"></i><span>Payouts</span>
+        </a>
+        <a class="hb-slot" data-key="5" href="vote.html">
+          <span class="hb-key" aria-hidden="true">5</span><i class="fas fa-check-to-slot"></i><span>Vote</span>
+        </a>
+        <a class="hb-slot" data-key="6" href="forums.html">
+          <span class="hb-key" aria-hidden="true">6</span><i class="fas fa-comments"></i><span>Forums</span>
+        </a>
+        <a class="hb-slot" data-key="7" href="rules.html">
+          <span class="hb-key" aria-hidden="true">7</span><i class="fas fa-gavel"></i><span>Rules</span>
+        </a>
+        <a class="hb-slot" data-key="8" href="team.html">
+          <span class="hb-key" aria-hidden="true">8</span><i class="fas fa-users"></i><span>Team</span>
+        </a>
+        <a class="hb-slot" data-key="9" href="https://discord.gg/ExFhgvtFng" target="_blank" rel="noopener">
+          <span class="hb-key" aria-hidden="true">9</span><i class="fab fa-discord"></i><span>Discord</span>
+        </a>
+      </nav>
+    </div>
+  </header>
+
 
   <button id="create-news-fab" class="create-news-fab" onclick="createNews()" style="display:none;"
     title="Create News Post">
@@ -412,6 +443,22 @@
   <script src="bbcode.js"></script>
   <script src="utils.js"></script>
   <script type="module" src="index-logic.js"></script>
+  <script>
+    // Hotbar keys: 1 to 9 open the same links as the slots.
+    document.addEventListener('keydown', (event) => {
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+      if (event.target.isContentEditable) return;
+      // Do not act while a dialog is open.
+      const dialogOpen = Array.from(document.querySelectorAll('.modal, .modal-overlay, [role="dialog"], dialog[open]'))
+        .some((el) => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
+      if (dialogOpen) return;
+      const slot = document.querySelector('.hotbar .hb-slot[data-key="' + event.key + '"]');
+      if (!slot) return;
+      event.preventDefault();
+      slot.click();
+    });
+  </script>
 </body>
 
 </html>

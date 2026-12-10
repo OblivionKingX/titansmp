@@ -1850,6 +1850,258 @@ footer {
   border-top: 2px solid #2b2b30;
 }
 
+/* ---------- Title screen (home) ---------- */
+
+#header-bg.title-screen {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  background: #0e0e10;
+  border-bottom: 2px solid #2b2b30;
+}
+
+#header-bg.title-screen::before {
+  content: '';
+  position: absolute;
+  inset: -24px;
+  background: url('photos/background.jpg') center 45% / cover no-repeat;
+  filter: blur(2px) brightness(0.62) saturate(1.05);
+  transform: scale(1.04);
+}
+
+#header-bg.title-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 38%, rgba(10, 10, 12, 0.15) 0%, rgba(10, 10, 12, 0.7) 70%, rgba(10, 10, 12, 0.9) 100%);
+}
+
+.title-screen__inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 1200px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 88px 24px 24px;
+  text-align: center;
+}
+
+.title-logo {
+  display: block;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto;
+  border-radius: 10px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 8px 20px rgba(0, 0, 0, 0.55));
+}
+
+.title-word {
+  margin: 18px 0 0;
+  font-family: 'Silkscreen', 'Space Grotesk', monospace;
+  font-size: clamp(26px, 4.6vw, 52px);
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  color: var(--tb-text);
+  text-shadow: 0 4px 0 rgba(0, 0, 0, 0.55);
+}
+
+.splash {
+  margin: 18px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--tb-accent);
+  transform: rotate(-7deg);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+}
+
+.title-sub {
+  margin: 16px 0 0;
+  max-width: 46ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--tb-text-2);
+}
+
+.title-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 26px;
+}
+
+.title-actions .play-button,
+.title-actions .discord-widget {
+  min-width: 196px;
+  justify-content: center;
+  padding: 12px 20px;
+  font-size: 15px;
+}
+
+.title-screen .server-info {
+  width: 360px;
+  max-width: 100%;
+  margin-top: 18px;
+  text-align: left;
+}
+
+.hotbar {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+  width: min(100%, 760px);
+  margin: 40px auto 0;
+  padding: 8px;
+  background: rgba(10, 10, 12, 0.55);
+  border: 2px solid #2b2b30;
+  border-radius: 8px;
+  backdrop-filter: blur(4px);
+}
+
+.hb-slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 66px;
+  padding: 8px 4px 7px;
+  appearance: none;
+  background: #1b1b1e;
+  border: 2px solid #35353a;
+  border-radius: 4px;
+  color: var(--tb-text-2);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, color 120ms ease;
+}
+
+.hb-slot i {
+  font-size: 16px;
+  color: var(--tb-text-2);
+  transition: color 120ms ease;
+}
+
+.hb-slot:hover,
+.hb-slot:focus-visible {
+  background: #26262a;
+  border-color: var(--tb-text);
+  color: var(--tb-text);
+}
+
+.hb-slot:hover i,
+.hb-slot:focus-visible i {
+  color: var(--tb-text);
+}
+
+.hb-key {
+  position: absolute;
+  top: 2px;
+  left: 5px;
+  font-family: var(--tb-mono);
+  font-size: 9px;
+  color: var(--tb-text-3);
+}
+
+/* The top bar sits over the title screen */
+.title-page .navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  background: #101012;
+  backdrop-filter: none;
+}
+
+/* Short laptop screens: keep logo, buttons, card and hotbar in one view */
+@media (max-height: 760px) and (min-width: 761px) {
+  .title-screen__inner {
+    min-height: 0;
+    padding: 76px 24px 16px;
+  }
+
+  .title-logo {
+    width: 56px;
+    height: 56px;
+  }
+
+  .title-word {
+    margin-top: 12px;
+    font-size: clamp(26px, 3.6vw, 40px);
+  }
+
+  .splash {
+    margin-top: 12px;
+    font-size: 13px;
+  }
+
+  .title-sub {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+
+  .title-actions {
+    margin-top: 18px;
+  }
+
+  .title-screen .server-info {
+    margin-top: 14px;
+  }
+
+  .hotbar {
+    margin-top: 22px;
+  }
+}
+
+@media (max-width: 760px) {
+  .title-screen__inner {
+    min-height: 0;
+    padding: 78px 16px 20px;
+  }
+
+  .title-brand {
+    order: 1;
+  }
+
+  .title-actions {
+    order: 2;
+  }
+
+  .hotbar {
+    order: 3;
+    margin-top: 24px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .title-screen .server-info {
+    order: 4;
+    width: 100%;
+    margin-top: 16px;
+  }
+
+  .title-logo {
+    width: 60px;
+    height: 60px;
+  }
+
+  .hb-slot {
+    min-height: 58px;
+    font-size: 10px;
+  }
+}
+
 /* Role names read as quiet text, not pills */
 
 .user-role,
