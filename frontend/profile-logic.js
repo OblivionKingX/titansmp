@@ -58,6 +58,11 @@ async function loadProfile() {
     }
 
     // Update Header
+    const bannerEl = document.getElementById('profile-banner');
+    if (bannerEl && profileMeta.bannerUrl) {
+        bannerEl.style.backgroundImage = `url("${profileMeta.bannerUrl}")`;
+        bannerEl.hidden = false;
+    }
     document.getElementById('pfp-display').src = profileMeta.pfpUrl;
     document.getElementById('nickname-display').textContent = profileMeta.username || profileMeta.email?.split('@')[0] || 'Anonymous';
     document.getElementById('bio-display').textContent = profileMeta.bio;

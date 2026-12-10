@@ -43,6 +43,7 @@ const DEFS = {
     cols: {
       username: 'username', email: 'email', bio: 'bio',
       pfpUrl: 'pfp_url', pfp: 'pfp_url', photoURL: 'pfp_url', avatar: 'pfp_url',
+      bannerUrl: 'banner_url', banner: 'banner_url',
       rank: 'rank', ranks: 'ranks', nickname: 'nickname',
       messageCount: 'message_count', pathRole: 'path_role', onboarded: 'onboarded',
       registeredAt: 'registered_at', displayName: 'username',
@@ -381,6 +382,7 @@ async function readPath(segs) {
   switch (root) {
     case 'users': return readUsers(segs);
     case 'pfp': return readProfileScalar(segs, 'pfp_url');
+    case 'banners': return readProfileScalar(segs, 'banner_url');
     case 'bios': return readProfileScalar(segs, 'bio');
     case 'ranks': return readRanks(segs);
     case 'nicknames': return readNicknames(segs);
@@ -744,6 +746,7 @@ async function writePath(segs, value, { merge = false } = {}) {
   switch (root) {
     case 'users': return writeUsers(segs, value, merge);
     case 'pfp': return writeProfileColumn(segs[1], 'pfp_url', value);
+    case 'banners': return writeProfileColumn(segs[1], 'banner_url', value);
     case 'bios': return writeProfileColumn(segs[1], 'bio', value);
     case 'ranks': return writeRanks(segs[1], value);
     case 'nicknames': return writeNicknames(segs[1], value);
@@ -933,6 +936,7 @@ async function deletePath(segs) {
   }
 
   if (root === 'pfp' && segs[1]) return writeColumn('profiles', 'id', segs[1], 'pfp_url', null);
+  if (root === 'banners' && segs[1]) return writeColumn('profiles', 'id', segs[1], 'banner_url', null);
   if (root === 'bios' && segs[1]) return writeColumn('profiles', 'id', segs[1], 'bio', '');
   if (root === 'ranks' && segs[1]) return writeRanks(segs[1], []);
   if (root === 'nicknames' && segs[1]) {

@@ -7,26 +7,17 @@ let isOverlayCreated = false;
  */
 export function initProfileCardTriggers() {
     document.addEventListener('click', async (e) => {
-        // Find if we clicked a PFP or a username that should trigger the card
-        const trigger = e.target.closest('.post-author-pfp, .post-author-name, [data-user-uid]');
-        
-        if (trigger) {
-            e.preventDefault();
-            const parent = trigger.closest('.post-sidebar, [data-post-author-uid]');
-            // Some triggers might have UID directly in data attribute
-            let uid = trigger.dataset.userUid;
-            
-            // If not in data attribute, try to find it in the post-logic context or similar
-            if (!uid && trigger.closest('.post-card')) {
-                // This is a bit tricky, we might need to store the UID on the element
-                // For now, let's assume we update post-logic.js to add data-author-uid
-                uid = trigger.closest('.post-sidebar').dataset.authorUid;
-            }
+        // A player picture, a name or any element with a user id opens the card.
+        const trigger = e.target.closest('.post-author-pfp, .post-author-name, [data-user-uid], .thread-avatar');
+        if (!trigger) return;
 
-            if (uid) {
-                showProfileCard(uid);
-            }
-        }
+        const holder = trigger.closest('[data-user-uid]') || trigger.closest('.post-sidebar[data-author-uid]');
+        const uid = trigger.dataset.userUid || (holder && (holder.dataset.userUid || holder.dataset.authorUid));
+        if (!uid) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+        showProfileCard(uid);
     });
 }
 
@@ -49,30 +40,43 @@ async function showProfileCard(uid) {
     }
 
     const badgesHtml = renderBadges(meta);
+    const name = meta.username || meta.email?.split('@')[0] || 'Anonymous';
+    const pfp = meta.pfpUrl || (meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : 'https://cdn.pfps.gg/pfps/2331-minecraft-cat.png');
+    const banner = meta.bannerUrl
+        ? `<div class="mini-card-banner" style="background-image: url('${meta.bannerUrl}')"></div>`
+        : '<div class="mini-card-banner"></div>';
+    const bio = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : 'No bio yet.';
 
     cardContent.innerHTML = `
-        <div class="mini-card-header">
-            <span class="close-mini-card" onclick="window.closeProfileCard()">&times;</span>
-        </div>
-        <img src="${meta.pfpUrl}" class="mini-card-pfp" alt="Avatar">
-        <div class="mini-card-content">
-            <div class="mini-card-username">${meta.username || meta.email?.split('@')[0] || 'Anonymous'}</div>
-            <div class="mini-card-ranks" style="display: flex; flex-wrap: wrap; gap: 4px; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 5px;">
-                ${badgesHtml}
-            </div>
-            <div class="mini-card-bio">${meta.bio}</div>
+        ${banner}
+        <span class="close-mini-card" onclick="window.closeProfileCard()" aria-label="Close">&times;</span>
+        <div class="mini-card-body">
+            <img src="${pfp}" class="mini-card-pfp" alt="">
+            <div class="mini-card-username">${escapeHtml(name)}</div>
+            <div class="mini-card-ranks">${badgesHtml}</div>
+            <p class="mini-card-bio">${escapeHtml(bio)}</p>
             <div class="mini-card-stats">
                 <div class="mini-card-stat">
-                    <span class="mini-stat-val">${meta.joined}</span>
+                    <span class="mini-stat-val">${escapeHtml(meta.joined || 'Unknown')}</span>
                     <span class="mini-stat-lbl">Joined</span>
                 </div>
+                <div class="mini-card-stat">
+                    <span class="mini-stat-val">${meta.messageCount || 0}</span>
+                    <span class="mini-stat-lbl">Posts</span>
+                </div>
             </div>
-            <div class="mini-card-actions">
-                <a href="profile.html?user=${uid}" class="btn-full-profile" style="flex: 1; text-align: center;">View Full Profile</a>
-            </div>
+            <a href="profile.html?user=${uid}" class="btn-full-profile">View full profile</a>
         </div>
     `;
 }
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[char]));
+}
+
+window.showProfileCard = showProfileCard;
 
 function createOverlay() {
     const overlay = document.createElement('div');
@@ -86,6 +90,10 @@ function createOverlay() {
         if (e.target === overlay) {
             closeProfileCard();
         }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeProfileCard();
     });
 
     window.closeProfileCard = closeProfileCard;

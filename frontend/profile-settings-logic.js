@@ -9,6 +9,30 @@ const { auth, db } = window.supabaseApp;
 /**
  * Compresses an image File to a JPEG dataURL at max 256x256px.
  */
+function compressBanner(file, maxW = 1280, maxH = 420, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+                const ratio = Math.max(maxW / img.width, maxH / img.height);
+                const w = Math.round(img.width * ratio);
+                const h = Math.round(img.height * ratio);
+                const canvas = document.createElement('canvas');
+                canvas.width = maxW;
+                canvas.height = maxH;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, (maxW - w) / 2, (maxH - h) / 2, w, h);
+                resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.onerror = reject;
+            img.src = e.target.result;
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+    });
+}
+
 function compressImage(file, maxSize = 256, quality = 0.8) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
@@ -36,6 +60,8 @@ function compressImage(file, maxSize = 256, quality = 0.8) {
 let currentMode = 'upload';
 let currentUser = null;
 let selectedFile = null;
+let selectedBanner = null;
+let removeBanner = false;
 
 const optCustom = document.getElementById('opt-custom');
 const optMC = document.getElementById('opt-mc');
@@ -45,6 +71,9 @@ const pfpFile = document.getElementById('pfp-file');
 const previewImg = document.getElementById('preview-img');
 const bioInput = document.getElementById('bio-input');
 const mcNameInput = document.getElementById('mc-name-input');
+const bannerFile = document.getElementById('banner-file');
+const bannerClear = document.getElementById('banner-clear');
+const bannerPreview = document.getElementById('banner-preview');
 const saveBtn = document.getElementById('save-btn');
 const notif = document.getElementById('notification');
 
@@ -75,6 +104,9 @@ async function loadSettings() {
 
     // Fill editable
     mcNameInput.value = meta.username || '';
+    if (meta.bannerUrl) {
+        bannerPreview.style.backgroundImage = `url("${meta.bannerUrl}")`;
+    }
     bioInput.value = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : '';
     const pfpUrl = meta.pfpUrl || (meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : DEFAULT_PFP);
     previewImg.src = pfpUrl;
@@ -130,6 +162,33 @@ document.getElementById('mc-username').oninput = (e) => {
     }
 };
 
+bannerFile.onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > 4 * 1024 * 1024) {
+        showNotif("Banner is too large (max 4MB)", "error");
+        bannerFile.value = '';
+        return;
+    }
+    try {
+        showNotif("Preparing banner...", "success");
+        selectedBanner = await compressBanner(file);
+        removeBanner = false;
+        bannerPreview.style.backgroundImage = `url("${selectedBanner}")`;
+    } catch (err) {
+        console.error('Banner error:', err);
+        showNotif("Could not read that image", "error");
+    }
+};
+
+bannerClear.onclick = () => {
+    selectedBanner = null;
+    removeBanner = true;
+    bannerFile.value = '';
+    bannerPreview.style.backgroundImage = 'none';
+    showNotif("Banner will be removed on save", "success");
+};
+
 // The skin preview follows the Minecraft username when no skin name is typed.
 mcNameInput.addEventListener('input', () => {
     if (currentMode !== 'mc') return;
@@ -176,6 +235,9 @@ saveBtn.onclick = async () => {
 
         console.log("Updating database with PFP:", finalPfp);
         updates[`pfp/${currentUser.uid}`] = finalPfp || "https://cdn.pfps.gg/pfps/2331-minecraft-cat.png";
+
+        if (selectedBanner) updates[`banners/${currentUser.uid}`] = selectedBanner;
+        else if (removeBanner) updates[`banners/${currentUser.uid}`] = null;
 
         await update(ref(db), updates);
         console.log("Database update successful.");

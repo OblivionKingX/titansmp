@@ -58,6 +58,14 @@
       background: linear-gradient(90deg, var(--accent-color), #0077ff);
     }
 
+    .profile-banner {
+      height: 200px;
+      margin-bottom: 16px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border-color);
+      background: #26262a center / cover no-repeat;
+    }
+
     .profile-pfp {
       width: 150px;
       height: 150px;
@@ -241,6 +249,8 @@
     </div>
 
     <div id="profile-content" style="display: none;">
+        <div id="profile-banner" class="profile-banner" hidden></div>
+
         <!-- Profile Header -->
         <div class="profile-header">
             <img id="pfp-display" src="" class="profile-pfp" alt="PFP">

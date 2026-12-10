@@ -63,6 +63,7 @@ let currentRenderId = 0;
  */
 document.addEventListener('DOMContentLoaded', () => {
   initNavbar();
+  initProfileCardTriggers();
   const displayName = FORUM_NAMES[forumId] || 'Forum';
   document.title = `TitanNetwork - ${displayName}`;
   if (forumNameBreadcrumb) forumNameBreadcrumb.textContent = displayName;
@@ -234,6 +235,7 @@ function loadThreads() {
 }
 
 import { getUserMetadata, renderBadges } from "./user-metadata-logic.js";
+import { initProfileCardTriggers } from "./profile-card-logic.js";
 
 async function renderThreads(threads) {
   const renderId = ++currentRenderId;
@@ -267,7 +269,7 @@ async function renderThreads(threads) {
     }
 
     threadRow.innerHTML = `
-      <div class="thread-avatar">
+      <div class="thread-avatar" data-user-uid="${thread.authorUid || ''}">
         <img src="${pfpUrl}" alt="Avatar">
       </div>
       <div class="thread-info">

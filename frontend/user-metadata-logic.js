@@ -42,7 +42,8 @@ export async function getUserMetadata(uid, forceRefresh = false) {
     joined: 'Unknown',
     messageCount: 0,
     bio: 'No bio yet.',
-    pfpUrl: null // Initialize as null to allow fallback
+    pfpUrl: null, // Initialize as null to allow fallback
+    bannerUrl: null
   };
 
   try {
@@ -80,6 +81,14 @@ export async function getUserMetadata(uid, forceRefresh = false) {
       }
     } catch (pfpErr) {
       console.warn(`RTDB PFP check failed for ${uid}:`, pfpErr.message);
+    }
+
+    // 2b. Fetch the profile banner
+    try {
+      const bannerSnap = await get(ref(db, `banners/${uid}`));
+      if (bannerSnap.exists()) metadata.bannerUrl = bannerSnap.val();
+    } catch (bannerErr) {
+      console.warn(`Banner check failed for ${uid}:`, bannerErr.message);
     }
 
     // 3. Determine Ranks & Firestore fallback PFP

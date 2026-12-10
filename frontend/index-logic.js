@@ -1,5 +1,6 @@
 import './supabase-global.js';
 import { updateUIForUser, initNavbar } from './navbar-logic.js';
+import { initProfileCardTriggers } from './profile-card-logic.js';
 import { getUserMetadata } from './user-metadata-logic.js';
 
 // Access globally initialized Firebase services and functions
@@ -754,6 +755,7 @@ window.viewStats = async function () {
 
 document.addEventListener('DOMContentLoaded', async () => {
     initNavbar();
+    initProfileCardTriggers();
 
     // ── Payout Banner Timer ──
     const { onValue: _onValue, ref: _ref, db: _db } = window.supabaseApp;
