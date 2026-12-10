@@ -1,5 +1,5 @@
-const fetch = require('node-fetch');
-
+// Node 18+ gives a global fetch. Do not require node-fetch here: v3 is ESM
+// only and the bundle fails to load, which returned 502 to the shop page.
 exports.handler = async (event, context) => {
   const TEBEX_SECRET = process.env.TEBEX_SECRET;
 
