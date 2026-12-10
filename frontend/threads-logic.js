@@ -259,6 +259,13 @@ async function renderThreads(threads) {
       categoryHtml = `<span class="badge-tag badge-${thread.category.toLowerCase()}">${thread.category}</span> `;
     }
 
+    // The last reply name follows the live profile name when we know the uid.
+    let lastAuthorName = thread.lastAuthorName || thread.authorName;
+    if (thread.lastAuthorUid) {
+      const lastMeta = await getUserMetadata(thread.lastAuthorUid).catch(() => null);
+      if (lastMeta && lastMeta.username) lastAuthorName = lastMeta.username;
+    }
+
     threadRow.innerHTML = `
       <div class="thread-avatar">
         <img src="${pfpUrl}" alt="Avatar">
@@ -275,7 +282,7 @@ async function renderThreads(threads) {
       </div>
       <div class="thread-last-post">
         <div class="last-post-time">${getTimeAgo(thread.lastActivity || thread.timestamp)}</div>
-        <div class="last-post-author" style="font-size: 0.75rem; color: var(--text-secondary);">Last reply by ${escapeHtml(thread.lastAuthorName || thread.authorName)}</div>
+        <div class="last-post-author" style="font-size: 0.75rem; color: var(--text-secondary);">Last reply by ${escapeHtml(lastAuthorName)}</div>
       </div>
     `;
     return threadRow;
@@ -316,6 +323,7 @@ async function publishThread() {
     timestamp: serverTimestamp(),
     lastActivity: serverTimestamp(),
     lastAuthorName: user.displayName || user.email.split('@')[0],
+    lastAuthorUid: user.uid,
     status: (forumId === 'suggestions' || forumId === 'staff-apps') ? 'pending' : null
   };
 

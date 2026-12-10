@@ -685,6 +685,7 @@ async function publishNews() {
             timestamp: serverTimestamp(),
             lastActivity: serverTimestamp(),
             lastAuthorName: user.displayName || user.email.split('@')[0],
+            lastAuthorUid: user.uid,
             type: 'news_sync',
             category: category
         };

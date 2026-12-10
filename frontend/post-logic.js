@@ -448,7 +448,8 @@ async function publishReply(parentId = null) {
     await update(ref(db, `threads/${forumId}/${threadId}`), {
       lastActivity: serverTimestamp(),
       lastAuthorName: user.displayName || user.email.split('@')[0],
-      lastAuthorUid: user.uid
+    lastAuthorUid: user.uid,
+      lastAuthorUid: user.uid,
     });
 
     contentEl.value = '';
@@ -526,6 +527,7 @@ async function publishThreadFromPost() {
     timestamp: serverTimestamp(),
     lastActivity: serverTimestamp(),
     lastAuthorName: user.displayName || user.email.split('@')[0],
+    lastAuthorUid: user.uid,
     status: (selectedForumId === 'suggestions' || selectedForumId === 'staff-apps') ? 'pending' : null
   };
 
