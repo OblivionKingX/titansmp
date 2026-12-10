@@ -1084,13 +1084,23 @@ export async function set(target, value) {
 
 export async function update(target, values) {
   const spec = specsFor(target);
-  if (!values || typeof values !== 'object') return;
+  if (values === null || values === undefined) return;
 
-  // Root level update: every key is a full path.
+  // Root level update: every key is a full path, and the value can be a
+  // plain string or number (bio, picture). Write it straight to the path.
   if (!spec.segs.length) {
+    if (typeof values !== 'object') return;
     for (const [key, value] of Object.entries(values)) {
-      await update({ path: key }, value);
+      const segs = parsePath(key);
+      if (isOp(value)) await handleOps(segs, { [segs[segs.length - 1]]: value });
+      else await writePath(segs, value, { merge: true });
     }
+    return;
+  }
+
+  // A scalar at a field path is a plain write, not a merge of fields.
+  if (typeof values !== 'object') {
+    await writePath(spec.segs, values, { merge: true });
     return;
   }
 
