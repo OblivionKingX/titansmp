@@ -62,6 +62,7 @@ async function loadProfile() {
     if (bannerEl && profileMeta.bannerUrl) {
         bannerEl.style.backgroundImage = `url("${profileMeta.bannerUrl}")`;
         bannerEl.hidden = false;
+        document.getElementById('profile-header')?.classList.add('has-banner');
     }
     document.getElementById('pfp-display').src = profileMeta.pfpUrl;
     document.getElementById('nickname-display').textContent = profileMeta.username || profileMeta.email?.split('@')[0] || 'Anonymous';
