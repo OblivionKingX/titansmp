@@ -1,4 +1,4 @@
-import { getAuth, onAuthStateChanged } from "./supabase-global.js";
+import { getAuth, onAuthStateChanged, updateProfile } from "./supabase-global.js";
 import { getDatabase, ref, update } from "./supabase-global.js";
 import './supabase-global.js';
 import { getUserMetadata } from "./user-metadata-logic.js";
@@ -44,6 +44,7 @@ const inputMC = document.getElementById('input-mc');
 const pfpFile = document.getElementById('pfp-file');
 const previewImg = document.getElementById('preview-img');
 const bioInput = document.getElementById('bio-input');
+const mcNameInput = document.getElementById('mc-name-input');
 const saveBtn = document.getElementById('save-btn');
 const notif = document.getElementById('notification');
 
@@ -73,6 +74,7 @@ async function loadSettings() {
     document.getElementById('posts-val').textContent = meta.messageCount || 0;
 
     // Fill editable
+    mcNameInput.value = meta.username || '';
     bioInput.value = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : '';
     const pfpUrl = meta.pfpUrl || (meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : DEFAULT_PFP);
     previewImg.src = pfpUrl;
@@ -128,12 +130,28 @@ document.getElementById('mc-username').oninput = (e) => {
     }
 };
 
+// The skin preview follows the Minecraft username when no skin name is typed.
+mcNameInput.addEventListener('input', () => {
+    if (currentMode !== 'mc') return;
+    if (document.getElementById('mc-username').value.trim()) return;
+    const user = mcNameInput.value.trim();
+    if (user) previewImg.src = `https://minotar.net/avatar/${user}/100`;
+});
+
 saveBtn.onclick = async () => {
+    const mcName = mcNameInput.value.trim();
+    if (!/^[A-Za-z0-9_]{3,16}$/.test(mcName)) {
+        showNotif('Use 3 to 16 letters, numbers or underscores for your Minecraft name.', 'error');
+        mcNameInput.focus();
+        return;
+    }
+
     saveBtn.disabled = true;
     saveBtn.innerHTML = '<i class="fas fa-circle-notch fa-spin"></i> Saving...';
 
     console.log("Save initiated. Mode:", currentMode);
     const updates = {};
+    updates[`users/${currentUser.uid}/username`] = mcName;
     updates[`users/${currentUser.uid}/bio`] = bioInput.value.trim();
     
     try {
@@ -141,7 +159,8 @@ saveBtn.onclick = async () => {
 
         if (currentMode === 'mc') {
             console.log("Saving Minecraft Skin...");
-            const mcUser = document.getElementById('mc-username').value.trim();
+            // No skin name means: use the Minecraft username from this page.
+            const mcUser = document.getElementById('mc-username').value.trim() || mcName;
             finalPfp = mcUser ? `https://minotar.net/avatar/${mcUser}/100` : "https://cdn.pfps.gg/pfps/2331-minecraft-cat.png";
         } else if (currentMode === 'upload' && selectedFile) {
             console.log("Compressing and saving image...");
@@ -161,6 +180,13 @@ saveBtn.onclick = async () => {
         await update(ref(db), updates);
         console.log("Database update successful.");
 
+        // Keep the auth name in step, so older pages show the same name.
+        try {
+            await updateProfile(currentUser, { displayName: mcName });
+        } catch (nameErr) {
+            console.warn('Could not update the auth display name:', nameErr.message);
+        }
+
         // SYNC TO TEAM COLLECTION (IF STAFF)
         try {
             const { fs, doc, setDoc, fsTimestamp } = window.supabaseApp;
@@ -174,7 +200,7 @@ saveBtn.onclick = async () => {
                 const emailLower = currentUser.email.toLowerCase();
                 await setDoc(doc(fs, "team", emailLower), {
                     pfp: finalPfp,
-                    username: meta.username || currentUser.displayName || emailLower.split('@')[0],
+                    username: mcName,
                     role: meta.rank || 'Staff',
                     updatedAt: fsTimestamp()
                 }, { merge: true });
@@ -190,7 +216,8 @@ saveBtn.onclick = async () => {
         }, 1500);
     } catch (err) {
         console.error("Save Error:", err);
-        showNotif(err.message || "Error saving settings", "error");
+        const duplicate = /duplicate key|profiles_username_key|unique/i.test(err.message || '');
+        showNotif(duplicate ? 'That Minecraft name is already taken.' : (err.message || "Error saving settings"), "error");
         saveBtn.disabled = false;
         saveBtn.textContent = 'Save Changes';
     }
