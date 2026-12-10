@@ -205,9 +205,9 @@ async function displayNews(newsData, isOwnerView = false) {
     if (totalCount === 0) {
         if (actionsRow) actionsRow.style.display = 'none';
         newsGrid.innerHTML = `
-            <div style="text-align: center; grid-column: 1 / -1; padding: 40px;">
-              <h3 style="color: var(--accent-color); margin-bottom: 15px;">Welcome to TitanNetwork</h3>
-              <p style="color: var(--text-secondary);">Latest updates will appear here.</p>
+            <div style="grid-column: 1 / -1; padding: 32px; border: 1px dashed var(--border-color); border-radius: 14px;">
+              <h3 style="margin-bottom: 6px;">No news yet</h3>
+              <p style="color: var(--text-secondary); font-size: 14px;">Server updates and event posts will appear here.</p>
               ${latestNewsOwnerViewCache ? `<button onclick="createNews()" class="btn btn-primary" style="margin: 20px auto 0; max-width: 200px;"><i class="fas fa-plus"></i> Create News</button>` : ''}
             </div>
         `;
@@ -256,7 +256,7 @@ async function displayNews(newsData, isOwnerView = false) {
                       </div>
                     </div>
                     <div class="news-description-section">
-                      <div class="news-description-tag"><i class="fas fa-info-circle"></i> QUICK SUMMARY</div>
+                      <div class="news-description-tag"><i class="fas fa-info-circle"></i> Summary</div>
                       <div class="news-description-content ${fformattedDesc.length > 750 ? 'collapsed' : ''}">${fformattedDesc}</div>
                       ${fformattedDesc.length > 750 ? `
                       <button class="read-more-btn" onclick="toggleReadMore(this)">
@@ -265,7 +265,7 @@ async function displayNews(newsData, isOwnerView = false) {
                       <div class="news-author-footer">
                         <img src="${defaultAvatarSvg}" class="news-author-avatar" data-author-uid="${fauthorUid}" alt="${fauthorName}">
                         <div class="author-details">
-                          <span class="posted-by-label">POSTED BY</span>
+                          <span class="posted-by-label">Posted by</span>
                           <span class="author-name-text">${fauthorName}</span>
                         </div>
                       </div>
@@ -300,7 +300,7 @@ async function displayNews(newsData, isOwnerView = false) {
                         <div class="news-author-footer" style="padding: 0; background: transparent; border: none; box-shadow: none;">
                           <img src="${defaultAvatarSvg}" class="news-author-avatar" data-author-uid="${fauthorUid}" alt="${fauthorName}" style="width: 40px; height: 40px;">
                           <div class="author-details">
-                            <span class="posted-by-label" style="font-size: 0.65rem;">POSTED BY</span>
+                            <span class="posted-by-label" style="font-size: 0.65rem;">Posted by</span>
                             <span class="author-name-text" style="font-size: 0.9rem; color: var(--accent-color);">${fauthorName}</span>
                           </div>
                         </div>
@@ -505,17 +505,17 @@ async function updateServerStatus() {
 
         if (data.online) {
             const count = data.players?.online || 0;
-            playerCount.textContent = `${count} Player${count !== 1 ? 's' : ''} Online`;
-            playerCount.style.background = 'var(--accent-color)';
+            playerCount.textContent = `${count} player${count !== 1 ? 's' : ''} online`;
+            playerCount.dataset.online = 'true';
             if (onlineCountElement) onlineCountElement.textContent = count;
         } else {
-            playerCount.textContent = 'Server Offline';
-            playerCount.style.background = 'var(--error-color)';
+            playerCount.textContent = 'Server offline';
+            playerCount.dataset.online = 'false';
             if (onlineCountElement) onlineCountElement.textContent = '0';
         }
     } catch (error) {
         console.error('Error fetching server status:', error);
-        playerCount.textContent = 'Status Unavailable';
+        playerCount.textContent = 'Status unavailable';
         if (onlineCountElement) onlineCountElement.textContent = '-';
     }
 }

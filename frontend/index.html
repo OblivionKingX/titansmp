@@ -4,16 +4,19 @@
 <head>
   <meta name="google-site-verification" content="KAS-TH8AGGiHh5p2Y4ihkP_W0moOMd8QfTlpg7kUgWk" />
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
-  <meta name="theme-color" content="#ff8c00">
+  <meta name="theme-color" content="#161513">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TitanNetwork - Homee</title>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <title>TitanNetwork — Minecraft server for builders, PvPers and grinders</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="navbar-shared.css">
   <link rel="stylesheet" href="profile-card.css">
   <link rel="stylesheet" href="bbcode.css">
   <link rel="stylesheet" href="index.css">
+  <link rel="stylesheet" href="theme.css">
 
 </head>
 
@@ -26,7 +29,7 @@
       <button class="auth-close" type="button" onclick="closeAuthModal()"
         aria-label="Close authentication modal">×</button>
 
-      <h2 id="auth-title" style="color:white; margin-bottom: var(--space-md);">Account Access</h2>
+      <h2 id="auth-title">Account access</h2>
 
       <div class="auth-tabs">
         <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
@@ -44,10 +47,9 @@
           <input id="login-password" type="password" class="form-control" placeholder="Enter your password"
             minlength="6" required>
         </div>
-        <button id="login-btn" class="btn" type="submit">Login</button>
-        <div style="text-align: center; margin: 15px 0; color: #8fd3ff; font-size: 0.9rem;">OR</div>
-        <button class="btn google-btn" type="button" onclick="window.googleLogin(event)"
-          style="width:100%;background:white;color:#333;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;display:flex;align-items:center;justify-content:center;gap:10px;border:none;cursor:pointer;">
+        <button id="login-btn" class="btn btn-primary" type="submit">Log in</button>
+        <div class="auth-or">or</div>
+        <button class="btn btn-secondary google-btn" type="button" onclick="window.googleLogin(event)">
           <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"
             style="width:20px;">
           Sign in with Google
@@ -75,10 +77,9 @@
           <input id="register-confirm-password" type="password" class="form-control"
             placeholder="Re-enter your password" minlength="6" required>
         </div>
-        <button id="register-btn" class="btn" type="submit">Create Account</button>
-        <div style="text-align: center; margin: 15px 0; color: #8fd3ff; font-size: 0.9rem;">OR</div>
-        <button class="btn google-btn" type="button" onclick="window.googleLogin(event)"
-          style="width:100%;background:white;color:#333;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;display:flex;align-items:center;justify-content:center;gap:10px;border:none;cursor:pointer;">
+        <button id="register-btn" class="btn btn-primary" type="submit">Create account</button>
+        <div class="auth-or">or</div>
+        <button class="btn btn-secondary google-btn" type="button" onclick="window.googleLogin(event)">
           <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google"
             style="width:20px;">
           Sign in with Google
@@ -198,30 +199,27 @@
 
   <header id="header-bg">
     <div class="header-content">
+      <div class="hero-copy">
+        <p class="hero-eyebrow"><span class="blockmark" aria-hidden="true"></span> Minecraft server</p>
+        <h1 class="titan-text">A Minecraft server for builders, PvPers and grinders</h1>
+        <p class="logo-subtitle">Skyblock, PvP arenas and weekly events on play.titannetwork.eu. The leaderboard,
+          the payouts and the forums all live here.</p>
+      </div>
+
       <div class="server-info">
         <div class="jartex-ip-box" onclick="copyIP()">
-          <div class="click-to-copy-badge">Click to Copy IP</div>
+          <div class="click-to-copy-badge">Server address · click to copy</div>
           <div class="server-ip-text">play.titannetwork.eu</div>
           <div class="player-count" id="player-count">Loading players...</div>
         </div>
-        <p class="server-motto">Join the ultimate premium experience</p>
-      </div>
-
-
-      <div class="logo-3d-container">
-        <div class="logo-3d">
-          <h2 class="titan-text">TITAN<span class="network-accent">NETWORK</span></h2>
-          <div class="logo-aura"></div>
-        </div>
-        <div class="logo-subtitle">PREMIUM MINECRAFT EXPERIENCE</div>
       </div>
 
       <div class="header-actions">
         <button class="play-button" onclick="joinServer()">
-          <i class="fas fa-play"></i> Play Now
+          <i class="fas fa-play"></i> Play now
         </button>
         <button class="discord-widget" onclick="joinDiscord()">
-          <span><i class="fab fa-discord"></i> Discord</span>
+          <i class="fab fa-discord"></i> Discord
         </button>
       </div>
     </div>
@@ -305,16 +303,17 @@
   <main class="container main-layout">
 
     <!-- Payout Timer Banner -->
-    <a href="payouts.html" id="payout-banner" style="display:none; text-decoration:none; margin-bottom: 20px; padding: 14px 24px; background: linear-gradient(135deg, rgba(0,0,0,0.6), rgba(0,50,100,0.5)); border: 1px solid rgba(0,191,255,0.4); border-radius: 12px; color: white; font-weight: 700; font-size: 1rem; align-items: center; justify-content: space-between; gap: 12px; transition: background 0.2s; cursor: pointer;" onmouseover="this.style.background='linear-gradient(135deg,rgba(0,0,0,0.7),rgba(0,80,160,0.6))'" onmouseout="this.style.background='linear-gradient(135deg,rgba(0,0,0,0.6),rgba(0,50,100,0.5))'">
-      <span style="display:flex; align-items:center; gap:10px;"><i class="fas fa-trophy" style="color:#ffd700; font-size:1.3rem;"></i> <span>Next <strong style="color:var(--accent-color);">Skyblock Payout</strong> in:</span></span>
-      <span id="home-payout-timer" style="font-size:1.1rem; color:#ffd700; font-weight:800; letter-spacing:1px;">Loading...</span>
-      <span style="font-size:0.85rem; color:rgba(255,255,255,0.5);">View Prizes →</span>
+    <a href="payouts.html" id="payout-banner" class="payout-banner">
+      <span><i class="fas fa-coins"></i> Next Skyblock payout</span>
+      <span id="home-payout-timer" class="payout-timer">Loading...</span>
+      <span class="payout-hint">View payouts</span>
     </a>
 
     <section class="news-section">
       <div class="news-section-header">
-        <h2 class="section-title" style="margin-bottom: 0;">News & Announcements</h2>
-        <p class="news-subtitle">Official updates, server improvements, and community highlights.</p>
+        <p class="hero-eyebrow"><span class="blockmark" aria-hidden="true"></span> News</p>
+        <h2 class="section-title">News and announcements</h2>
+        <p class="news-subtitle">Server updates, events and notes from the staff.</p>
       </div>
       <div class="news-feed-container">
         <div class="news-grid" id="news-grid">
@@ -329,79 +328,69 @@
     <aside class="community-sidebar">
 
       <div class="widget">
-        <h3 class="widget-title"><i class="fas fa-users-cog"></i> Staff Online</h3>
+        <h3 class="widget-title"><i class="fas fa-users-cog"></i> Staff online</h3>
         <div id="staff-online-list" class="staff-online-list">
           <p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">Loading...</p>
         </div>
       </div>
 
       <div class="widget">
-        <h3 class="widget-title"><i class="fas fa-users"></i> Members Online</h3>
+        <h3 class="widget-title"><i class="fas fa-users"></i> Members online</h3>
         <div id="members-online-list" class="staff-online-list">
           <p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">Loading...</p>
         </div>
       </div>
 
       <div class="widget">
-        <h3 class="widget-title"><i class="fas fa-eye"></i> Guests Online</h3>
+        <h3 class="widget-title"><i class="fas fa-eye"></i> Guests online</h3>
         <div id="guests-online-list" class="staff-online-list">
           <p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">Loading...</p>
         </div>
       </div>
 
       <div class="widget">
-        <h3 class="widget-title"><i class="fas fa-link"></i> Quick Links</h3>
-        <div style="display: flex; flex-direction: column; gap: 10px;">
-          <a href="rules.html"
-            style="color: var(--accent-color); text-decoration: none; display: flex; align-items: center; gap: 8px;">
-            <i class="fas fa-gavel"></i> Server Rules
-          </a>
-          <a href="apply.html"
-            style="color: var(--accent-color); text-decoration: none; display: flex; align-items: center; gap: 8px;">
-            <i class="fas fa-file-alt"></i> Staff Application
-          </a>
-          <a href="appeal.html"
-            style="color: var(--accent-color); text-decoration: none; display: flex; align-items: center; gap: 8px;">
-            <i class="fas fa-balance-scale"></i> Ban Appeal
-          </a>
-          <a href="https://discord.gg/ExFhgvtFng"
-            style="color: var(--accent-color); text-decoration: none; display: flex; align-items: center; gap: 8px;">
-            <i class="fab fa-discord"></i> Join Discord
-          </a>
+        <h3 class="widget-title"><i class="fas fa-link"></i> Quick links</h3>
+        <div class="quick-links">
+          <a href="rules.html"><i class="fas fa-gavel"></i> Server rules</a>
+          <a href="apply.html"><i class="fas fa-file-lines"></i> Staff application</a>
+          <a href="appeal.html"><i class="fas fa-scale-balanced"></i> Ban appeal</a>
+          <a href="https://discord.gg/ExFhgvtFng"><i class="fab fa-discord"></i> Discord server</a>
         </div>
       </div>
     </aside>
   </main>
   <section class="container">
     <div class="path-selection">
-      <h3>Choose Your Path</h3>
-      <p>Select your role identity. It will be shown on your profile and forum posts.</p>
+      <p class="hero-eyebrow"><span class="blockmark" aria-hidden="true"></span> Profile</p>
+      <h3>Choose your path</h3>
+      <p>Pick the role that fits how you play. It shows on your profile and your forum posts.</p>
       <div class="path-buttons">
-        <button class="path-btn" id="path-builder" onclick="choosePath('builder')">🏗️ Builder</button>
-        <button class="path-btn" id="path-pvper" onclick="choosePath('pvper')">⚔️ PvPer</button>
-        <button class="path-btn" id="path-grinder" onclick="choosePath('grinder')">⛏️ Grinder</button>
+        <button class="path-btn" id="path-builder" onclick="choosePath('builder')"><i class="fas fa-hammer"></i> Builder</button>
+        <button class="path-btn" id="path-pvper" onclick="choosePath('pvper')"><i class="fas fa-shield-halved"></i> PvPer</button>
+        <button class="path-btn" id="path-grinder" onclick="choosePath('grinder')"><i class="fas fa-cubes"></i> Grinder</button>
       </div>
     </div>
   </section>
 
   <section class="features container">
-    <h2 class="section-title">Why Choose TitanNetwork?</h2>
+    <p class="hero-eyebrow"><span class="blockmark" aria-hidden="true"></span> The server</p>
+    <h2 class="section-title">What runs on TitanNetwork</h2>
     <div class="features-grid">
 
       <div class="feature-card">
-        <div class="feature-icon">⚔️</div>
-        <h3 class="feature-title">PvP Arenas</h3>
-        <p>Battle in competitive arenas with unique kits and tournaments.</p>
+        <div class="feature-icon"><i class="fas fa-shield-halved"></i></div>
+        <h3 class="feature-title">PvP arenas</h3>
+        <p>Kits and tournaments, run in the arenas on the server.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">🎉</div>
-        <h3 class="feature-title">Weekly Events</h3>
-        <p>Participate in exciting events with awesome prizes.</p>
+        <div class="feature-icon"><i class="fas fa-calendar-days"></i></div>
+        <h3 class="feature-title">Weekly events</h3>
+        <p>An event every week, with prizes for the players who take part.</p>
       </div>
       <div class="feature-card">
-        <div class="feature-icon">🔧</div>
-        <h3 class="feature-title">Custom Plugins</h3>
-        <p>Unique features designed specifically for our community.</p>
+        <div class="feature-icon"><i class="fas fa-screwdriver-wrench"></i></div>
+        <h3 class="feature-title">Custom plugins</h3>
+        <p>Plugins written for this server and its players.</p>
       </div>
     </div>
   </section>

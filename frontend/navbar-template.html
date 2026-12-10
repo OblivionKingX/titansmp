@@ -2,7 +2,7 @@
   <div class="nav-container">
     <div class="logo" style="display: flex; align-items: center; gap: 10px;">
       <img src="supreme_logo1.webp" alt="TitanNetwork Logo" style="height: 40px; border-radius: 8px;">
-      <h1 style="color: #0088cc; text-shadow: 0px 0px 10px blue; margin: 0;">TitanNetwork</h1>
+      <h1>TitanNetwork</h1>
     </div>
     <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
       <i class="fas fa-bars"></i>
@@ -69,7 +69,7 @@
 <div id="auth-modal" class="auth-modal" aria-hidden="true">
   <div class="auth-content" role="dialog" aria-modal="true" aria-labelledby="auth-title" onclick="event.stopPropagation()">
     <button class="auth-close" type="button" onclick="closeAuthModal()" aria-label="Close">×</button>
-    <h2 id="auth-title" style="color:white; margin-bottom: var(--space-md);">Account Access</h2>
+    <h2 id="auth-title">Account access</h2>
     <div class="auth-tabs">
       <div class="auth-tab active" onclick="switchAuthTab('login')">Login</div>
       <div class="auth-tab" onclick="switchAuthTab('register')">Register</div>
@@ -84,9 +84,9 @@
         <label for="login-password">Password</label>
         <input id="login-password" type="password" class="form-control" placeholder="Enter your password" minlength="6" required>
       </div>
-      <button id="login-btn" class="btn" type="submit" style="width:100%;background:var(--accent-color);color:#003366;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;">Login</button>
-      <div style="text-align: center; margin: 15px 0; color: #8fd3ff; font-size: 0.9rem;">OR</div>
-      <button class="btn google-btn" type="button" onclick="window.googleLogin(event)" style="width:100%;background:white;color:#333;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;display:flex;align-items:center;justify-content:center;gap:10px;border:none;cursor:pointer;">
+      <button id="login-btn" class="btn btn-primary" type="submit">Log in</button>
+      <div class="auth-or">or</div>
+      <button class="btn btn-secondary google-btn" type="button" onclick="window.googleLogin(event)">
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:20px;">
         Sign in with Google
       </button>
@@ -109,9 +109,9 @@
         <label for="register-confirm-password">Confirm Password</label>
         <input id="register-confirm-password" type="password" class="form-control" placeholder="Re-enter your password" minlength="6" required>
       </div>
-      <button id="register-btn" class="btn" type="submit" style="width:100%;background:var(--accent-color);color:#003366;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;">Create Account</button>
-      <div style="text-align: center; margin: 15px 0; color: #8fd3ff; font-size: 0.9rem;">OR</div>
-      <button class="btn google-btn" type="button" onclick="window.googleLogin(event)" style="width:100%;background:white;color:#333;font-weight:700;border-radius:var(--radius-md);padding:0.75rem;display:flex;align-items:center;justify-content:center;gap:10px;border:none;cursor:pointer;">
+      <button id="register-btn" class="btn btn-primary" type="submit">Create account</button>
+      <div class="auth-or">or</div>
+      <button class="btn btn-secondary google-btn" type="button" onclick="window.googleLogin(event)">
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:20px;">
         Sign in with Google
       </button>

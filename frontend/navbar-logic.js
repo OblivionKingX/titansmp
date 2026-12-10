@@ -602,10 +602,10 @@ function initCookieConsent() {
   banner.innerHTML = `
     <div class="cookie-consent-content">
       <div class="cookie-text">
-        <i class="fas fa-cookie-bite" style="color: #ff8c00; font-size: 1.5rem;"></i>
-        <p>We use cookies to ensure you get the best experience on our website. <a href="privacy.html" style="color: #00ccff; text-decoration: underline;">Learn more</a></p>
+        <i class="fas fa-cookie-bite"></i>
+        <p>This site uses cookies to keep you signed in. <a href="privacy.html">Read the privacy policy</a></p>
       </div>
-      <button id="accept-cookies-btn" class="cookie-accept-btn">Got it!</button>
+      <button id="accept-cookies-btn" class="cookie-accept-btn">Accept</button>
     </div>
   `;
 
@@ -616,15 +616,15 @@ function initCookieConsent() {
       bottom: 0;
       left: 0;
       width: 100%;
-      background: rgba(15, 20, 25, 0.95);
-      backdrop-filter: blur(10px);
-      border-top: 1px solid rgba(255, 140, 0, 0.3);
-      color: white;
+      background: rgba(17, 17, 16, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid rgba(239, 233, 222, 0.09);
+      color: #efe9de;
       z-index: 10000;
-      padding: 15px 20px;
-      box-shadow: 0 -5px 15px rgba(0,0,0,0.5);
-      font-family: 'Barlow', sans-serif;
-      transition: transform 0.3s ease;
+      padding: 14px 20px;
+      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-size: 14px;
+      transition: opacity 120ms cubic-bezier(0.22, 1, 0.36, 1);
     }
     .cookie-consent-content {
       max-width: 1200px;
@@ -641,25 +641,33 @@ function initCookieConsent() {
       gap: 15px;
       flex: 1;
     }
+    .cookie-text i { color: #8a847a; font-size: 15px; }
     .cookie-text p {
       margin: 0;
-      font-size: 0.95rem;
-      line-height: 1.4;
+      font-size: 14px;
+      line-height: 1.5;
+      color: #aaa398;
+    }
+    .cookie-text a {
+      color: #efe9de;
+      text-decoration: underline;
+      text-underline-offset: 2px;
     }
     .cookie-accept-btn {
-      background: var(--accent-color, #ff8c00);
-      color: white;
+      background: #efe9de;
+      color: #161513;
       border: none;
-      padding: 8px 20px;
-      border-radius: 4px;
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 13.5px;
       font-weight: 600;
       cursor: pointer;
-      font-size: 1rem;
-      transition: background 0.2s, transform 0.1s;
+      transition: background-color 120ms ease;
     }
     .cookie-accept-btn:hover {
-      background: #e67e00;
-      transform: translateY(-2px);
+      background: #ffffff;
+      transform: none;
     }
     @media (max-width: 600px) {
       .cookie-consent-content {

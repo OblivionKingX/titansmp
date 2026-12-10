@@ -9,7 +9,6 @@
     content="Browse and claim premium rewards, ranks and items in the TitanNetwork Titan Store. Spend your Coins and dominate the server!">
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
   <meta name="theme-color" content="#ff8c00">
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="navbar-shared.css">
   <link rel="stylesheet" href="profile-card.css">
@@ -390,6 +389,10 @@
       }
     }
   </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css">
 </head>
 
 <body>
@@ -401,19 +404,18 @@
     <div class="header-content">
       <div class="server-info">
         <div class="jartex-ip-box" onclick="copyIP()">
-          <div class="click-to-copy-badge">Click to Copy IP</div>
+          <div class="click-to-copy-badge">Server address · click to copy</div>
           <div class="server-ip-text">play.titannetwork.eu</div>
           <div class="player-count" id="player-count">Loading players...</div>
         </div>
-        <p class="server-motto">Join the ultimate premium experience</p>
       </div>
 
       <div class="logo-3d-container">
         <div class="logo-3d">
-          <h2 class="titan-text">TITAN<span class="network-accent">NETWORK</span></h2>
+          <h1 class="titan-text">TitanNetwork</h1>
           <div class="logo-aura"></div>
         </div>
-        <div class="logo-subtitle">PREMIUM MINECRAFT EXPERIENCE</div>
+        <div class="logo-subtitle">Minecraft · Skyblock, PvP, events</div>
       </div>
 
       <div class="header-actions">
@@ -502,21 +504,21 @@
     <!-- Store header / balance display -->
     <div class="shop-section-header">
       <h2><i class="fas fa-store" style="color: var(--accent-color); margin-right: 12px;"></i>Titan Store</h2>
-      <p>Premium rewards for our dedicated players. Spend your Coins and dominate the server!</p>
+      <p>Ranks, items, crate keys and currency. Pay with Coins or Points.</p>
 
       <!-- Live currency balances (shown when logged in) -->
       <div class="balance-row" id="gold-balance-container">
         <div class="balance-wrapper">
-          <div class="balance-label">Coins Balance</div>
+          <div class="balance-label">Coin balance</div>
           <div class="balance-value">
-            <i class="fas fa-coins" style="color: #ffd700;"></i>
+            <i class="fas fa-coins"></i>
             <span id="user-gold-balance">0</span> Coins
           </div>
         </div>
         <div class="balance-wrapper" id="points-balance-wrapper" style="display: none;">
-          <div class="balance-label">Points Balance</div>
-          <div class="balance-value" style="color: #00ccff;">
-            <i class="fas fa-star" style="color: #00ccff;"></i>
+          <div class="balance-label">Points balance</div>
+          <div class="balance-value">
+            <i class="fas fa-star"></i>
             <span id="user-points-balance">0</span> Points
           </div>
         </div>
@@ -568,7 +570,7 @@
     <div class="modal-content">
       <span class="close-modal" onclick="closeClaimModal()">&times;</span>
       <h2 class="modal-title" id="modal-item-name">Confirm Purchase</h2>
-      <p class="modal-desc" id="modal-item-desc">Securely claim your item by entering your username below.</p>
+      <p class="modal-desc" id="modal-item-desc">Enter your Minecraft username to receive the item.</p>
 
       <div class="form-group">
         <label class="form-label">Minecraft Username</label>

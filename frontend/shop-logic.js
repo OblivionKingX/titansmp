@@ -446,10 +446,10 @@ async function updateServerStatus() {
     if (data.online) {
       const count = data.players?.online || 0;
       playerCount.textContent = `${count} Player${count !== 1 ? 's' : ''} Online`;
-      playerCount.style.background = 'var(--accent-color)';
+      playerCount.dataset.online = 'true';
     } else {
       playerCount.textContent = 'Server Offline';
-      playerCount.style.background = 'var(--error-color)';
+      playerCount.dataset.online = 'false';
     }
   } catch (error) {
     console.error('Error fetching server status:', error);

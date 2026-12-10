@@ -7,7 +7,6 @@
   <meta name="description" content="TitanNetwork Staff Team - Meet the dedicated team behind the server.">
   <title>TitanNetwork - Staff Team</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
-  <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <link rel="stylesheet" href="navbar-shared.css">
   <link rel="stylesheet" href="profile-card.css">
@@ -593,6 +592,10 @@
       .hero-logo { height: 50px; }
     }
   </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css">
 </head>
 
 <body>
@@ -726,10 +729,10 @@
       <div class="logo-3d-container">
         <div class="logo-3d">
           <img src="supreme_logo1.webp" alt="Titan Logo" class="hero-logo">
-          <h2 class="titan-text">TITAN <span class="network-accent">TEAM</span></h2>
+          <h1 class="titan-text">Team</h1>
           <div class="logo-aura"></div>
         </div>
-        <div class="logo-subtitle">DEDICATED STAFF FORCE</div>
+        <div class="logo-subtitle">The staff who run the server</div>
       </div>
     </div>
   </header>
@@ -754,7 +757,7 @@
 
   <footer style="padding: 60px 0; text-align: center; color: var(--text-dim);">
     <div class="container">
-      <p>&copy; 2026 TitanNetwork. Designed with Passion.</p>
+      <p>&copy; 2026 TitanNetwork. All rights reserved.</p>
     </div>
   </footer>
 
@@ -834,7 +837,7 @@
         if (data.online) {
           const count = data.players?.online || 0;
           playerCount.textContent = `${count} Player${count !== 1 ? 's' : ''} Online`;
-          playerCount.style.background = 'var(--accent-color)';
+          playerCount.dataset.online = 'true';
         } else {
           playerCount.textContent = 'Server Offline';
           playerCount.style.background = '#e74c3c';
