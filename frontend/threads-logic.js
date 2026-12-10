@@ -1,9 +1,9 @@
-import { getDatabase, ref, onValue, get, push, set, serverTimestamp, query, orderByChild } from "./supabase-global.js";
-import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js';
-import './supabase-global.js';
-import { updateUIForUser, initNavbar } from "./navbar-logic.js";
-import { incrementUserMessageCount } from "./user-metadata-logic.js";
+import { getDatabase, ref, onValue, get, push, set, serverTimestamp, query, orderByChild } from "./supabase-global.js?v=20261210a";
+import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261210a";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js?v=20261210a';
+import './supabase-global.js?v=20261210a';
+import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261210a";
+import { incrementUserMessageCount } from "./user-metadata-logic.js?v=20261210a";
 
 const { auth, db, fs } = window.supabaseApp;
 
@@ -234,8 +234,8 @@ function loadThreads() {
   });
 }
 
-import { getUserMetadata, renderBadges } from "./user-metadata-logic.js";
-import { initProfileCardTriggers } from "./profile-card-logic.js";
+import { getUserMetadata, renderBadges } from "./user-metadata-logic.js?v=20261210a";
+import { initProfileCardTriggers } from "./profile-card-logic.js?v=20261210a";
 
 async function renderThreads(threads) {
   const renderId = ++currentRenderId;

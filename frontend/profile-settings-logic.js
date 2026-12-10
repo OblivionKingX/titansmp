@@ -1,8 +1,8 @@
-import { getAuth, onAuthStateChanged, updateProfile } from "./supabase-global.js";
-import { getDatabase, ref, update } from "./supabase-global.js";
-import './supabase-global.js';
-import { getUserMetadata } from "./user-metadata-logic.js";
-import './navbar-logic.js';
+import { getAuth, onAuthStateChanged, updateProfile } from "./supabase-global.js?v=20261210a";
+import { getDatabase, ref, update } from "./supabase-global.js?v=20261210a";
+import './supabase-global.js?v=20261210a';
+import { getUserMetadata } from "./user-metadata-logic.js?v=20261210a";
+import './navbar-logic.js?v=20261210a';
 
 const { auth, db } = window.supabaseApp;
 
@@ -88,6 +88,9 @@ const bannerFile = document.getElementById('banner-file');
 const bannerClear = document.getElementById('banner-clear');
 const bannerPreview = document.getElementById('banner-preview');
 const bannerDrop = document.getElementById('banner-drop');
+const bannerPick = document.getElementById('banner-pick');
+const bannerUp = document.getElementById('banner-up');
+const bannerDown = document.getElementById('banner-down');
 const bannerHead = document.getElementById('banner-preview-pfp');
 const bannerName = document.getElementById('banner-preview-name');
 
@@ -103,6 +106,24 @@ function setBannerHead(pfpUrl, name) {
     if (bannerName && typeof name === 'string' && name.trim()) bannerName.textContent = name.trim();
 }
 
+// A real button opens the picker on every phone browser.
+bannerPick.onclick = () => bannerFile.click();
+
+function showNudge(show) {
+    bannerUp.hidden = !show;
+    bannerDown.hidden = !show;
+}
+
+function nudgeBanner(delta) {
+    if (!bannerSource) return;
+    bannerFocus = Math.min(1, Math.max(0, bannerFocus + delta));
+    bannerDirty = true;
+    bannerPreview.style.backgroundPosition = `50% ${Math.round(bannerFocus * 100)}%`;
+}
+
+bannerUp.onclick = () => nudgeBanner(-0.1);
+bannerDown.onclick = () => nudgeBanner(0.1);
+
 async function handleBannerFile(file) {
     if (!file) return;
     if (!file.type || !file.type.startsWith('image/')) {
@@ -117,6 +138,7 @@ async function handleBannerFile(file) {
     bannerSource = file;
     bannerFocus = 0.5;
     bannerDirty = false;
+    showNudge(true);
 
     // Keep the job, so Save can wait for it.
     bannerJob = (async () => {
@@ -177,6 +199,7 @@ async function loadSettings() {
     // Fill editable
     mcNameInput.value = meta.username || '';
     setBannerPreview(meta.bannerUrl || null);
+    showNudge(false);
     bioInput.value = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : '';
     const pfpUrl = meta.pfpUrl || (meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : DEFAULT_PFP);
     previewImg.src = pfpUrl;
@@ -260,6 +283,7 @@ bannerClear.onclick = () => {
     bannerSource = null;
     bannerDirty = false;
     bannerFile.value = '';
+    showNudge(false);
     setBannerPreview(null);
     showNotif("Banner will be removed on save", "success");
 };
@@ -270,7 +294,7 @@ let dragStartFocus = 0.5;
 let isDraggingBanner = false;
 
 bannerPreview.addEventListener('pointerdown', (e) => {
-    if (!bannerSource) return;
+    if (!bannerSource || e.pointerType !== 'mouse') return;
     isDraggingBanner = true;
     dragStartY = e.clientY;
     dragStartFocus = bannerFocus;

@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Profile Settings - TitanNetwork</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="navbar-shared.css">
+  <link rel="stylesheet" href="navbar-shared.css?v=20261210a">
   <style>
     :root {
       --primary-bg: #141416;
@@ -129,7 +129,7 @@
       position: relative;
       height: 190px;
       background: #26262a center / cover no-repeat;
-      touch-action: none;
+      touch-action: pan-y;
     }
 
     .banner-preview.has-image {
@@ -203,6 +203,7 @@
       background: rgba(12, 12, 14, 0.78);
       border: 1px solid rgba(255, 255, 255, 0.18);
       color: #ece9e2;
+      font-family: inherit;
       font-size: 13px;
       font-weight: 600;
       cursor: pointer;
@@ -213,7 +214,12 @@
     }
 
     .banner-file-input {
-      display: none;
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
     }
 
     .banner-actions {
@@ -230,6 +236,12 @@
       color: var(--text-secondary);
       font-size: 12px;
       line-height: 1.5;
+    }
+
+    .banner-buttons {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
     @media (max-width: 600px) {
@@ -263,6 +275,10 @@
       .banner-actions {
         flex-direction: column;
         align-items: stretch;
+      }
+
+      .banner-buttons .btn {
+        flex: 1;
       }
     }
 
@@ -367,7 +383,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="theme.css?v=20261210a">
 </head>
 <body>
 
@@ -402,12 +418,16 @@
                 <img id="banner-preview-pfp" src="" alt="">
                 <span id="banner-preview-name" class="banner-preview-name">Your name</span>
               </div>
-              <label for="banner-file" class="banner-edit"><i class="fas fa-image"></i> Change image</label>
+              <button type="button" id="banner-pick" class="banner-edit"><i class="fas fa-image"></i> Change image</button>
             </div>
             <input type="file" id="banner-file" class="banner-file-input" accept="image/*">
             <div class="banner-actions">
-              <small class="banner-hint">Pick a picture: a build, a screenshot or your skin. Max 8MB. Drag it up or down to choose the part that shows. It appears on your profile, your posts and the preview card.</small>
-              <button type="button" id="banner-clear" class="btn btn-cancel">Remove</button>
+              <small class="banner-hint">Pick a picture: a build, a screenshot or your skin. Max 8MB. Use Move up or Move down to choose the part that shows. It appears on your profile, your posts and the preview card.</small>
+              <div class="banner-buttons">
+                <button type="button" id="banner-up" class="btn btn-cancel" hidden>Move up</button>
+                <button type="button" id="banner-down" class="btn btn-cancel" hidden>Move down</button>
+                <button type="button" id="banner-clear" class="btn btn-cancel">Remove</button>
+              </div>
             </div>
           </div>
 
@@ -468,6 +488,6 @@
 
   <div id="notification"></div>
 
-  <script type="module" src="profile-settings-logic.js"></script>
+  <script type="module" src="profile-settings-logic.js?v=20261210a"></script>
 </body>
 </html>

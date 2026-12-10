@@ -1,7 +1,7 @@
-import './supabase-global.js';
-import { initNavbar } from './navbar-logic.js';
-import { initProfileCardTriggers } from './profile-card-logic.js';
-import { getUserMetadata, renderBadges, fetchUserPosts, incrementUserMessageCount } from './user-metadata-logic.js';
+import './supabase-global.js?v=20261210a';
+import { initNavbar } from './navbar-logic.js?v=20261210a';
+import { initProfileCardTriggers } from './profile-card-logic.js?v=20261210a';
+import { getUserMetadata, renderBadges, fetchUserPosts, incrementUserMessageCount } from './user-metadata-logic.js?v=20261210a';
 
 const { 
     auth, db, onAuthStateChanged, 

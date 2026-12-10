@@ -1,5 +1,5 @@
-import './supabase-global.js';
-import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js';
+import './supabase-global.js?v=20261210a';
+import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js?v=20261210a';
 
 // Access globally initialized Firebase services and functions
 const {
@@ -485,12 +485,14 @@ export function toggleMobileMenu() {
   if (navLinks) navLinks.classList.toggle('active');
 }
 
+// Some pages call this from an inline onclick, so it must be global.
+window.toggleMobileMenu = toggleMobileMenu;
+
 /**
  * Initializes navbar event listeners
  */
 export function initNavbar() {
-  if (navbarInitialized) return;
-  navbarInitialized = true;
+  // Bind the buttons on every call: the navbar can be injected after the first one.
   const userBtns = document.querySelectorAll('.user-btn');
   userBtns.forEach(btn => {
     btn.onclick = (e) => {
@@ -506,6 +508,9 @@ export function initNavbar() {
       toggleMobileMenu();
     };
   });
+
+  if (navbarInitialized) return;
+  navbarInitialized = true;
 
   // More button logic
   const moreBtn = document.getElementById('moreBtn');
@@ -592,7 +597,7 @@ onAuthStateChanged(auth, (user) => {
 
   // Optional: Start presence tracking if user is logged in
   if (user) {
-    import('./presence-logic.js').then(({ setupPresenceTracking, startPresenceHeartbeat }) => {
+    import('./presence-logic.js?v=20261210a').then(({ setupPresenceTracking, startPresenceHeartbeat }) => {
       setupPresenceTracking();
       startPresenceHeartbeat();
     }).catch(err => console.error("Presence sync failed:", err));
