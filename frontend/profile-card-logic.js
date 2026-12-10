@@ -63,35 +63,78 @@ async function showProfileCard(uid, opener) {
     const badgesHtml = renderBadges(meta);
     const name = meta.username || meta.email?.split('@')[0] || 'Anonymous';
     const pfp = meta.pfpUrl || (meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : 'https://cdn.pfps.gg/pfps/2331-minecraft-cat.png');
-    const banner = meta.bannerUrl
-        ? `<div class="mini-card-banner" style="background-image: url('${meta.bannerUrl}')"></div>`
-        : '<div class="mini-card-banner"></div>';
-    const bio = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : 'No bio yet.';
+    const bio = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : '';
+    const [presence, playerData] = await Promise.all([
+        fetchPresence(meta.email),
+        fetchPlayerData(meta.username)
+    ]);
+    const online = Boolean(presence && presence.online && Date.now() - Number(presence.lastSeen || 0) < 3 * 60 * 1000);
+    const coins = Number(playerData.gold || 0);
+    const points = Number(playerData.points || 0);
 
     cardContent.innerHTML = `
-        ${banner}
-        <button type="button" class="close-mini-card" onclick="window.closeProfileCard()" aria-label="Close">&times;</button>
-        <div class="mini-card-body">
-            <img src="${pfp}" class="mini-card-pfp" alt="">
-            <div class="mini-card-username">${escapeHtml(name)}</div>
-            <div class="mini-card-ranks">${badgesHtml}</div>
-            <p class="mini-card-bio">${escapeHtml(bio)}</p>
-            <div class="mini-card-stats">
-                <div class="mini-card-stat">
-                    <span class="mini-stat-val">${escapeHtml(meta.joined || 'Unknown')}</span>
-                    <span class="mini-stat-lbl">Joined</span>
-                </div>
-                <div class="mini-card-stat">
-                    <span class="mini-stat-val">${meta.messageCount || 0}</span>
-                    <span class="mini-stat-lbl">Posts</span>
+        <div class="mini-card-hero${meta.bannerUrl ? ' has-banner' : ''}"${meta.bannerUrl ? ` style="--card-banner: url('${meta.bannerUrl}')"` : ''}>
+            <button type="button" class="close-mini-card" onclick="window.closeProfileCard()" aria-label="Close">&times;</button>
+            <div class="mini-card-hero-top">
+                <img src="${pfp}" class="mini-card-pfp" alt="">
+                <div class="mini-card-id">
+                    <div class="mini-card-username">${escapeHtml(name)}${online ? '<span class="mini-card-online" title="Online now"></span>' : ''}</div>
+                    <div class="mini-card-ranks">${badgesHtml}</div>
                 </div>
             </div>
-            <a href="profile.html?user=${uid}" class="btn-full-profile">View full profile</a>
+            <div class="mini-card-meta">
+                <div class="mini-card-meta-row"><span class="mini-card-meta-lbl">Joined</span><span>${escapeHtml(meta.joined || 'Unknown')}</span></div>
+                <div class="mini-card-meta-row"><span class="mini-card-meta-lbl">Last seen</span><span>${escapeHtml(lastSeenText(presence))}</span></div>
+            </div>
         </div>
+        ${bio ? `<p class="mini-card-bio">${escapeHtml(bio)}</p>` : ''}
+        <div class="mini-card-stats">
+            <div class="mini-card-stat"><span class="mini-stat-val">${escapeHtml(String(meta.messageCount || 0))}</span><span class="mini-stat-lbl">Posts</span></div>
+            <div class="mini-card-stat"><span class="mini-stat-val">${coins.toLocaleString()}</span><span class="mini-stat-lbl">Coins</span></div>
+            <div class="mini-card-stat"><span class="mini-stat-val">${points.toLocaleString()}</span><span class="mini-stat-lbl">Points</span></div>
+        </div>
+        <a href="profile.html?user=${uid}" class="mini-card-btn">View full profile</a>
     `;
 
     const closeBtn = cardContent.querySelector('.close-mini-card');
     if (closeBtn) closeBtn.focus();
+}
+
+async function fetchPresence(email) {
+    if (!email) return null;
+    try {
+        const { db, ref, get } = window.supabaseApp;
+        const key = email.toLowerCase().replace(/\./g, '_');
+        const snap = await get(ref(db, `online-users/${key}`));
+        return snap.exists() ? snap.val() : null;
+    } catch (err) {
+        return null;
+    }
+}
+
+async function fetchPlayerData(name) {
+    if (!name) return {};
+    try {
+        const { db, ref, get } = window.supabaseApp;
+        const snap = await get(ref(db, `playerData/${name}`));
+        return snap.exists() ? (snap.val() || {}) : {};
+    } catch (err) {
+        return {};
+    }
+}
+
+function lastSeenText(presence) {
+    if (!presence || !presence.lastSeen) return 'Not seen yet';
+    const ms = Date.now() - Number(presence.lastSeen);
+    if (presence.online && ms < 3 * 60 * 1000) return 'Online now';
+    const min = Math.max(1, Math.floor(ms / 60000));
+    if (min < 60) return `${min} min ago`;
+    const hours = Math.floor(min / 60);
+    if (hours < 24) return `${hours} h ago`;
+    const days = Math.floor(hours / 24);
+    if (days === 1) return 'Yesterday';
+    if (days < 30) return `${days} days ago`;
+    return 'Long ago';
 }
 
 function escapeHtml(value) {

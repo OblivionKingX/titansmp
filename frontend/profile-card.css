@@ -1,132 +1,274 @@
-/* Profile Mini Card Styles */
+/* Profile Mini Card - server style */
 .mini-profile-card {
-    width: 360px;
-    max-width: calc(100vw - 32px);
-    background: #1b1b1e;
-    border: 2px solid #2b2b30;
-    border-radius: 10px;
-    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    width: 384px;
+    max-width: calc(100vw - 24px);
+    background: #1a1a1d;
+    border: 1px solid #303036;
+    border-radius: 12px;
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.65);
     overflow: hidden;
     position: relative;
+    transform: translateY(16px);
+    transition: transform 0.28s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.mini-card-banner {
+.profile-card-overlay.active .mini-profile-card {
+    transform: translateY(0);
+}
+
+.profile-card-overlay {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(8, 8, 10, 0.66);
+    -webkit-backdrop-filter: blur(4px);
+    backdrop-filter: blur(4px);
+    z-index: 9999;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+}
+
+.profile-card-overlay.active {
+    display: flex;
+    opacity: 1;
+}
+
+/* Hero: banner with the picture, name and ranks on top */
+.mini-card-hero {
     position: relative;
-    height: 132px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 224px;
+    padding: 14px;
     background: #26262a center / cover no-repeat;
-    border-bottom: 2px solid #2b2b30;
 }
 
-/* Soft fade so the picture sits on the card, whatever the banner looks like */
-.mini-card-banner::after {
+.mini-card-hero.has-banner {
+    background-image: var(--card-banner);
+}
+
+/* Darken the lower part so the text stays readable on any picture */
+.mini-card-hero::after {
     content: '';
     position: absolute;
     inset: 0;
-    background: linear-gradient(180deg, rgba(27, 27, 30, 0) 55%, rgba(27, 27, 30, 0.72) 100%);
+    background: linear-gradient(180deg, rgba(15, 15, 17, 0.15) 0%, rgba(15, 15, 17, 0.35) 45%, rgba(15, 15, 17, 0.85) 100%);
+    pointer-events: none;
 }
 
-@media (max-width: 480px) {
-    .mini-card-banner {
-        height: 112px;
-    }
+.mini-card-hero-top {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
 
-    .mini-card-body {
-        padding: 0 16px 16px;
-    }
+.mini-card-pfp {
+    flex: 0 0 auto;
+    width: 78px;
+    height: 78px;
+    border: 3px solid #e9b949;
+    border-radius: 8px;
+    background: #1a1a1d;
+    object-fit: cover;
+    image-rendering: pixelated;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.55);
+}
 
-    .mini-card-body .mini-card-pfp {
-        width: 76px;
-        height: 76px;
-        top: -38px;
-        margin-bottom: -30px;
-    }
+.mini-card-id {
+    min-width: 0;
+    padding-top: 1px;
+}
 
-    .mini-card-body .mini-card-username {
-        font-size: 18px;
-    }
+.mini-card-username {
+    color: #fff;
+    font-size: 22px;
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
+    overflow-wrap: anywhere;
+}
+
+.mini-card-online {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-left: 7px;
+    border-radius: 50%;
+    background: #63c46a;
+    box-shadow: 0 0 0 2px rgba(15, 15, 17, 0.65);
+    vertical-align: middle;
+}
+
+.mini-card-ranks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    margin-top: 8px;
+}
+
+/* Rank chips: flat server colours, uppercase */
+.mini-card-ranks .user-role {
+    display: inline-block;
+    padding: 3px 8px !important;
+    border: none !important;
+    border-radius: 4px !important;
+    background: #c9c5bd !important;
+    color: #141416 !important;
+    font-family: inherit !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    line-height: 1.4 !important;
+    letter-spacing: 0.03em !important;
+    text-transform: uppercase !important;
+}
+
+.mini-card-ranks .user-role::before {
+    display: none !important;
+}
+
+/* The theme colours role names with the accent; the chip needs its dark text back */
+.mini-card-ranks .user-role[class*="role-"] {
+    color: #141416 !important;
+}
+
+.mini-card-ranks .user-role.role-owner { background: #e9b949 !important; }
+.mini-card-ranks .user-role.role-co-owner { background: #d9a441 !important; }
+.mini-card-ranks .user-role.role-admin { background: #d9705a !important; }
+.mini-card-ranks .user-role.role-manager { background: #b487d6 !important; }
+.mini-card-ranks .user-role.role-moderator { background: #6fb6e0 !important; }
+.mini-card-ranks .user-role.role-helper { background: #7cc79a !important; }
+.mini-card-ranks .user-role.role-developer { background: #e0b25c !important; }
+.mini-card-ranks .user-role.role-staff { background: #9aa7c7 !important; }
+.mini-card-ranks .user-role.role-donator { background: #e08cb8 !important; }
+.mini-card-ranks .user-role.role-vip,
+.mini-card-ranks .user-role.role-royal { background: #cbb3e6 !important; }
+
+/* Joined and last seen panel, on the banner */
+.mini-card-meta {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 14px;
+    padding: 10px 12px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 8px;
+    background: rgba(16, 16, 18, 0.58);
+}
+
+.mini-card-meta-row {
+    display: flex;
+    gap: 10px;
+    color: #ece9e2;
+    font-size: 12.5px;
+    line-height: 1.5;
+}
+
+.mini-card-meta-lbl {
+    flex: 0 0 72px;
+    padding-top: 1px;
+    color: #a8a5a0;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.mini-card-bio {
+    margin: 0;
+    padding: 12px 16px 0;
+    color: #a8a5a0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.mini-card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-top: 12px;
+    border-top: 1px solid #2c2c31;
+    background: #161618;
+}
+
+.mini-card-stat {
+    padding: 10px 4px;
+    border-left: 1px solid #2c2c31;
+    text-align: center;
+}
+
+.mini-card-stat:first-child {
+    border-left: none;
+}
+
+.mini-stat-val {
+    display: block;
+    color: #ece9e2;
+    font-family: 'JetBrains Mono', ui-monospace, monospace;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.mini-stat-lbl {
+    display: block;
+    margin-top: 3px;
+    color: #85827d;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+.mini-card-btn {
+    display: block;
+    margin: 12px 14px 14px;
+    padding: 10px;
+    border-radius: 6px;
+    background: #e9b949;
+    color: #1a1408;
+    font-size: 13.5px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+
+.mini-card-btn:hover {
+    background: #f0c964;
 }
 
 .close-mini-card {
     position: absolute;
-    top: 6px;
-    right: 14px;
+    top: 8px;
+    right: 10px;
     z-index: 2;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
+    background: rgba(12, 12, 14, 0.6);
     color: #ece9e2;
-    font-size: 28px;
+    font-size: 22px;
     line-height: 1;
     cursor: pointer;
-    text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
 }
 
-.mini-card-body {
-    position: relative;
-    padding: 0 20px 20px;
-    text-align: center;
+.close-mini-card:hover {
+    background: rgba(12, 12, 14, 0.85);
 }
 
-.mini-card-body .mini-card-pfp {
-    position: relative;
-    top: -44px;
-    left: 0;
-    transform: none;
-    display: block;
-    width: 88px;
-    height: 88px;
-    margin: 0 auto -34px;
-    border: 4px solid #1b1b1e;
-    border-radius: 10px;
-    background: #1b1b1e;
-    object-fit: cover;
-    image-rendering: pixelated;
-}
-
-.mini-card-body .mini-card-username {
-    color: #ece9e2;
-    font-size: 20px;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    margin-bottom: 8px;
-}
-
-.mini-card-body .mini-card-ranks {
-    display: flex;
-    justify-content: center;
-    flex-wrap: wrap;
-    gap: 6px;
-    margin-bottom: 12px;
-}
-
-.mini-card-body .mini-card-bio {
-    color: #a8a5a0;
-    font-size: 13px;
-    line-height: 1.6;
-    margin: 0 0 16px;
-}
-
-.mini-card-body .mini-card-stats {
-    display: flex;
-    justify-content: space-around;
-    padding: 12px 0;
-    border-top: 1px solid #2b2b30;
-    border-bottom: 1px solid #2b2b30;
-    margin-bottom: 16px;
-}
-
-.mini-card-body .mini-stat-val {
-    color: #ece9e2;
-    font-family: 'JetBrains Mono', ui-monospace, monospace;
-    font-size: 13px;
-    font-weight: 500;
-}
-
-.mini-card-body .mini-stat-lbl {
-    color: #85827d;
-    font-size: 10px;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-}
-
-.mini-card-body .btn-full-profile {
+/* The profile page uses this class for its back button */
+.btn-full-profile {
     display: block;
     padding: 10px 14px;
     border-radius: 6px;
@@ -137,151 +279,26 @@
     text-decoration: none;
 }
 
-.profile-card-overlay {
-    background: rgba(8, 8, 10, 0.62);
-}
-.profile-card-overlay {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background: rgba(0, 0, 0, 0.4);
-    backdrop-filter: blur(4px);
-    z-index: 9999;
-    display: none;
-    align-items: center;
-    justify-content: center;
-    opacity: 0;
-    transition: opacity 0.3s ease;
-}
+@media (max-width: 480px) {
+    .mini-profile-card {
+        max-width: calc(100vw - 20px);
+    }
 
-.profile-card-overlay.active {
-    display: flex;
-    opacity: 1;
-}
+    .mini-card-hero {
+        min-height: 176px;
+        padding: 12px;
+    }
 
-.mini-profile-card {
-    background: var(--card-bg);
-    width: 360px;
-    max-width: calc(100vw - 32px);
-    border-radius: var(--radius-lg);
-    border: 1px solid var(--border-color);
-    overflow: hidden;
-    position: relative;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-    transform: translateY(20px);
-    transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
+    .mini-card-pfp {
+        width: 66px;
+        height: 66px;
+    }
 
-.profile-card-overlay.active .mini-profile-card {
-    transform: translateY(0);
-}
+    .mini-card-username {
+        font-size: 19px;
+    }
 
-.mini-card-header {
-    height: 80px;
-    background: linear-gradient(135deg, var(--accent-light), var(--accent-color));
-    position: relative;
-}
-
-.mini-card-content {
-    padding: 60px 20px 20px;
-    text-align: center;
-}
-
-.mini-card-pfp {
-    width: 90px;
-    height: 90px;
-    border-radius: 50%;
-    border: 4px solid var(--card-bg);
-    position: absolute;
-    top: 35px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--card-bg);
-    object-fit: cover;
-}
-
-.mini-card-username {
-    font-size: 1.4rem;
-    font-weight: 800;
-    color: white;
-    margin-bottom: 5px;
-}
-
-.mini-card-ranks {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    margin-bottom: 15px;
-    flex-wrap: wrap;
-}
-
-.mini-card-bio {
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    line-height: 1.5;
-    margin-bottom: 20px;
-    padding: 0 10px;
-}
-
-.mini-card-stats {
-    display: flex;
-    justify-content: space-around;
-    padding: 15px 0;
-    border-top: 1px solid var(--border-color);
-    border-bottom: 1px solid var(--border-color);
-    margin-bottom: 20px;
-}
-
-.mini-card-stat {
-    display: flex;
-    flex-direction: column;
-}
-
-.mini-stat-val {
-    color: white;
-    font-weight: 800;
-    font-size: 1rem;
-}
-
-.mini-stat-lbl {
-    color: var(--text-secondary);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    font-weight: 600;
-}
-
-.mini-card-actions {
-    display: flex;
-    gap: 10px;
-}
-
-.btn-full-profile {
-    flex: 1;
-    background: var(--accent-color);
-    color: white;
-    border: none;
-    padding: 10px;
-    border-radius: var(--radius-md);
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    text-decoration: none;
-    display: block;
-}
-
-.btn-full-profile:hover {
-    background: var(--accent-light);
-    transform: translateY(-2px);
-}
-
-.close-mini-card {
-    position: absolute;
-    top: 10px;
-    right: 15px;
-    color: white;
-    font-size: 1.2rem;
-    cursor: pointer;
-    z-index: 10;
+    .mini-card-meta-lbl {
+        flex: 0 0 64px;
+    }
 }
