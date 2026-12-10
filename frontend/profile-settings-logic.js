@@ -173,6 +173,12 @@ bannerFile.onchange = async (e) => {
     try {
         showNotif("Preparing banner...", "success");
         selectedBanner = await compressBanner(file);
+        if (selectedBanner.length > 600000) {
+            selectedBanner = null;
+            bannerFile.value = '';
+            showNotif("That banner is too detailed. Use a smaller image.", "error");
+            return;
+        }
         removeBanner = false;
         bannerPreview.style.backgroundImage = `url("${selectedBanner}")`;
     } catch (err) {

@@ -133,7 +133,8 @@
 
 .mini-profile-card {
     background: var(--card-bg);
-    width: 340px;
+    width: 360px;
+    max-width: calc(100vw - 32px);
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-color);
     overflow: hidden;

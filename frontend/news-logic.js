@@ -1,5 +1,6 @@
 import './supabase-global.js';
 import { initNavbar } from './navbar-logic.js';
+import { initProfileCardTriggers } from './profile-card-logic.js';
 import { getUserMetadata, renderBadges, fetchUserPosts, incrementUserMessageCount } from './user-metadata-logic.js';
 
 const { 
@@ -15,6 +16,7 @@ let currentThreadId = null;
 
 document.addEventListener('DOMContentLoaded', async () => {
     initNavbar();
+    initProfileCardTriggers();
     
     const urlParams = new URLSearchParams(window.location.search);
     const newsId = urlParams.get('id');
@@ -206,8 +208,8 @@ function renderAuthorCard(meta, postCount) {
         <div class="mini-profile-card">
             <div class="mini-card-header"></div>
             <div class="mini-card-content">
-                <img src="${meta.pfpUrl || defaultAvatar}" class="mini-card-pfp" alt="Author">
-                <div class="mini-card-username">${meta.username || 'Admin'}</div>
+                <img src="${meta.pfpUrl || defaultAvatar}" class="mini-card-pfp" alt="Author" data-user-uid="${meta.uid || ''}" tabindex="0" role="button" aria-label="Open profile preview">
+                <div class="mini-card-username" data-user-uid="${meta.uid || ''}" tabindex="0" role="button">${meta.username || 'Admin'}</div>
                 <div class="mini-card-ranks">
                     ${renderBadges(meta)}
                 </div>

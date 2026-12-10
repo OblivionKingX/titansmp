@@ -269,7 +269,7 @@ async function renderThreads(threads) {
     }
 
     threadRow.innerHTML = `
-      <div class="thread-avatar" data-user-uid="${thread.authorUid || ''}">
+      <div class="thread-avatar" data-user-uid="${thread.authorUid || ''}" tabindex="0" role="button" aria-label="Open profile preview">
         <img src="${pfpUrl}" alt="Avatar">
       </div>
       <div class="thread-info">

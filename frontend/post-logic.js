@@ -330,9 +330,9 @@ async function createPostElement(post, postId, isOP, allPosts = {}) {
       postCard.id = `post-${postId}`;
       postCard.innerHTML = `
         <div class="post-sidebar" data-author-uid="${post.authorUid}">
-          <img src="${pfpUrl}" class="post-author-pfp" alt="Avatar" style="cursor: pointer;">
+          <img src="${pfpUrl}" class="post-author-pfp" alt="Avatar" tabindex="0" role="button" aria-label="Open profile preview" style="cursor: pointer;">
           <div class="post-author-info">
-            <span class="post-author-name" style="cursor: pointer;">${escapeHtml(meta.username || post.authorName)}</span>
+            <span class="post-author-name" tabindex="0" role="button" style="cursor: pointer;">${escapeHtml(meta.username || post.authorName)}</span>
             <div style="display: flex; flex-direction: column; gap: 4px; align-items: center;">
               ${badgesHtml}
             </div>

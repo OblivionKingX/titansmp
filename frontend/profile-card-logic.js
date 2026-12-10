@@ -1,27 +1,48 @@
 import { getUserMetadata, renderBadges } from './user-metadata-logic.js';
 
 let isOverlayCreated = false;
+let lastTrigger = null;
 
 /**
  * Initializes listeners for profile card triggers.
  */
 export function initProfileCardTriggers() {
-    document.addEventListener('click', async (e) => {
+    const TRIGGER = '.post-author-pfp, .post-author-name, [data-user-uid], .thread-avatar';
+
+    document.addEventListener('click', (e) => {
         // A player picture, a name or any element with a user id opens the card.
-        const trigger = e.target.closest('.post-author-pfp, .post-author-name, [data-user-uid], .thread-avatar');
+        const trigger = e.target.closest(TRIGGER);
         if (!trigger) return;
 
-        const holder = trigger.closest('[data-user-uid]') || trigger.closest('.post-sidebar[data-author-uid]');
-        const uid = trigger.dataset.userUid || (holder && (holder.dataset.userUid || holder.dataset.authorUid));
+        const uid = resolveUid(trigger);
         if (!uid) return;
 
         e.preventDefault();
         e.stopPropagation();
-        showProfileCard(uid);
+        showProfileCard(uid, trigger);
+    });
+
+    // Keyboard: Enter or Space on a focused picture or name.
+    document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const trigger = e.target.closest(TRIGGER);
+        if (!trigger || trigger.tagName === 'A' || trigger.tagName === 'BUTTON') return;
+
+        const uid = resolveUid(trigger);
+        if (!uid) return;
+
+        e.preventDefault();
+        showProfileCard(uid, trigger);
     });
 }
 
-async function showProfileCard(uid) {
+function resolveUid(trigger) {
+    const holder = trigger.closest('[data-user-uid]') || trigger.closest('.post-sidebar[data-author-uid]');
+    return trigger.dataset.userUid || (holder && (holder.dataset.userUid || holder.dataset.authorUid)) || null;
+}
+
+async function showProfileCard(uid, opener) {
+    lastTrigger = opener || document.activeElement;
     if (!isOverlayCreated) {
         createOverlay();
     }
@@ -49,7 +70,7 @@ async function showProfileCard(uid) {
 
     cardContent.innerHTML = `
         ${banner}
-        <span class="close-mini-card" onclick="window.closeProfileCard()" aria-label="Close">&times;</span>
+        <button type="button" class="close-mini-card" onclick="window.closeProfileCard()" aria-label="Close">&times;</button>
         <div class="mini-card-body">
             <img src="${pfp}" class="mini-card-pfp" alt="">
             <div class="mini-card-username">${escapeHtml(name)}</div>
@@ -68,6 +89,9 @@ async function showProfileCard(uid) {
             <a href="profile.html?user=${uid}" class="btn-full-profile">View full profile</a>
         </div>
     `;
+
+    const closeBtn = cardContent.querySelector('.close-mini-card');
+    if (closeBtn) closeBtn.focus();
 }
 
 function escapeHtml(value) {
@@ -82,6 +106,9 @@ function createOverlay() {
     const overlay = document.createElement('div');
     overlay.id = 'profile-card-overlay';
     overlay.className = 'profile-card-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Player preview');
     overlay.innerHTML = '<div id="mini-profile-card" class="mini-profile-card"></div>';
     
     document.body.appendChild(overlay);
@@ -102,7 +129,11 @@ function createOverlay() {
 
 function closeProfileCard() {
     const overlay = document.getElementById('profile-card-overlay');
-    if (overlay) {
-        overlay.classList.remove('active');
+    if (!overlay || !overlay.classList.contains('active')) return;
+    overlay.classList.remove('active');
+
+    // Put the keyboard focus back on the picture that opened the card.
+    if (lastTrigger && typeof lastTrigger.focus === 'function') {
+        try { lastTrigger.focus(); } catch (err) { /* ignore */ }
     }
 }

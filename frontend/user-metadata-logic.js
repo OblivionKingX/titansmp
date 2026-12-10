@@ -37,6 +37,7 @@ export async function getUserMetadata(uid, forceRefresh = false) {
   }
   
   const metadata = {
+    uid,
     rank: 'Member',
     ranks: [],
     joined: 'Unknown',
