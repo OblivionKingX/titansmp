@@ -106,7 +106,8 @@ async function loadProfile() {
     ranksDisplay.style.display = 'flex';
     ranksDisplay.style.flexWrap = 'wrap';
     ranksDisplay.style.gap = '8px';
-    ranksDisplay.style.justifyContent = 'center';
+    // Rank badges sit under the name on desktop and in the middle on phones.
+    ranksDisplay.style.justifyContent = window.matchMedia('(max-width: 700px)').matches ? 'center' : 'flex-start';
 
     // Fetch and show posts
     const activities = await fetchUserPosts(profileUid);

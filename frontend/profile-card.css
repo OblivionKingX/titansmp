@@ -11,9 +11,39 @@
 }
 
 .mini-card-banner {
-    height: 118px;
+    position: relative;
+    height: 132px;
     background: #26262a center / cover no-repeat;
     border-bottom: 2px solid #2b2b30;
+}
+
+/* Soft fade so the picture sits on the card, whatever the banner looks like */
+.mini-card-banner::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(27, 27, 30, 0) 55%, rgba(27, 27, 30, 0.72) 100%);
+}
+
+@media (max-width: 480px) {
+    .mini-card-banner {
+        height: 112px;
+    }
+
+    .mini-card-body {
+        padding: 0 16px 16px;
+    }
+
+    .mini-card-body .mini-card-pfp {
+        width: 76px;
+        height: 76px;
+        top: -38px;
+        margin-bottom: -30px;
+    }
+
+    .mini-card-body .mini-card-username {
+        font-size: 18px;
+    }
 }
 
 .close-mini-card {

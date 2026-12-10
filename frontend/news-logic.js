@@ -203,37 +203,32 @@ function renderAuthorCard(meta, postCount) {
     const sidebar = document.getElementById('news-sidebar');
     const defaultAvatar = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect width='64' height='64' rx='32' fill='#0b2a45'/><circle cx='32' cy='24' r='12' fill='#58c8ff'/><path d='M14 54c2-10 10-16 18-16s16 6 18 16' fill='#58c8ff'/></svg>`)}`;
 
+    const bannerCss = meta.bannerUrl ? ` style="background-image: url('${meta.bannerUrl}')"` : '';
+
     sidebar.innerHTML = `
         <div class="author-card-label">Article Author</div>
-        <div class="mini-profile-card">
-            <div class="mini-card-header"></div>
-            <div class="mini-card-content">
-                <img src="${meta.pfpUrl || defaultAvatar}" class="mini-card-pfp" alt="Author" data-user-uid="${meta.uid || ''}" tabindex="0" role="button" aria-label="Open profile preview">
-                <div class="mini-card-username" data-user-uid="${meta.uid || ''}" tabindex="0" role="button">${meta.username || 'Admin'}</div>
-                <div class="mini-card-ranks">
-                    ${renderBadges(meta)}
-                </div>
-                
-                <div class="forum-stats-v">
-                    <div class="forum-stat-row">
-                        <span class="forum-stat-lbl">Joined</span>
-                        <span class="forum-stat-val">${meta.joined || 'Unknown'}</span>
+        <div class="news-author-card">
+            <div class="news-author-banner${meta.bannerUrl ? '' : ' is-empty'}"${bannerCss}></div>
+            <div class="news-author-body">
+                <img src="${meta.pfpUrl || defaultAvatar}" class="news-author-pfp" alt="Author" data-user-uid="${meta.uid || ''}" tabindex="0" role="button" aria-label="Open profile preview">
+                <div class="news-author-name" data-user-uid="${meta.uid || ''}" tabindex="0" role="button">${meta.username || 'Admin'}</div>
+                <div class="news-author-ranks">${renderBadges(meta)}</div>
+                <div class="news-author-bio">${meta.bio || 'TitanNetwork Staff Member'}</div>
+                <div class="news-author-stats">
+                    <div class="news-author-stat">
+                        <span class="val">${meta.joined || 'Unknown'}</span>
+                        <span class="lbl">Joined</span>
                     </div>
-                    <div class="forum-stat-row">
-                        <span class="forum-stat-lbl">Total Posts</span>
-                        <span class="forum-stat-val">${postCount}</span>
+                    <div class="news-author-stat">
+                        <span class="val">${meta.messageCount || 0}</span>
+                        <span class="lbl">Posts</span>
                     </div>
-                    <div class="forum-stat-row">
-                        <span class="forum-stat-lbl">Messages</span>
-                        <span class="forum-stat-val">${meta.messageCount || 0}</span>
+                    <div class="news-author-stat">
+                        <span class="val">${postCount}</span>
+                        <span class="lbl">Articles</span>
                     </div>
                 </div>
-
-                <div class="mini-card-bio">${meta.bio || 'TitanNetwork Staff Member'}</div>
-                
-                <div class="mini-card-actions">
-                    <a href="profile.html?user=${meta.uid}" class="btn-full-profile">View Full Profile</a>
-                </div>
+                <a href="profile.html?user=${meta.uid}" class="news-author-btn">View full profile</a>
             </div>
         </div>
     `;

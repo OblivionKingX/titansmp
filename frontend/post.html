@@ -134,6 +134,17 @@
       flex-direction: column;
       align-items: center;
       gap: 5px;
+      overflow: hidden;
+    }
+
+    /* The author banner runs across the top of the sidebar */
+    .post-author-banner {
+      flex: none;
+      width: calc(100% + 2 * var(--space-md));
+      height: 76px;
+      margin: calc(-1 * var(--space-md)) calc(-1 * var(--space-md)) 10px;
+      background: #26262a center / cover no-repeat;
+      border-bottom: 1px solid var(--border-color);
     }
 
     .post-author-pfp {
@@ -470,6 +481,9 @@
         width: 60px;
         height: 60px;
         margin-bottom: 0;
+      }
+      .post-author-banner {
+        display: none;
       }
       .modal-overlay {
         padding: 20px 10px;

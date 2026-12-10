@@ -105,23 +105,61 @@
 
     @media (max-width: 700px) {
       .profile-banner {
-        height: 170px;
+        height: 150px;
       }
 
       .profile-top {
         flex-direction: column;
-        gap: 14px;
-        margin-top: 150px;
+        align-items: center;
+        text-align: center;
+        gap: 10px;
+        margin-top: 112px;
       }
 
       .profile-top .profile-pfp {
-        width: 100px;
-        height: 100px;
-        margin-top: -60px;
+        width: 92px;
+        height: 92px;
+        margin-top: -46px;
+        border-width: 3px;
       }
 
       .profile-info {
         padding-top: 0;
+      }
+
+      .profile-name {
+        font-size: 1.7rem;
+        margin-bottom: 6px;
+      }
+
+      .profile-bio {
+        font-size: 0.95rem;
+      }
+
+      .profile-ranks {
+        justify-content: center;
+        margin-bottom: 10px;
+      }
+
+      .profile-stats {
+        justify-content: center;
+        gap: 8px;
+        padding: 0 18px 18px;
+      }
+
+      .profile-stats .stat-box {
+        flex: 1 1 calc(50% - 8px);
+        box-sizing: border-box;
+        min-width: 0;
+        padding: 10px 6px;
+      }
+
+      .profile-stats .stat-val {
+        font-size: 1.1rem;
+      }
+
+      .profile-stats .stat-lbl {
+        font-size: 9px;
       }
     }
 
@@ -150,6 +188,7 @@
 
     .profile-ranks {
       display: flex;
+      justify-content: flex-start;
       gap: 10px;
       margin-bottom: 20px;
     }
@@ -288,14 +327,14 @@
     .tag-thread { background: rgba(0, 191, 255, 0.1); color: var(--accent-color); }
     .tag-reply { background: rgba(255, 255, 255, 0.1); color: white; }
 
-    @media (max-width: 768px) {
+    @media (max-width: 700px) {
       .profile-header {
-        flex-direction: column;
-        text-align: center;
-        padding: 40px 20px;
+        padding: 0;
       }
-      .profile-ranks { justify-content: center; }
-      .profile-stats { justify-content: center; flex-wrap: wrap; }
+
+      .profile-top {
+        padding: 0 18px 14px;
+      }
     }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">

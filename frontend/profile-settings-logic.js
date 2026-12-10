@@ -9,7 +9,7 @@ const { auth, db } = window.supabaseApp;
 /**
  * Compresses an image File to a JPEG dataURL at max 256x256px.
  */
-function compressBanner(file, maxW = 1280, maxH = 420, quality = 0.78) {
+function compressBanner(file, maxW = 1600, maxH = 525) {
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = (e) => {
@@ -22,13 +22,20 @@ function compressBanner(file, maxW = 1280, maxH = 420, quality = 0.78) {
                 canvas.width = maxW;
                 canvas.height = maxH;
                 const ctx = canvas.getContext('2d');
+                ctx.imageSmoothingEnabled = true;
+                ctx.imageSmoothingQuality = 'high';
                 ctx.drawImage(img, (maxW - w) / 2, (maxH - h) / 2, w, h);
-                resolve(canvas.toDataURL('image/jpeg', quality));
+
+                // Keep the banner sharp but small enough for the database.
+                let out = canvas.toDataURL('image/jpeg', 0.86);
+                if (out.length > 900000) out = canvas.toDataURL('image/jpeg', 0.72);
+                if (out.length > 900000) out = canvas.toDataURL('image/jpeg', 0.6);
+                resolve(out);
             };
-            img.onerror = reject;
+            img.onerror = () => reject(new Error('Could not read that image.'));
             img.src = e.target.result;
         };
-        reader.onerror = reject;
+        reader.onerror = () => reject(new Error('Could not read that file.'));
         reader.readAsDataURL(file);
     });
 }
@@ -74,6 +81,52 @@ const mcNameInput = document.getElementById('mc-name-input');
 const bannerFile = document.getElementById('banner-file');
 const bannerClear = document.getElementById('banner-clear');
 const bannerPreview = document.getElementById('banner-preview');
+const bannerDrop = document.getElementById('banner-drop');
+const bannerHead = document.getElementById('banner-preview-pfp');
+const bannerName = document.getElementById('banner-preview-name');
+
+// Show the banner in a small copy of the real profile head.
+function setBannerPreview(url) {
+    bannerPreview.classList.toggle('has-image', Boolean(url));
+    bannerPreview.style.backgroundImage = url ? `url("${url}")` : 'none';
+}
+
+function setBannerHead(pfpUrl, name) {
+    if (bannerHead && pfpUrl) bannerHead.src = pfpUrl;
+    if (bannerName && typeof name === 'string' && name.trim()) bannerName.textContent = name.trim();
+}
+
+async function handleBannerFile(file) {
+    if (!file) return;
+    if (!file.type || !file.type.startsWith('image/')) {
+        showNotif("Choose an image file", "error");
+        return;
+    }
+    if (file.size > 8 * 1024 * 1024) {
+        showNotif("Banner is too large (max 8MB)", "error");
+        bannerFile.value = '';
+        return;
+    }
+    try {
+        showNotif("Preparing banner...", "success");
+        const dataUrl = await compressBanner(file);
+        if (dataUrl.length > 900000) {
+            selectedBanner = null;
+            bannerFile.value = '';
+            showNotif("That image is too detailed. Try a smaller picture.", "error");
+            return;
+        }
+        selectedBanner = dataUrl;
+        removeBanner = false;
+        setBannerPreview(dataUrl);
+        showNotif("Banner ready. Press Save Changes.", "success");
+    } catch (err) {
+        console.error('Banner error:', err);
+        showNotif(err.message || "Could not read that image", "error");
+    } finally {
+        bannerFile.value = '';
+    }
+}
 const saveBtn = document.getElementById('save-btn');
 const notif = document.getElementById('notification');
 
@@ -104,12 +157,12 @@ async function loadSettings() {
 
     // Fill editable
     mcNameInput.value = meta.username || '';
-    if (meta.bannerUrl) {
-        bannerPreview.style.backgroundImage = `url("${meta.bannerUrl}")`;
-    }
+    setBannerPreview(meta.bannerUrl || null);
+    setBannerHead(meta.pfpUrl, meta.username || 'Your name');
     bioInput.value = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : '';
     const pfpUrl = meta.pfpUrl || (meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : DEFAULT_PFP);
     previewImg.src = pfpUrl;
+    setBannerHead(pfpUrl, meta.username || 'Your name');
 
     // Check if it's a minotar URL or other
     if (pfpUrl.includes('minotar.net')) {
@@ -150,6 +203,7 @@ pfpFile.onchange = (e) => {
         const reader = new FileReader();
         reader.onload = (re) => {
             previewImg.src = re.target.result;
+            setBannerHead(re.target.result);
         };
         reader.readAsDataURL(file);
     }
@@ -158,49 +212,49 @@ pfpFile.onchange = (e) => {
 document.getElementById('mc-username').oninput = (e) => {
     const user = e.target.value.trim();
     if (user) {
-        previewImg.src = `https://minotar.net/avatar/${user}/100`;
+        const url = `https://minotar.net/avatar/${encodeURIComponent(user)}/100`;
+        previewImg.src = url;
+        setBannerHead(url);
     }
 };
 
-bannerFile.onchange = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (file.size > 4 * 1024 * 1024) {
-        showNotif("Banner is too large (max 4MB)", "error");
-        bannerFile.value = '';
-        return;
-    }
-    try {
-        showNotif("Preparing banner...", "success");
-        selectedBanner = await compressBanner(file);
-        if (selectedBanner.length > 600000) {
-            selectedBanner = null;
-            bannerFile.value = '';
-            showNotif("That banner is too detailed. Use a smaller image.", "error");
-            return;
-        }
-        removeBanner = false;
-        bannerPreview.style.backgroundImage = `url("${selectedBanner}")`;
-    } catch (err) {
-        console.error('Banner error:', err);
-        showNotif("Could not read that image", "error");
-    }
-};
+bannerFile.onchange = (e) => handleBannerFile(e.target.files[0]);
+
+// Desktop: drop a picture on the preview.
+if (bannerDrop) {
+    ['dragenter', 'dragover'].forEach((ev) => bannerDrop.addEventListener(ev, (e) => {
+        e.preventDefault();
+        bannerDrop.classList.add('is-drop');
+    }));
+    ['dragleave', 'dragend'].forEach((ev) => bannerDrop.addEventListener(ev, () => {
+        bannerDrop.classList.remove('is-drop');
+    }));
+    bannerDrop.addEventListener('drop', (e) => {
+        e.preventDefault();
+        bannerDrop.classList.remove('is-drop');
+        handleBannerFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
+    });
+}
 
 bannerClear.onclick = () => {
     selectedBanner = null;
     removeBanner = true;
     bannerFile.value = '';
-    bannerPreview.style.backgroundImage = 'none';
+    setBannerPreview(null);
     showNotif("Banner will be removed on save", "success");
 };
 
 // The skin preview follows the Minecraft username when no skin name is typed.
 mcNameInput.addEventListener('input', () => {
+    const user = mcNameInput.value.trim();
+    if (user) setBannerHead(null, user);
     if (currentMode !== 'mc') return;
     if (document.getElementById('mc-username').value.trim()) return;
-    const user = mcNameInput.value.trim();
-    if (user) previewImg.src = `https://minotar.net/avatar/${user}/100`;
+    if (user) {
+        const url = `https://minotar.net/avatar/${encodeURIComponent(user)}/100`;
+        previewImg.src = url;
+        setBannerHead(url, user);
+    }
 });
 
 saveBtn.onclick = async () => {
