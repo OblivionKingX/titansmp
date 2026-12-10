@@ -556,7 +556,7 @@ function updatePageUI(user, meta) {
         const ranks = meta.ranks || [];
         const pathRank = currentPathRole || ranks.find(r => PATH_RANKS.includes(r.toLowerCase()));
         if (userPathRole) {
-            userPathRole.textContent = pathRank ? `Path: ${pathRank.toUpperCase()}` : 'Path: Not selected';
+            userPathRole.textContent = pathRank ? `Path: ${pathRank.charAt(0).toUpperCase() + pathRank.slice(1)}` : 'Path: Not selected';
         }
 
         const primaryRank = meta.rank?.toLowerCase() || 'user';

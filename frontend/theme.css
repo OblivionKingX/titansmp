@@ -6,25 +6,25 @@
    ember. Signature: a 4-block chunk mark before section eyebrows. */
 
 :root {
-  --tb-deep: #111110;
-  --tb-page: #161513;
-  --tb-card: #1c1a18;
-  --tb-raised: #262421;
-  --tb-line: rgba(239, 233, 222, 0.09);
-  --tb-line-strong: rgba(239, 233, 222, 0.18);
-  --tb-text: #efe9de;
-  --tb-text-2: #aaa398;
-  --tb-text-3: #8a847a;
-  --tb-accent: #f08a4b;
-  --tb-ok: #6aa87b;
-  --tb-bad: #c9564f;
+  --tb-deep: #0e0e10;
+  --tb-page: #141416;
+  --tb-card: #1b1b1e;
+  --tb-raised: #26262a;
+  --tb-line: rgba(236, 233, 226, 0.1);
+  --tb-line-strong: rgba(236, 233, 226, 0.22);
+  --tb-text: #ece9e2;
+  --tb-text-2: #a8a5a0;
+  --tb-text-3: #85827d;
+  --tb-accent: #e9b949;
+  --tb-ok: #7cc25e;
+  --tb-bad: #cf5a52;
   --tb-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
 
   /* Legacy names, kept so old rules read in the new palette */
   --primary-bg: var(--tb-page);
   --secondary-bg: var(--tb-deep);
   --accent-color: var(--tb-accent);
-  --accent-hover: #e8763a;
+  --accent-hover: #f2c65a;
   --text-color: var(--tb-text);
   --text-light: var(--tb-text);
   --text-secondary: var(--tb-text-2);
@@ -45,10 +45,10 @@
   --shadow-lg: none;
   --shadow-xl: 0 18px 40px rgba(0, 0, 0, 0.45);
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-xl: 16px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
 
   --space-xs: 4px;
   --space-sm: 8px;
@@ -66,10 +66,12 @@
 
 html {
   background: var(--tb-page);
+  overflow-x: clip;
 }
 
 body {
-  font-family: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  overflow-x: clip !important;
+  font-family: 'Space Grotesk', system-ui, -apple-system, 'Segoe UI', sans-serif;
   font-size: 15px;
   line-height: 1.6;
   letter-spacing: 0;
@@ -89,7 +91,7 @@ a {
 }
 
 ::selection {
-  background: rgba(240, 138, 75, 0.28);
+  background: rgba(233, 185, 73, 0.28);
   color: var(--tb-text);
 }
 
@@ -1074,7 +1076,12 @@ label {
 /* ---------- Store ---------- */
 
 .shop-section-header {
-  text-align: left;
+  display: block !important;
+  text-align: left !important;
+}
+
+.shop-section-header .balance-row {
+  justify-content: flex-start;
 }
 
 .shop-section-header h2 {
@@ -1369,6 +1376,18 @@ label {
   color: var(--tb-accent);
 }
 
+.controls-wrapper .stat-tabs .tab-btn.active,
+.stat-tabs .tab-btn.active {
+  background: var(--tb-raised) !important;
+  border-color: var(--tb-line-strong) !important;
+  color: var(--tb-text) !important;
+  box-shadow: none !important;
+}
+
+.stat-tabs .tab-btn.active i {
+  color: var(--tb-accent) !important;
+}
+
 .leaderboard-card {
   padding: 0;
   background: var(--tb-card);
@@ -1617,3 +1636,315 @@ h3 {
     gap: 24px;
   }
 }
+
+/* ---------- Game skin: stone, torch gold, chunky edges ---------- */
+
+.navbar {
+  background: #101012;
+  border-bottom: 2px solid #2b2b30;
+  box-shadow: none;
+}
+
+.nav-links a {
+  border-radius: 4px;
+}
+
+.nav-links a:hover,
+.nav-links a:focus {
+  background: #222226;
+}
+
+.nav-links a.active,
+.nav-links .home.active {
+  background: #26262a;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.06);
+}
+
+#header-bg {
+  background:
+    linear-gradient(96deg, rgba(12, 12, 14, 0.95) 0%, rgba(12, 12, 14, 0.86) 30%, rgba(12, 12, 14, 0.5) 58%, rgba(12, 12, 14, 0.26) 84%, rgba(12, 12, 14, 0.5) 100%),
+    linear-gradient(0deg, rgba(12, 12, 14, 0.92) 0%, rgba(12, 12, 14, 0.05) 55%),
+    url('photos/background.jpg') center 42% / cover no-repeat;
+  border-bottom: 2px solid #2b2b30;
+}
+
+.titan-text,
+.section-title,
+.widget-title,
+.news-title,
+.feature-title,
+.path-selection h3,
+.shop-section-header h2 {
+  font-family: 'Space Grotesk', system-ui, sans-serif;
+}
+
+.titan-text {
+  font-size: clamp(36px, 4.4vw, 54px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.03;
+}
+
+.logo-subtitle {
+  max-width: 42ch;
+  font-size: 15px;
+  color: var(--tb-text-2);
+}
+
+.hero-eyebrow {
+  font-size: 12px;
+  color: var(--tb-text-3);
+}
+
+/* Server entry card, built like the multiplayer server list */
+
+.server-info {
+  padding: 0;
+  overflow: hidden;
+  background: #1b1b1e;
+  border: 2px solid #35353a;
+  border-radius: 8px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.5),
+    0 22px 44px rgba(0, 0, 0, 0.55);
+}
+
+.server-entry-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: linear-gradient(180deg, #2b2b30, #232327);
+  border-bottom: 2px solid #101012;
+}
+
+.server-block {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: 2px;
+  background: linear-gradient(180deg, #7cc25e 0 45%, #7a5a3a 45% 100%);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.25),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.server-entry-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--tb-text);
+}
+
+.jartex-ip-box {
+  display: block;
+  padding: 12px 14px !important;
+  background: #141416 !important;
+  border: none !important;
+}
+
+.click-to-copy-badge {
+  display: block;
+  margin: 0 0 6px;
+  padding: 0;
+  background: none;
+  border: none;
+  font-family: inherit;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  text-transform: none;
+  color: var(--tb-text-3);
+}
+
+.server-ip-text {
+  padding: 0;
+  background: none;
+  border: none;
+  font-size: 15px;
+  color: var(--tb-text);
+}
+
+.server-info .player-count {
+  margin-top: 10px;
+  padding: 10px 0 0;
+  border-top: 1px solid var(--tb-line);
+  font-size: 12px;
+  color: var(--tb-text-2);
+}
+
+.server-info .player-count::before {
+  border-radius: 1px;
+}
+
+/* Chunky game buttons */
+
+.play-button {
+  background: var(--tb-accent);
+  color: #1a1508;
+  border: 2px solid #a37d2a;
+  border-radius: 6px;
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+  transition: background-color 120ms ease, transform 120ms ease;
+}
+
+.play-button:hover,
+.play-button:focus {
+  background: #f2c65a;
+  color: #1a1508;
+  transform: none;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.28);
+}
+
+.play-button:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.3);
+}
+
+.discord-widget {
+  background: #26262a;
+  color: var(--tb-text);
+  border: 2px solid #3a3a3f;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -3px 0 rgba(0, 0, 0, 0.4);
+}
+
+.discord-widget:hover,
+.discord-widget:focus {
+  background: #2e2e33;
+  border-color: #45454b;
+}
+
+/* Squarer panels, stone coloured */
+
+.news-card,
+.widget,
+.feature-card,
+.item-card,
+.leaderboard-card,
+.path-selection,
+.auth-content,
+.news-archive-item {
+  border-radius: 8px;
+  border-color: #2b2b30;
+}
+
+.news-card,
+.widget,
+.feature-card,
+.item-card {
+  background: var(--tb-card);
+}
+
+footer {
+  background: #101012;
+  border-top: 2px solid #2b2b30;
+}
+
+/* Role names read as quiet text, not pills */
+
+.user-role,
+.role-badge,
+.staff-badges .user-role {
+  padding: 0 !important;
+  background: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  color: var(--tb-text-3) !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em !important;
+  text-transform: none !important;
+}
+
+.staff-badges {
+  gap: 6px;
+}
+
+/* Forum board: page widths and one accent per header */
+
+.container.main-layout {
+  max-width: 1400px;
+}
+
+.category-header {
+  padding: 12px 16px !important;
+  background: #222226 !important;
+  border-left: 2px solid var(--tb-accent) !important;
+  border-radius: 8px 8px 0 0 !important;
+}
+
+.category-header h2 {
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--tb-text) !important;
+}
+
+.stat-label {
+  font-family: var(--tb-mono) !important;
+  font-size: 11px !important;
+  font-weight: 400 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+  color: var(--tb-text-3) !important;
+}
+
+.user-role::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 1px;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+.user-role.role-owner {
+  color: var(--tb-accent) !important;
+}
+
+/* Community widgets: compact rows, the sidebar follows the scroll */
+
+.community-sidebar {
+  position: sticky;
+  top: 78px;
+  align-self: start;
+  gap: 10px;
+}
+
+.staff-online-list {
+  max-height: 228px;
+  overflow-y: auto;
+  gap: 2px;
+  padding-right: 2px;
+}
+
+.staff-online-list .staff-online-item {
+  padding: 6px 8px !important;
+  border-radius: 6px !important;
+}
+
+.staff-online-list .staff-online-item:hover {
+  background: #222226 !important;
+}
+
+@media (max-width: 960px) {
+  .community-sidebar {
+    position: static;
+  }
+}
+

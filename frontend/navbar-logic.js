@@ -622,7 +622,7 @@ function initCookieConsent() {
       color: #efe9de;
       z-index: 10000;
       padding: 14px 20px;
-      font-family: 'Instrument Sans', system-ui, sans-serif;
+      font-family: 'Space Grotesk', system-ui, sans-serif;
       font-size: 14px;
       transition: opacity 120ms cubic-bezier(0.22, 1, 0.36, 1);
     }

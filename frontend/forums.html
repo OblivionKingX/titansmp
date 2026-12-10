@@ -656,16 +656,26 @@
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="theme.css">
 </head>
 
 <body>
   <!-- Header -->
   <header id="header-bg">
-    <div class="container" style="text-align: center;">
-      <h2 class="titan-text">TitanNetwork</h2>
-      <div class="logo-subtitle">Official Community Forums</div>
+    <div class="header-content">
+      <div class="hero-copy">
+        <p class="hero-eyebrow"><span class="blockmark" aria-hidden="true"></span> Forums</p>
+        <h1 class="titan-text">TitanNetwork</h1>
+        <p class="logo-subtitle">Threads, posts and server talk</p>
+      </div>
+      <div class="server-info">
+        <div class="server-entry-head"><span class="server-block" aria-hidden="true"></span><span class="server-entry-name">TitanNetwork</span></div>
+        <div class="jartex-ip-box" onclick="window.copyIP ? window.copyIP() : navigator.clipboard.writeText('play.titannetwork.eu')">
+          <div class="click-to-copy-badge">Server address · click to copy</div>
+          <div class="server-ip-text">play.titannetwork.eu</div>
+        </div>
+      </div>
     </div>
   </header>
 

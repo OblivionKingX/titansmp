@@ -251,12 +251,12 @@ async function renderThreads(threads) {
 
     let statusHtml = '';
     if (thread.status) {
-      statusHtml = `<span style="padding: 2px 8px; border-radius: 4px; font-size:0.7rem; font-weight:800; background: var(--border-color); color: white; margin-left:10px;">${thread.status.toUpperCase()}</span>`;
+      statusHtml = `<span style="padding: 2px 8px; border-radius: 4px; font-size:0.7rem; font-weight:800; background: var(--border-color); color: white; margin-left:10px;">${thread.status}</span>`;
     }
 
     let categoryHtml = '';
     if (thread.category) {
-      categoryHtml = `<span class="badge-tag badge-${thread.category.toLowerCase()}">${thread.category.toUpperCase()}</span> `;
+      categoryHtml = `<span class="badge-tag badge-${thread.category.toLowerCase()}">${thread.category}</span> `;
     }
 
     threadRow.innerHTML = `
