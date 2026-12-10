@@ -1,8 +1,8 @@
-import { getAuth, onAuthStateChanged, updateProfile } from "./supabase-global.js?v=20261210a";
-import { getDatabase, ref, update } from "./supabase-global.js?v=20261210a";
-import './supabase-global.js?v=20261210a';
-import { getUserMetadata } from "./user-metadata-logic.js?v=20261210a";
-import './navbar-logic.js?v=20261210a';
+import { getAuth, onAuthStateChanged, updateProfile } from "./supabase-global.js?v=20261210b";
+import { getDatabase, ref, update } from "./supabase-global.js?v=20261210b";
+import './supabase-global.js?v=20261210b';
+import { getUserMetadata } from "./user-metadata-logic.js?v=20261210b";
+import './navbar-logic.js?v=20261210b';
 
 const { auth, db } = window.supabaseApp;
 

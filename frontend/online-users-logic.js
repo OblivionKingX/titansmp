@@ -2,7 +2,7 @@
 
 export async function initOnlineUsersWidgets() {
   const { onValue, ref, db, auth, set } = window.supabaseApp;
-  const { renderBadges } = await import('./user-metadata-logic.js?v=20261210a');
+  const { renderBadges } = await import('./user-metadata-logic.js?v=20261210b');
 
   const staffListContainer = document.getElementById('staff-online-list');
   const membersListContainer = document.getElementById('members-online-list');

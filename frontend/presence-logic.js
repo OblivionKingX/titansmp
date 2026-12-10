@@ -27,7 +27,7 @@ export function startPresenceHeartbeat() {
 
   const beat = async () => {
     try {
-      const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261210a');
+      const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261210b');
       const meta = await getUserMetadata(user.uid, true);
 
       const STAFF_ROLES = ['owner', 'co-owner', 'admin', 'manager', 'mod', 'moderator', 'staff', 'helper', 'developer', 'lead developer', 'builder'];
@@ -86,7 +86,7 @@ export async function setupPresenceTracking(existingMeta = null) {
 
   try {
     // Use existing metadata or fetch if missing
-    const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261210a');
+    const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261210b');
     const meta = existingMeta || await getUserMetadata(user.uid);
 
     const STAFF_ROLES = ['owner', 'co-owner', 'admin', 'manager', 'mod', 'moderator', 'staff', 'helper', 'developer', 'lead developer', 'builder'];

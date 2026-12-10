@@ -1,7 +1,7 @@
-import './supabase-global.js?v=20261210a';
-import { updateUIForUser, initNavbar } from './navbar-logic.js?v=20261210a';
-import { initProfileCardTriggers } from './profile-card-logic.js?v=20261210a';
-import { getUserMetadata } from './user-metadata-logic.js?v=20261210a';
+import './supabase-global.js?v=20261210b';
+import { updateUIForUser, initNavbar } from './navbar-logic.js?v=20261210b';
+import { initProfileCardTriggers } from './profile-card-logic.js?v=20261210b';
+import { getUserMetadata } from './user-metadata-logic.js?v=20261210b';
 
 // Access globally initialized Firebase services and functions
 const {
@@ -90,7 +90,7 @@ onAuthStateChanged(auth, async (user) => {
         updateServerStatus();
 
         try {
-            const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261210a');
+            const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261210b');
             setupPresenceTracking(meta);
             startPresenceHeartbeat();
         } catch (e) {
@@ -101,7 +101,7 @@ onAuthStateChanged(auth, async (user) => {
         currentPathRole = null;
 
         try {
-            const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261210a');
+            const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261210b');
             cleanupPresenceOnLogout();
         } catch (e) {
             console.error("Presence cleanup failed:", e);
@@ -539,7 +539,7 @@ window.choosePath = async function (pathRank) {
 
         // Refresh UI
         const meta = await getUserMetadata(user.uid);
-        const { updateUIForUser } = await import('./navbar-logic.js?v=20261210a');
+        const { updateUIForUser } = await import('./navbar-logic.js?v=20261210b');
         updateUIForUser(user);
         updatePageUI(user, meta);
 
@@ -792,7 +792,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setInterval(updateServerStatus, 30000);
 
     try {
-        const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261210a');
+        const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261210b');
         initOnlineUsersWidgets();
     } catch (e) {
         console.error("Online widgets initialization failed:", e);

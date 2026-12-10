@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>SupremeMC - Report Player</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
-  <link rel="stylesheet" href="style.css?v=20261210a">
+  <link rel="stylesheet" href="style.css?v=20261210b">
   <style>
     body {
       background: radial-gradient(circle at top, #050a16, #02040a);
@@ -301,7 +301,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="theme.css?v=20261210a">
+  <link rel="stylesheet" href="theme.css?v=20261210b">
 </head>
 
 <body>
@@ -400,7 +400,7 @@
 
   <!-- Firebase & Webhook Logic -->
   <script type="module">
-    import './supabase-global.js';
+    import './supabase-global.js?v=20261210b';
     const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, getFunctions, httpsCallable, GoogleAuthProvider, signInWithPopup, get, ref, db, set, fs, setDoc, doc, fsTimestamp, collection, getDocs, where, fQuery } = window.supabaseApp;
 
     const loginDiv = document.getElementById('login-div');
@@ -629,7 +629,7 @@
     });
 
   </script>
-  <script src="script.js?v=20261210a"></script>
+  <script src="script.js?v=20261210b"></script>
 </body>
 
 </html>

@@ -1,7 +1,7 @@
-import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261210a";
-import './supabase-global.js?v=20261210a';
-import { initNavbar, updateUIForUser } from "./navbar-logic.js?v=20261210a";
-import { getUserMetadata, fetchUserPosts, renderBadges } from "./user-metadata-logic.js?v=20261210a";
+import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261210b";
+import './supabase-global.js?v=20261210b';
+import { initNavbar, updateUIForUser } from "./navbar-logic.js?v=20261210b";
+import { getUserMetadata, fetchUserPosts, renderBadges } from "./user-metadata-logic.js?v=20261210b";
 
 const { auth, db, ref, onValue, query, orderByChild, equalTo, get } = window.supabaseApp;
 

@@ -3,7 +3,7 @@
 // Firebase Auth / Storage / Functions / Firestore calls used by the site.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_BUCKET } from './supabase-config.js?v=20261210a';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_BUCKET } from './supabase-config.js?v=20261210b';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {

@@ -11,12 +11,12 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Supabase data layer -->
     <script type="module">
-        import { initializeApp } from './supabase-global.js';
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updateProfile } from './supabase-global.js';
-        import { getDatabase, ref, get, set, push, onValue, update, remove, query, orderByChild, limitToLast, onDisconnect, serverTimestamp } from './supabase-global.js';
-        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from './supabase-global.js';
-        import { getFunctions, httpsCallable } from './supabase-global.js';
-        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query as fsQuery, where, getDocs, limit, serverTimestamp as fsTimestamp } from './supabase-global.js';
+        import { initializeApp } from './supabase-global.js?v=20261210b';
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, updateProfile } from './supabase-global.js?v=20261210b';
+        import { getDatabase, ref, get, set, push, onValue, update, remove, query, orderByChild, limitToLast, onDisconnect, serverTimestamp } from './supabase-global.js?v=20261210b';
+        import { getStorage, ref as storageRef, uploadBytes, getDownloadURL } from './supabase-global.js?v=20261210b';
+        import { getFunctions, httpsCallable } from './supabase-global.js?v=20261210b';
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, query as fsQuery, where, getDocs, limit, serverTimestamp as fsTimestamp } from './supabase-global.js?v=20261210b';
 
         // Initialize the Supabase-backed data layer
         const app = initializeApp();
@@ -1989,7 +1989,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="theme.css?v=20261210a">
+  <link rel="stylesheet" href="theme.css?v=20261210b">
 </head>
 
 <body>
