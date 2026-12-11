@@ -1976,9 +1976,9 @@ footer {
   align-items: center;
   justify-content: center;
   max-width: 1200px;
-  min-height: 100vh;
+  min-height: calc(100vh - 66px);
   margin: 0 auto;
-  padding: 88px 24px 24px;
+  padding: 24px;
   text-align: center;
 }
 
@@ -2106,22 +2106,11 @@ footer {
   color: var(--tb-text-3);
 }
 
-/* The top bar sits over the title screen */
-.title-page .navbar {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
-  background: #101012;
-  backdrop-filter: none;
-}
-
 /* Short laptop screens: keep logo, buttons, card and hotbar in one view */
 @media (max-height: 760px) and (min-width: 761px) {
   .title-screen__inner {
     min-height: 0;
-    padding: 76px 24px 16px;
+    padding: 24px 24px 16px;
   }
 
   .title-logo {
@@ -2160,7 +2149,7 @@ footer {
 @media (max-width: 760px) {
   .title-screen__inner {
     min-height: 0;
-    padding: 78px 16px 20px;
+    padding: 20px 16px 20px;
   }
 
   .title-brand {

@@ -47,6 +47,14 @@
 }
 
 /* ===== NAVIGATION ===== */
+/* Remove the placeholder box. A sticky bar cannot move inside a parent that is
+   only as tall as the bar itself, and a sticky wrapper would put the mobile
+   menu and the auth modal in their own layer under the page content. With
+   display: contents the bar scrolls and layers like a normal body child. */
+#navbar-placeholder {
+  display: contents;
+}
+
 .navbar {
   background: var(--secondary-bg);
   border-bottom: 2px solid var(--border-color);

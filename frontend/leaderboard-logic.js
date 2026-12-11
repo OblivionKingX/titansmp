@@ -1,3 +1,4 @@
+import './navbar-logic.js?v=20261211c';
 import { db, ref, onValue } from './supabase-global.js?v=20261211c';
 import { showAlert, toast } from './ui-dialogs.js?v=20261211c';
 
@@ -9,23 +10,6 @@ const searchInput = document.getElementById('playerSearch');
 
 let currentStat = 'money';
 let currentPlayersData = [];
-
-// Function to load the navbar from template
-async function loadNavbar() {
-    try {
-        const response = await fetch('navbar-template.html', { cache: 'no-store' });
-        const html = await response.text();
-        document.getElementById('navbar-placeholder').innerHTML = html;
-        
-        // After loading navbar, we might need to trigger navbar-logic.js
-        const script = document.createElement('script');
-        script.type = 'module';
-        script.src = 'navbar-logic.js?v=20261211c';
-        document.body.appendChild(script);
-    } catch (err) {
-        console.error('Failed to load navbar:', err);
-    }
-}
 
 function updateTabUI(stat) {
     tabButtons.forEach(btn => {
@@ -210,7 +194,6 @@ if (searchInput) {
 }
 
 // Initialize
-loadNavbar();
 window.loadStat('money');
 
 // ====================================

@@ -803,6 +803,8 @@ export function highlightActiveLink() {
     document.querySelector('.nav-links .forum')?.classList.add('active');
   } else if (path.includes('leaderboard')) {
     document.querySelector('.nav-links .leaderboard')?.classList.add('active');
+  } else if (path.includes('payouts')) {
+    document.querySelector('.nav-links .payouts')?.classList.add('active');
   } else if (path.includes('vote')) {
     document.querySelector('.nav-links .vote')?.classList.add('active');
   } else if (path.includes('shop')) {
