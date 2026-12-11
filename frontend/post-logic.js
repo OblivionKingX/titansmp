@@ -1,11 +1,11 @@
-import { getDatabase, ref, onValue, get, push, set, serverTimestamp, update, remove } from "./supabase-global.js?v=20261211b";
-import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261211b";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js?v=20261211b';
-import './supabase-global.js?v=20261211b';
-import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211b";
-import { getUserMetadata, incrementUserMessageCount, renderBadges, safeImageUrl } from "./user-metadata-logic.js?v=20261211b";
-import { initProfileCardTriggers } from "./profile-card-logic.js?v=20261211b";
-import { showAlert, showConfirm, showPrompt, errorText } from "./ui-dialogs.js?v=20261211b";
+import { getDatabase, ref, onValue, get, push, set, serverTimestamp, update, remove } from "./supabase-global.js?v=20261211c";
+import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261211c";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js?v=20261211c';
+import './supabase-global.js?v=20261211c';
+import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211c";
+import { getUserMetadata, incrementUserMessageCount, renderBadges, safeImageUrl } from "./user-metadata-logic.js?v=20261211c";
+import { initProfileCardTriggers } from "./profile-card-logic.js?v=20261211c";
+import { showAlert, showConfirm, showPrompt, toast, errorText } from "./ui-dialogs.js?v=20261211c";
 
 const { auth, db, fs } = window.supabaseApp;
 
@@ -217,6 +217,23 @@ function loadThreadData() {
     updateStatusBadge(thread.status);
     renderThread(thread);
   });
+}
+
+// Read the thread again and paint it. A reply from another player writes only
+// a post row, so the thread listener does not fire for it.
+async function refreshThread() {
+  try {
+    const snapshot = await get(ref(db, `threads/${forumId}/${threadId}`));
+    if (!snapshot.exists()) return;
+    const thread = snapshot.val();
+    threadAuthorUid = thread.authorUid;
+    if (threadTitleDisplay) threadTitleDisplay.textContent = thread.title;
+    if (threadNameBreadcrumb) threadNameBreadcrumb.textContent = thread.title;
+    updateStatusBadge(thread.status);
+    await renderThread(thread);
+  } catch (err) {
+    console.warn('Thread refresh failed:', err);
+  }
 }
 
 function updateStatusBadge(status) {
@@ -438,30 +455,45 @@ async function publishReply(parentId = null) {
     timestamp: serverTimestamp()
   };
 
+  let posted = false;
   try {
     const repliesRef = ref(db, `threads/${forumId}/${threadId}/replies`);
     await push(repliesRef, replyData);
-    await incrementUserMessageCount(user.uid);
+    posted = true;
+
+    // These two steps are extra. A failure here must not hide a reply that is
+    // already saved.
+    try {
+      await incrementUserMessageCount(user.uid);
+    } catch (metaErr) {
+      console.warn('Message count not saved:', metaErr);
+    }
+    try {
+      await update(ref(db, `threads/${forumId}/${threadId}`), {
+        lastActivity: serverTimestamp(),
+        lastAuthorName: user.displayName || user.email.split('@')[0],
+        lastAuthorUid: user.uid
+      });
+    } catch (metaErr) {
+      console.warn('Thread activity not saved:', metaErr);
+    }
+
+    await refreshThread();
 
     // Reset preview
     const replyPreview = document.getElementById('reply-preview-area');
     if (replyPreview) {
         replyPreview.innerHTML = '<span style="color: var(--text-secondary); font-style: italic;">Preview will appear here as you type...</span>';
     }
-    await update(ref(db, `threads/${forumId}/${threadId}`), {
-      lastActivity: serverTimestamp(),
-      lastAuthorName: user.displayName || user.email.split('@')[0],
-    lastAuthorUid: user.uid,
-      lastAuthorUid: user.uid,
-    });
 
     contentEl.value = '';
     contentEl.placeholder = "Write your reply here...";
     activeReplyParentId = null;
     document.querySelectorAll('.post-card').forEach(p => p.style.borderColor = '');
+    toast('Reply posted.');
   } catch (err) {
     await showAlert(errorText(err, 'The reply did not send. Try again.'), {
-      title: 'Could not post the reply'
+      title: posted ? 'The reply was saved' : 'Could not post the reply'
     });
   } finally {
     if (submitBtn) {
@@ -494,6 +526,7 @@ window.editPost = async (postId, type) => {
       content: newContent.trim(),
       edited: serverTimestamp()
     });
+    await refreshThread();
   } catch (err) {
     await showAlert(errorText(err, 'The edit did not save. Try again.'), {
       title: 'Could not save the edit'
@@ -518,9 +551,8 @@ window.deletePost = async (postId, type) => {
       await remove(ref(db, path));
       window.location.href = `threads.html?forum=${forumId}`;
     } else {
-      // For replies, we mark as deleted but keep the node if it has children?
-      // Actually, simple remove for now.
       await remove(ref(db, path));
+      await refreshThread();
     }
   } catch (err) {
     await showAlert(errorText(err, 'The post was not deleted. Try again.'), {

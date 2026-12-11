@@ -1,7 +1,7 @@
-import './supabase-global.js?v=20261211b';
-import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211b";
-import { getUserMetadata, renderBadges, incrementUserMessageCount, escapeHtml } from "./user-metadata-logic.js?v=20261211b";
-import { showAlert, errorText } from "./ui-dialogs.js?v=20261211b";
+import './supabase-global.js?v=20261211c';
+import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211c";
+import { getUserMetadata, renderBadges, incrementUserMessageCount, escapeHtml } from "./user-metadata-logic.js?v=20261211c";
+import { showAlert, errorText } from "./ui-dialogs.js?v=20261211c";
 
 // Access globally initialized Firebase services and functions
 const { 
@@ -38,9 +38,9 @@ onAuthStateChanged(auth, async (user) => {
   
   if (user) {
     try {
-      const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261211b');
+      const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261211c');
       const meta = await getUserMetadata(user.uid);
-      const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261211b');
+      const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261211c');
       setupPresenceTracking(meta);
       startPresenceHeartbeat();
     } catch (e) {
@@ -48,7 +48,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     try {
-      const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261211b');
+      const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261211c');
       cleanupPresenceOnLogout();
     } catch (e) {
       console.error("Failed to cleanup presence:", e);
@@ -65,7 +65,7 @@ async function initPage() {
   loadForumData();
   
   try {
-    const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261211b');
+    const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261211c');
     initOnlineUsersWidgets();
   } catch (err) {
     console.error("Failed to init online widgets on forums:", err);

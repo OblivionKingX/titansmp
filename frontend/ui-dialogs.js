@@ -10,7 +10,7 @@ const CSS = `
 .tn-dialog-overlay {
   position: fixed;
   inset: 0;
-  z-index: 2050;
+  z-index: 10050;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -135,7 +135,7 @@ const CSS = `
   position: fixed;
   right: 16px;
   bottom: 16px;
-  z-index: 2060;
+  z-index: 10060;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -380,6 +380,9 @@ function openDialog(options) {
   const onKeyDown = (event) => {
     if (event.key === 'Escape') {
       event.preventDefault();
+      // The navbar listens for Escape too and closes the auth modal. Keep the
+      // key inside the panel.
+      event.stopPropagation();
       closeActive(cancelValue);
       return;
     }

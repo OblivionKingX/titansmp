@@ -1,6 +1,6 @@
-import './supabase-global.js?v=20261211b';
-import { showAlert, showPrompt, toast } from './ui-dialogs.js?v=20261211b';
-import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js?v=20261211b';
+import './supabase-global.js?v=20261211c';
+import { showAlert, showPrompt, toast } from './ui-dialogs.js?v=20261211c';
+import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js?v=20261211c';
 
 // Access globally initialized Firebase services and functions
 const {
@@ -415,9 +415,13 @@ window.googleLogin = async function (event) {
 
   } catch (error) {
     console.error("Google Sign-in Error:", error);
-    await showAlert(error.message || 'The Google sign-in did not finish. Try again.', {
-      title: 'Google sign-in failed'
-    });
+    const code = error?.code;
+    const message = code === 'auth/popup-closed-by-user'
+      ? 'The Google window closed before you picked an account. Click the Google button again.'
+      : code === 'auth/popup-blocked'
+        ? 'Your browser blocked the Google window. Allow popups for this site, then try again.'
+        : (error?.message || 'The Google sign-in did not finish. Try again.');
+    await showAlert(message, { title: 'Google sign-in failed' });
   }
 };
 
@@ -817,7 +821,7 @@ onAuthStateChanged(auth, (user) => {
 
   // Optional: Start presence tracking if user is logged in
   if (user) {
-    import('./presence-logic.js?v=20261211b').then(({ setupPresenceTracking, startPresenceHeartbeat }) => {
+    import('./presence-logic.js?v=20261211c').then(({ setupPresenceTracking, startPresenceHeartbeat }) => {
       setupPresenceTracking();
       startPresenceHeartbeat();
     }).catch(err => console.error("Presence sync failed:", err));

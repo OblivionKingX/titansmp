@@ -29,7 +29,7 @@
 //   team / email_roles              -> team / email_roles
 //   anything else                   -> documents (path keyed JSONB)
 
-import { supabase, toIso, UUID_RE } from './supabase-client.js?v=20261211b';
+import { supabase, toIso, UUID_RE } from './supabase-client.js?v=20261211c';
 
 export const db = { __type: 'supabase-db', client: supabase };
 
@@ -79,7 +79,8 @@ const DEFS = {
     cols: {
       forumId: 'forum_id', threadId: 'thread_id', content: 'content',
       authorUid: 'author_uid', authorName: 'author_name',
-      timestamp: 'created_at', createdAt: 'created_at', lastActivity: 'created_at'
+      timestamp: 'created_at', createdAt: 'created_at', lastActivity: 'created_at',
+      edited: 'updated_at'
     },
     ts: ['created_at', 'updated_at']
   },
@@ -260,6 +261,12 @@ function objFromRow(row, def) {
   }
   if (row.updated_at && out.updatedAt === undefined) {
     out.updatedAt = new Date(row.updated_at).getTime();
+  }
+  // A fresh row has the same created and updated time. Do not show the
+  // "edited" notice for it.
+  if (out.edited !== undefined && out.timestamp !== undefined &&
+      Math.abs(Number(out.edited) - out.timestamp) < 2000) {
+    delete out.edited;
   }
   return out;
 }
@@ -876,7 +883,8 @@ async function writeThreads(segs, value, merge) {
   if (segs[3] === 'replies') {
     const replyId = segs[4] || newKey();
     const payload = { forumId, threadId, ...value };
-    await upsertRow(DEFS.posts, replyId, payload, { merge: false });
+    // An edit is a merge, so the quote and the other fields stay on the post.
+    await upsertRow(DEFS.posts, replyId, payload, { merge: merge !== false });
     await supabase.from('threads')
       .update({ last_activity: new Date().toISOString() })
       .eq('id', threadId);

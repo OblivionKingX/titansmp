@@ -1,4 +1,4 @@
-import { db, fs, ref, get, update, increment, doc, getDoc } from './supabase-global.js?v=20261211b';
+import { db, fs, ref, get, update, increment, doc, getDoc } from './supabase-global.js?v=20261211c';
 
 const metadataCache = new Map();
 

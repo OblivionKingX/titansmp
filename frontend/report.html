@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>TitanNetwork - Report Player</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
-  <link rel="stylesheet" href="style.css?v=20261211b">
+  <link rel="stylesheet" href="style.css?v=20261211c">
   <style>
     body {
       background: radial-gradient(circle at top, #050a16, #02040a);
@@ -301,8 +301,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="navbar-shared.css?v=20261211b">
-  <link rel="stylesheet" href="theme.css?v=20261211b">
+  <link rel="stylesheet" href="navbar-shared.css?v=20261211c">
+  <link rel="stylesheet" href="theme.css?v=20261211c">
 
   <style>
     /* Match the rest of the site */
@@ -420,7 +420,7 @@
 
   <!-- Firebase & Webhook Logic -->
   <script type="module">
-    import './supabase-global.js?v=20261211b';
+    import './supabase-global.js?v=20261211c';
     const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, getFunctions, httpsCallable, GoogleAuthProvider, signInWithPopup, get, ref, db, set, fs, setDoc, doc, fsTimestamp, collection, getDocs, where, fQuery } = window.supabaseApp;
 
     const loginDiv = document.getElementById('login-div');
@@ -571,10 +571,14 @@
         else alert("Account created successfully!");
       } catch (error) {
         console.error("Google Sign-in Error:", error);
+        const code = error?.code;
+        const message = code === 'auth/popup-closed-by-user'
+          ? 'The Google window closed before you picked an account. Click the Google button again.'
+          : code === 'auth/popup-blocked'
+            ? 'Your browser blocked the Google window. Allow popups for this site, then try again.'
+            : (error.message || 'The Google sign-in did not finish. Try again.');
         if (window.tnAlert) {
-          await window.tnAlert(error.message || 'The Google sign-in did not finish. Try again.', {
-            title: 'Google sign-in failed'
-          });
+          await window.tnAlert(message, { title: 'Google sign-in failed' });
         } else {
           alert("Google Sign-In failed: " + error.message);
         }
@@ -692,8 +696,8 @@
     });
 
   </script>
-  <script src="script.js?v=20261211b"></script>
-  <script type="module" src="navbar-logic.js?v=20261211b"></script>
+  <script src="script.js?v=20261211c"></script>
+  <script type="module" src="navbar-logic.js?v=20261211c"></script>
 </body>
 
 </html>

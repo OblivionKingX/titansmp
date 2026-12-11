@@ -1,5 +1,5 @@
-import { db, ref, onValue } from './supabase-global.js?v=20261211b';
-import { showAlert, toast } from './ui-dialogs.js?v=20261211b';
+import { db, ref, onValue } from './supabase-global.js?v=20261211c';
+import { showAlert, toast } from './ui-dialogs.js?v=20261211c';
 
 const leaderboardBody = document.getElementById('leaderboard-body');
 const leaderboardTable = document.getElementById('leaderboard-table');
@@ -20,7 +20,7 @@ async function loadNavbar() {
         // After loading navbar, we might need to trigger navbar-logic.js
         const script = document.createElement('script');
         script.type = 'module';
-        script.src = 'navbar-logic.js?v=20261211b';
+        script.src = 'navbar-logic.js?v=20261211c';
         document.body.appendChild(script);
     } catch (err) {
         console.error('Failed to load navbar:', err);

@@ -1,6 +1,6 @@
-import './supabase-global.js?v=20261211b';
-import { initNavbar, updateUIForUser } from './navbar-logic.js?v=20261211b';
-import { showAlert, toast } from './ui-dialogs.js?v=20261211b';
+import './supabase-global.js?v=20261211c';
+import { initNavbar, updateUIForUser } from './navbar-logic.js?v=20261211c';
+import { showAlert, toast } from './ui-dialogs.js?v=20261211c';
 const { auth, onAuthStateChanged, db, ref, get, onValue } = window.supabaseApp;
 
 
