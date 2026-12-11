@@ -103,19 +103,6 @@ function toggleAnswer(element) {
     }
 }
 
-// Join server function
-function joinServer() {
-    const ip = document.getElementById('server-ip').textContent;
-    if (window.tnAlert) {
-        navigator.clipboard.writeText(ip).catch(() => {});
-        window.tnAlert(`1. Open Minecraft\n2. Click Multiplayer\n3. Click Add Server\n4. Enter: ${ip}\n5. Click Done and join!`, {
-            title: 'Join TitanNetwork'
-        });
-        return;
-    }
-    alert(`To join the server:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: ${ip}\n5. Click "Done" and join!`);
-}
-
 // Join Discord function
 function joinDiscord() {
     window.open('https://discord.gg/ExFhgvtFng', '_blank');

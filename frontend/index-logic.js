@@ -58,17 +58,6 @@ window.copyToClipboard = function (text) {
 
 window.copyIP = function () { window.copyToClipboard('play.titannetwork.eu'); };
 
-window.joinServer = async function () {
-    try {
-        await navigator.clipboard.writeText('play.titannetwork.eu');
-    } catch (_) {
-        /* the dialog still shows the address */
-    }
-    await showAlert('1. Open Minecraft\n2. Click Multiplayer\n3. Click Add Server\n4. Enter: play.titannetwork.eu\n5. Click Done and join!', {
-        title: 'Join TitanNetwork'
-    });
-};
-
 window.joinDiscord = function () {
     window.open('https://discord.gg/ExFhgvtFng', '_blank');
 };
@@ -212,10 +201,17 @@ async function displayNews(newsData, isOwnerView = false) {
     if (totalCount === 0) {
         if (actionsRow) actionsRow.style.display = 'none';
         newsGrid.innerHTML = `
-            <div style="grid-column: 1 / -1; padding: 32px; border: 1px dashed var(--border-color); border-radius: 14px;">
-              <h3 style="margin-bottom: 6px;">No news yet</h3>
-              <p style="color: var(--text-secondary); font-size: 14px;">Server updates and event posts will appear here.</p>
-              ${latestNewsOwnerViewCache ? `<button onclick="createNews()" class="btn btn-primary" style="margin: 20px auto 0; max-width: 200px;"><i class="fas fa-plus"></i> Create News</button>` : ''}
+            <div class="news-empty">
+              <div class="news-empty-icon"><i class="fas fa-satellite-dish"></i></div>
+              <div class="news-empty-body">
+                <h3>The next update will land here</h3>
+                <p>Server news, events and staff notes appear on this page. Join the Discord or the forum so you do not miss a payout or event.</p>
+                <div class="news-empty-actions">
+                  <a class="news-empty-btn primary" href="https://discord.gg/ExFhgvtFng" target="_blank" rel="noopener"><i class="fab fa-discord"></i> Join Discord</a>
+                  <a class="news-empty-btn" href="forums.html"><i class="fas fa-comments"></i> Open the forum</a>
+                  ${latestNewsOwnerViewCache ? `<button onclick="createNews()" class="news-empty-btn"><i class="fas fa-plus"></i> Create news</button>` : ''}
+                </div>
+              </div>
             </div>
         `;
         return;
@@ -543,7 +539,12 @@ window.choosePath = async function (pathRank) {
     if (!PATH_RANKS.includes(pathRank)) return;
     const user = auth.currentUser;
     if (!user) {
-        await showAlert('Log in first to choose your path.', { title: 'You are not logged in' });
+        const goLogin = await showConfirm('Log in to save a path to your profile. It shows on your forum posts.', {
+            title: 'Choose a path',
+            confirmText: 'Log in',
+            cancelText: 'Not now'
+        });
+        if (goLogin && typeof window.showAuthModal === 'function') window.showAuthModal('login');
         return;
     }
 

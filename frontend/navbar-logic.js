@@ -1,4 +1,5 @@
 import './supabase-global.js?v=20261211c';
+import './join-modal.js?v=20261211c';
 import { showAlert, showPrompt, toast } from './ui-dialogs.js?v=20261211c';
 import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js?v=20261211c';
 

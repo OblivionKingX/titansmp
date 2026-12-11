@@ -1,6 +1,6 @@
 import './supabase-global.js?v=20261211c';
 import { initNavbar, updateUIForUser } from './navbar-logic.js?v=20261211c';
-import { showAlert, toast } from './ui-dialogs.js?v=20261211c';
+import { toast } from './ui-dialogs.js?v=20261211c';
 const { auth, onAuthStateChanged, db, ref, get, onValue } = window.supabaseApp;
 
 
@@ -479,17 +479,6 @@ window.copyToClipboard = function (text) {
 };
 
 window.copyIP = function () { window.copyToClipboard('play.titannetwork.eu'); };
-
-window.joinServer = async function () {
-  try {
-    await navigator.clipboard.writeText('play.titannetwork.eu');
-  } catch (_) {
-    /* the dialog still shows the address */
-  }
-  await showAlert('1. Open Minecraft\n2. Click Multiplayer\n3. Click Add Server\n4. Enter: play.titannetwork.eu\n5. Click Done and join!', {
-    title: 'Join TitanNetwork'
-  });
-};
 
 window.joinDiscord = function () {
   window.open('https://discord.gg/ExFhgvtFng', '_blank');

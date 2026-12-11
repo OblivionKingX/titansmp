@@ -1,6 +1,6 @@
 import './navbar-logic.js?v=20261211c';
 import { db, ref, onValue } from './supabase-global.js?v=20261211c';
-import { showAlert, toast } from './ui-dialogs.js?v=20261211c';
+import { toast } from './ui-dialogs.js?v=20261211c';
 
 const leaderboardBody = document.getElementById('leaderboard-body');
 const leaderboardTable = document.getElementById('leaderboard-table');
@@ -224,17 +224,6 @@ window.copyIP = function() {
         toast('IP copied to clipboard.');
     }).catch(err => {
         console.error('Copy failed:', err);
-    });
-};
-
-window.joinServer = async function() {
-    try {
-        await navigator.clipboard.writeText('play.titannetwork.eu');
-    } catch (_) {
-        /* the dialog still shows the address */
-    }
-    await showAlert('1. Open Minecraft\n2. Click Multiplayer\n3. Click Add Server\n4. Enter: play.titannetwork.eu\n5. Click Done and join!', {
-        title: 'Join TitanNetwork'
     });
 };
 

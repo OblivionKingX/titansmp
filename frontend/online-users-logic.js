@@ -48,7 +48,7 @@ export async function initOnlineUsersWidgets() {
       .filter(({ meta }) => !onlyStaff || STAFF_ROLES.includes(String(meta?.rank || '').toLowerCase()));
 
     if (!rows.length) {
-      container.innerHTML = `<p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">${escapeHtml(emptyText)}</p>`;
+      container.innerHTML = `<p class="online-empty">${escapeHtml(emptyText)}</p>`;
       return;
     }
     container.innerHTML = rows
@@ -117,7 +117,7 @@ export async function initOnlineUsersWidgets() {
       });
 
       if (!visible.length) {
-        membersListContainer.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">No members online</p>';
+        membersListContainer.innerHTML = '<p class="online-empty">No members online</p>';
         return;
       }
       membersListContainer.innerHTML = visible
@@ -134,34 +134,31 @@ export async function initOnlineUsersWidgets() {
     onValue(ref(db, 'online-guests'), (snapshot) => {
       const guestsData = snapshot.val() || {};
 
-      let html = '';
       let count = 0;
       const now = Date.now();
 
       Object.keys(guestsData).forEach((guestId) => {
         const guestData = guestsData[guestId];
         if (!guestData.lastSeen || (now - guestData.lastSeen) > 60000) return;
-
-        html += `
-          <div class="staff-online-item guest-item">
-            <div class="guest-avatar-placeholder">
-              <i class="fas fa-question"></i>
-            </div>
-            <div class="staff-info">
-              <div class="staff-name">Guest</div>
-              <div class="staff-badges">
-                <span class="user-role role-member guest-badge">Unauthenticated</span>
-              </div>
-            </div>
-          </div>
-        `;
         count++;
       });
 
       if (count === 0) {
-        guestsListContainer.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">No guests online</p>';
+        guestsListContainer.innerHTML = '<p class="online-empty">No guests online</p>';
       } else {
-        guestsListContainer.innerHTML = html;
+        guestsListContainer.innerHTML = `
+          <div class="staff-online-item guest-item">
+            <div class="guest-avatar-placeholder">
+              <i class="fas fa-eye"></i>
+            </div>
+            <div class="staff-info">
+              <div class="staff-name">${count} guest${count === 1 ? '' : 's'} browsing</div>
+              <div class="staff-badges">
+                <span class="user-role role-member guest-badge">Guest${count === 1 ? '' : 's'}</span>
+              </div>
+            </div>
+          </div>
+        `;
       }
     });
   }
