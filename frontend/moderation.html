@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TitanNetwork - Moderation</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
+  <link rel="stylesheet" href="navbar-shared.css?v=20261211c">
+  <style>
+    :root {
+      --bg: #0a0a12;
+      --surface: #12121f;
+      --card: #1a1a2e;
+      --border: #2a2a40;
+      --accent: #4f8ef7;
+      --success: #4caf50;
+      --danger: #f44336;
+      --warning: #ff9800;
+      --mute: #ffb74d;
+      --text: #e0e0f0;
+      --text-secondary: #8888aa;
+      --radius: 12px;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Barlow', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .admin-nav {
+      background: var(--surface);
+      border-bottom: 2px solid var(--accent);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .admin-nav .logo {
+      font-size: 1.4rem;
+      font-weight: 800;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .admin-nav .logo span {
+      color: #ffd700;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .nav-user {
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .btn-nav {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 0.9rem;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+
+    .btn-nav:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .wrapper {
+      max-width: 1000px;
+      margin: 32px auto;
+      padding: 0 20px 60px;
+    }
+
+    .page-title {
+      font-size: 2rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, var(--accent), #ffd700);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .page-subtitle {
+      color: var(--text-secondary);
+      margin-bottom: 26px;
+      max-width: 70ch;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .card-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--accent);
+    }
+
+    .lead {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    label.field {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+
+    input[type="text"]:focus,
+    select:focus,
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .inline-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .inline-row > input,
+    .inline-row > select {
+      flex: 1;
+      min-width: 160px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 11px 18px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+
+    .btn.primary {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    .btn.accent {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn.ok {
+      background: var(--success);
+      color: #fff;
+    }
+
+    .btn.ghost {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+
+    .btn.small {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
+    .hint {
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      min-height: 18px;
+    }
+
+    .rank-line {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    .rank-line strong {
+      color: var(--text);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .toggle input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+    }
+
+    .case-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .case {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      padding: 14px 16px;
+      display: flex;
+      gap: 14px;
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+
+    .case.closed {
+      opacity: 0.62;
+    }
+
+    .case-main {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .case-head {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .who {
+      font-size: 1.02rem;
+      font-weight: 800;
+    }
+
+    .pill {
+      border-radius: 999px;
+      padding: 2px 10px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .pill.ban {
+      color: #ff8a95;
+      border-color: rgba(244, 67, 54, 0.5);
+      background: rgba(244, 67, 54, 0.1);
+    }
+
+    .pill.mute {
+      color: var(--mute);
+      border-color: rgba(255, 183, 77, 0.5);
+      background: rgba(255, 183, 77, 0.1);
+    }
+
+    .pill.active {
+      color: #9be79f;
+      border-color: rgba(76, 175, 80, 0.5);
+      background: rgba(76, 175, 80, 0.1);
+    }
+
+    .pill.open {
+      color: #ffd27d;
+      border-color: rgba(255, 210, 125, 0.5);
+      background: rgba(255, 210, 125, 0.08);
+    }
+
+    .case-sub {
+      font-size: 0.86rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .case-sub strong {
+      color: var(--text);
+    }
+
+    .case-actions {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .proof-thumb {
+      width: 84px;
+      height: 60px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      display: block;
+    }
+
+    .case-id {
+      font-family: ui-monospace, monospace;
+      font-size: 0.78rem;
+      background: rgba(0, 0, 0, 0.28);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      color: var(--text-secondary);
+      overflow-wrap: anywhere;
+    }
+
+    .empty {
+      text-align: center;
+      padding: 30px;
+      color: var(--text-secondary);
+    }
+
+    .empty i {
+      display: block;
+      font-size: 1.8rem;
+      margin-bottom: 10px;
+    }
+
+    /* ── proof dialog ── */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 8, 16, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 400;
+    }
+
+    .overlay[hidden] {
+      display: none;
+    }
+
+    .dialog {
+      background: var(--card);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      max-width: 560px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+
+    .dialog h2 {
+      font-size: 1.2rem;
+      margin-bottom: 6px;
+      color: #fff;
+    }
+
+    .dialog .lead {
+      margin-bottom: 16px;
+    }
+
+    .summary {
+      background: rgba(0, 0, 0, 0.25);
+      border-left: 3px solid var(--danger);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      line-height: 1.6;
+      margin-bottom: 16px;
+    }
+
+    .summary strong {
+      color: #fff;
+    }
+
+    .preview {
+      margin-top: 10px;
+      max-width: 100%;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    .error-text {
+      color: #ff8a95;
+      font-size: 0.86rem;
+      font-weight: 700;
+      min-height: 20px;
+      margin: 10px 0;
+    }
+
+    .dialog-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+
+    .blocked {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 70vh;
+      text-align: center;
+      gap: 14px;
+      padding: 20px;
+    }
+
+    .blocked i {
+      font-size: 3.4rem;
+      color: var(--danger);
+    }
+
+    .blocked p {
+      color: var(--text-secondary);
+      max-width: 46ch;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 700px) {
+      .admin-nav {
+        flex-wrap: wrap;
+        gap: 10px;
+        padding: 12px 16px;
+      }
+
+      .admin-nav .logo {
+        font-size: 1.15rem;
+      }
+
+      .nav-right {
+        width: 100%;
+        gap: 8px;
+      }
+
+      .nav-user {
+        flex: 1 1 100%;
+        font-size: 0.8rem;
+        overflow-wrap: anywhere;
+      }
+
+      .btn-nav {
+        padding: 6px 12px;
+        font-size: 0.85rem;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .case {
+        flex-direction: column;
+      }
+
+      .case-actions {
+        width: 100%;
+      }
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="theme.css?v=20261211c">
+</head>
+
+<body>
+
+  <nav class="admin-nav">
+    <div class="logo">
+      <img src="supreme_logo1.webp" alt="" style="height:32px;border-radius:6px;">
+      Titan<span>Mod</span>
+    </div>
+    <div class="nav-right">
+      <span class="nav-user" id="nav-user">Loading...</span>
+      <a href="admin.html" class="btn-nav" id="admin-link"><i class="fas fa-shield-alt"></i> Admin</a>
+      <a href="index.html" class="btn-nav"><i class="fas fa-home"></i> Home</a>
+      <button class="btn-nav" type="button" id="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
+    </div>
+  </nav>
+
+  <div id="blocked" class="blocked hidden">
+    <i class="fas fa-lock"></i>
+    <h2>Staff only</h2>
+    <p>This page is for moderators and the ranks above them. Ask an owner, a co-owner or an admin for access.</p>
+    <a href="index.html" class="btn-nav">Go home</a>
+  </div>
+
+  <div id="panel" class="wrapper hidden">
+    <h1 class="page-title"><i class="fas fa-gavel"></i> Moderation</h1>
+    <p class="page-subtitle">
+      Mute or ban a player, save the proof, and answer appeals. A proof picture and a description are always required.
+      Every case is also posted in the <a href="threads.html?forum=moderate" style="color: var(--accent);">staff forum</a>.
+      Run the mute or ban on the game server with your normal tool.
+    </p>
+
+    <!-- NEW PUNISHMENT -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-user-slash"></i> Punish a player</div>
+      <div class="field-grid">
+        <div>
+          <label class="field" for="player-input">Player name</label>
+          <input id="player-input" type="text" placeholder="Minecraft name" autocomplete="off">
+        </div>
+        <div>
+          <label class="field" for="type-input">Punishment</label>
+          <select id="type-input">
+            <option value="mute">Mute</option>
+            <option value="ban">Ban</option>
+          </select>
+        </div>
+        <div>
+          <label class="field" for="duration-input">Time</label>
+          <select id="duration-input">
+            <option value="10">10 minutes</option>
+            <option value="60" selected>1 hour</option>
+            <option value="360">6 hours</option>
+            <option value="1440">1 day</option>
+            <option value="10080">7 days</option>
+            <option value="43200">30 days</option>
+            <option value="0">Permanent</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-bottom:14px;">
+        <label class="field" for="reason-input">Rule the player broke</label>
+        <input id="reason-input" type="text" placeholder="For example: insulting other players in chat">
+      </div>
+      <div class="inline-row">
+        <button class="btn ghost" type="button" id="lookup-btn"><i class="fas fa-search"></i> Check player</button>
+        <button class="btn primary" type="button" id="punish-btn"><i class="fas fa-gavel"></i> Punish</button>
+      </div>
+      <p class="rank-line" id="player-info"></p>
+      <p class="hint">You cannot punish a player with the same or a higher rank than yours.</p>
+    </div>
+
+    <!-- PUNISHMENTS -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-list"></i> Punishment cases</div>
+      <div class="toolbar">
+        <label class="toggle"><input type="checkbox" id="show-closed"> Show closed cases</label>
+        <button class="btn ghost small" type="button" id="refresh-btn"><i class="fas fa-sync-alt"></i> Refresh</button>
+      </div>
+      <div id="cases" class="case-list">
+        <div class="empty"><i class="fas fa-spinner fa-spin"></i> Loading cases...</div>
+      </div>
+    </div>
+
+    <!-- APPEALS -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-envelope-open-text"></i> Appeals <span class="pill open" id="appeal-count">0 open</span></div>
+      <p class="lead">A punished player sends an appeal from the Appeal page with the case number. Accepting an appeal lifts the punishment.</p>
+      <div id="appeals" class="case-list">
+        <div class="empty"><i class="fas fa-spinner fa-spin"></i> Loading appeals...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PROOF DIALOG -->
+  <div class="overlay" id="proof-overlay" hidden>
+    <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="proof-title">
+      <h2 id="proof-title">Proof of the rule break</h2>
+      <p class="lead">Add a picture and a short description before you punish. The player sees the case number, not your picture.</p>
+      <div class="summary" id="proof-summary"></div>
+
+      <label class="field" for="proof-file">Proof picture (required)</label>
+      <input type="file" id="proof-file" accept="image/png,image/jpeg,image/webp,image/gif">
+      <img class="preview" id="proof-preview" alt="Proof preview">
+      <p class="hint">A screenshot works best. Large pictures are made smaller for you.</p>
+
+      <div style="margin-top:12px;">
+        <label class="field" for="proof-note">What does the picture show? (required)</label>
+        <textarea id="proof-note" rows="3" placeholder="For example: the player wrote insults in chat at 20:14, after one warning."></textarea>
+      </div>
+
+      <p class="error-text" id="proof-error"></p>
+
+      <div class="dialog-actions">
+        <button class="btn ghost" type="button" id="proof-cancel">Cancel</button>
+        <button class="btn primary" type="button" id="proof-confirm"><i class="fas fa-check"></i> Save the punishment</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import './supabase-global.js?v=20261211c';
+    import { showConfirm, showPrompt, toast } from './ui-dialogs.js?v=20261211c';
+    import {
+      rankLevel, durationText, caseStatus,
+      uploadProof as uploadProofFile,
+      issuePunishment as savePunishment,
+      liftPunishment as liftCase,
+      decideAppeal as saveAppealDecision
+    } from './moderation-client.js?v=20261211c';
+
+    const {
+      auth, signOut, db, ref, get: getRTDB,
+      fs, doc, getDoc, collection, getDocs, fQuery, where, limit
+    } = window.supabaseApp;
+
+    const state = {
+      me: { uid: null, role: 'user', name: '', level: 0 },
+      punishments: [],
+      appeals: [],
+      pendingProof: null,
+      previewUrl: null
+    };
+
+    const levelOf = rankLevel;
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+    const stamp = (value) => {
+      if (!value) return 0;
+      const ms = typeof value === 'string' && !/^\d+$/.test(value) ? Date.parse(value) : Number(value);
+      return Number.isFinite(ms) ? ms : 0;
+    };
+    const timeText = (value) => {
+      const ms = stamp(value);
+      if (!ms) return 'Unknown time';
+      return new Date(ms).toLocaleString(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    };
+    const numberText = (value) => Number(value || 0).toLocaleString();
+
+    // ── Gate ───────────────────────────────────────────────────────────────
+    auth.onAuthStateChanged(async (user) => {
+      const panel = document.getElementById('panel');
+      const blocked = document.getElementById('blocked');
+      const navUser = document.getElementById('nav-user');
+      const adminLink = document.getElementById('admin-link');
+
+      if (!user) {
+        window.location.href = 'index.html?needLogin=1';
+        return;
+      }
+
+      state.me.uid = user.uid;
+      navUser.textContent = user.email || user.uid.slice(0, 10) + '...';
+
+      let role = 'member';
+      let name = '';
+      try {
+        const snap = await getDoc(doc(fs, 'users', user.uid));
+        if (snap.exists()) {
+          const data = snap.data() || {};
+          role = String(data.role || 'member').toLowerCase();
+          name = data.username || data.displayName || '';
+        }
+      } catch (err) {
+        console.error('Could not load your rank:', err);
+      }
+
+      // The e-mail role can be higher than the stored profile rank.
+      if (levelOf(role) < 50 && user.email) {
+        try {
+          const emailRole = await getDoc(doc(fs, 'email_roles', user.email.toLowerCase()));
+          if (emailRole.exists()) {
+            const data = emailRole.data() || {};
+            if (levelOf(data.role) > levelOf(role)) role = String(data.role).toLowerCase();
+          }
+        } catch (err) {
+          console.warn('Could not load the e-mail role:', err);
+        }
+      }
+
+      state.me.role = role;
+      state.me.level = levelOf(role);
+      state.me.name = name || user.email || 'Staff';
+
+      if (state.me.level < 50) {
+        blocked.classList.remove('hidden');
+        panel.classList.add('hidden');
+        return;
+      }
+
+      if (levelOf(role) < 80) adminLink.classList.add('hidden');
+      panel.classList.remove('hidden');
+      await Promise.all([loadCases(), loadAppeals()]);
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', async () => {
+      await signOut(auth);
+      window.location.href = 'index.html';
+    });
+
+    // ── Player check ───────────────────────────────────────────────────────
+    const playerInfo = document.getElementById('player-info');
+
+    async function checkPlayer() {
+      const name = document.getElementById('player-input').value.trim();
+      playerInfo.textContent = '';
+      if (name.length < 2) {
+        playerInfo.textContent = 'Type a player name first.';
+        return;
+      }
+
+      let rankText = '';
+      try {
+        const snap = await getDocs(fQuery(
+          collection(fs, 'users'),
+          where('username', '==', name),
+          limit(1)
+        ));
+        if (!snap.empty) {
+          const data = snap.docs[0].data() || {};
+          rankText = data.role || 'member';
+        }
+      } catch (err) {
+        console.warn('Rank check failed:', err);
+      }
+
+      let gameRank = '';
+      try {
+        const gameSnap = await getRTDB(ref(db, `playerData/${name}`));
+        if (gameSnap.exists()) {
+          const data = gameSnap.val() || {};
+          gameRank = data.rank ? String(data.rank).replace(/§./g, '').trim() : '';
+        }
+      } catch (err) {
+        console.warn('Game rank check failed:', err);
+      }
+
+      const parts = [];
+      if (rankText) parts.push(`Website rank: <strong>${esc(rankText)}</strong>`);
+      if (gameRank) parts.push(`Game rank: <strong>${esc(gameRank)}</strong>`);
+      if (!parts.length) {
+        playerInfo.textContent = 'No website account found for this name. A player with no account counts as the lowest rank.';
+        return;
+      }
+
+      if (rankText && levelOf(rankText) >= state.me.level) {
+        parts.push('<span style="color:#ff8a95;">This player has the same or a higher rank than you. You cannot punish them.</span>');
+      }
+      playerInfo.innerHTML = parts.join(' &middot; ');
+    }
+
+    document.getElementById('lookup-btn').addEventListener('click', checkPlayer);
+    document.getElementById('player-input').addEventListener('blur', () => {
+      if (document.getElementById('player-input').value.trim().length >= 2) checkPlayer();
+    });
+
+    // ── Proof dialog ───────────────────────────────────────────────────────
+    const overlay = document.getElementById('proof-overlay');
+    const fileInput = document.getElementById('proof-file');
+    const preview = document.getElementById('proof-preview');
+    const noteInput = document.getElementById('proof-note');
+    const errorText = document.getElementById('proof-error');
+
+    function clearPreview() {
+      if (state.previewUrl) {
+        URL.revokeObjectURL(state.previewUrl);
+        state.previewUrl = null;
+      }
+      preview.style.display = 'none';
+      preview.removeAttribute('src');
+    }
+
+    function openProofDialog() {
+      const player = document.getElementById('player-input').value.trim();
+      const type = document.getElementById('type-input').value;
+      const reason = document.getElementById('reason-input').value.trim();
+      const minutes = Number(document.getElementById('duration-input').value) || 0;
+
+      if (player.length < 2) { toast('Type the player name.', 'error'); return; }
+      if (reason.length < 3) { toast('Write the rule that the player broke.', 'error'); return; }
+
+      state.pendingProof = { player, type, reason, minutes };
+
+      const typeLabel = type === 'ban' ? 'Ban' : 'Mute';
+      document.getElementById('proof-summary').innerHTML =
+        `<strong>${esc(typeLabel)}</strong> for <strong>${esc(player)}</strong><br>` +
+        `Time: ${esc(durationText(minutes))}<br>` +
+        `Rule: ${esc(reason)}`;
+
+      errorText.textContent = '';
+      noteInput.value = '';
+      fileInput.value = '';
+      clearPreview();
+      overlay.hidden = false;
+      fileInput.focus();
+    }
+
+    function closeProofDialog() {
+      overlay.hidden = true;
+      state.pendingProof = null;
+      clearPreview();
+    }
+
+    document.getElementById('punish-btn').addEventListener('click', openProofDialog);
+    document.getElementById('proof-cancel').addEventListener('click', closeProofDialog);
+    overlay.addEventListener('click', (event) => {
+      if (event.target === overlay) closeProofDialog();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && !overlay.hidden) closeProofDialog();
+    });
+
+    fileInput.addEventListener('change', () => {
+      const file = fileInput.files && fileInput.files[0];
+      clearPreview();
+      if (!file) return;
+      if (!file.type || !file.type.startsWith('image/')) {
+        errorText.textContent = 'Choose a picture file (PNG, JPG or WebP).';
+        fileInput.value = '';
+        return;
+      }
+      if (file.size > 12 * 1024 * 1024) {
+        errorText.textContent = 'That picture is too large. Use one under 12 MB.';
+        fileInput.value = '';
+        return;
+      }
+      errorText.textContent = '';
+      state.previewUrl = URL.createObjectURL(file);
+      preview.src = state.previewUrl;
+      preview.style.display = 'block';
+    });
+
+    const confirmBtn = document.getElementById('proof-confirm');
+    confirmBtn.addEventListener('click', async () => {
+      const pending = state.pendingProof;
+      if (!pending) return;
+
+      const file = fileInput.files && fileInput.files[0];
+      const note = noteInput.value.trim();
+
+      if (!file) { errorText.textContent = 'Upload the proof picture first.'; return; }
+      if (note.length < 10) { errorText.textContent = 'Write at least 10 characters that describe the proof.'; return; }
+
+      confirmBtn.disabled = true;
+      const original = confirmBtn.innerHTML;
+      confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Saving...';
+      errorText.textContent = '';
+
+      try {
+        const proofUrl = await uploadProofFile(file);
+        const result = await savePunishment({
+          player: pending.player,
+          type: pending.type,
+          reason: pending.reason,
+          proofUrl,
+          proofNote: note,
+          permanent: pending.minutes < 1,
+          durationMinutes: pending.minutes < 1 ? null : pending.minutes,
+          staffName: state.me.name
+        });
+
+        const caseId = result.caseId;
+        closeProofDialog();
+        document.getElementById('player-input').value = '';
+        document.getElementById('reason-input').value = '';
+        document.getElementById('player-info').textContent = '';
+        if (result.threadError) {
+          toast(`Saved as case ${caseId}. The staff forum post failed.`, 'error');
+        } else {
+          toast(`Saved. Case ${caseId} is in the staff forum.`);
+        }
+        if (caseId && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(caseId).catch(() => {});
+        }
+        await loadCases();
+      } catch (err) {
+        console.error(err);
+        errorText.textContent = err.message || 'The punishment was not saved. Try again.';
+      } finally {
+        confirmBtn.disabled = false;
+        confirmBtn.innerHTML = original;
+      }
+    });
+
+    // ── Cases ──────────────────────────────────────────────────────────────
+    function renderCases() {
+      const host = document.getElementById('cases');
+      const showClosed = document.getElementById('show-closed').checked;
+      const rows = state.punishments
+        .filter((item) => showClosed || caseStatus(item).key === 'active')
+        .sort((a, b) => stamp(b.timestamp) - stamp(a.timestamp));
+
+      if (!rows.length) {
+        host.innerHTML = '<div class="empty"><i class="fas fa-check-circle"></i>No cases to show.</div>';
+        return;
+      }
+
+      host.innerHTML = rows.map((item) => {
+        const id = String(item.id);
+        const status = caseStatus(item);
+        const closed = status.key !== 'active';
+        const type = item.type === 'ban' ? 'ban' : 'mute';
+        const proofLink = item.proofUrl
+          ? `<a href="${esc(item.proofUrl)}" target="_blank" rel="noopener" title="Open the proof">
+               <img class="proof-thumb" src="${esc(item.proofUrl)}" alt="Proof for case ${esc(id)}" loading="lazy">
+             </a>`
+          : '';
+        const timeLine = item.permanent || !item.expiresAt
+          ? 'Permanent'
+          : `${durationText(item.durationMinutes)} &middot; ends ${esc(timeText(item.expiresAt))}`;
+
+        return `
+          <div class="case ${closed ? 'closed' : ''}">
+            <div class="case-main">
+              <div class="case-head">
+                <span class="who">${esc(item.playerName || 'Unknown player')}</span>
+                <span class="pill ${type}">${type}</span>
+                <span class="pill ${status.key === 'active' ? 'active' : ''}">${esc(status.label)}</span>
+                <span class="case-id" title="Give this number to the player">${esc(id)}</span>
+              </div>
+              <div class="case-sub"><strong>Rule:</strong> ${esc(item.reason || 'Not written')}</div>
+              <div class="case-sub"><strong>Time:</strong> ${timeLine}</div>
+              <div class="case-sub"><strong>Proof:</strong> ${esc(item.proofNote || 'No description')}</div>
+              <div class="case-sub">By ${esc(item.issuedByName || 'Staff')} (${esc(item.issuedByRank || 'staff')}) &middot; ${esc(timeText(item.timestamp))}</div>
+            </div>
+            <div class="case-actions">
+              ${proofLink}
+              <button class="btn ghost small" type="button" data-copy="${esc(id)}"><i class="fas fa-copy"></i> Case number</button>
+              ${closed ? '' : `<button class="btn ok small" type="button" data-lift="${esc(id)}"><i class="fas fa-unlock"></i> Lift</button>`}
+            </div>
+          </div>`;
+      }).join('');
+
+      host.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.copy;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(id)
+              .then(() => toast('Case number copied.'))
+              .catch(() => toast('Could not copy the case number.', 'error'));
+          } else {
+            toast(`Case number: ${id}`);
+          }
+        });
+      });
+
+      host.querySelectorAll('[data-lift]').forEach((btn) => {
+        btn.addEventListener('click', () => liftPunishment(btn.dataset.lift));
+      });
+    }
+
+    async function loadCases() {
+      const host = document.getElementById('cases');
+      try {
+        const snap = await getRTDB(ref(db, 'punishments'));
+        const data = snap && snap.exists() ? snap.val() : {};
+        state.punishments = Object.entries(data).map(([id, value]) => ({
+          id, ...(value || {})
+        }));
+        renderCases();
+      } catch (err) {
+        console.error(err);
+        host.innerHTML = `<div class="empty"><i class="fas fa-exclamation-triangle"></i>Could not load the cases.<br>${esc(err.message || '')}</div>`;
+      }
+    }
+
+    async function liftPunishment(id) {
+      const yes = await showConfirm('The punishment ends for this player. This cannot be undone.', {
+        title: 'Lift this punishment?',
+        confirmText: 'Lift',
+        danger: true
+      });
+      if (!yes) return;
+
+      try {
+        await liftCase(id);
+        toast('Punishment lifted.');
+        await Promise.all([loadCases(), loadAppeals()]);
+      } catch (err) {
+        console.error(err);
+        toast(err.message || 'Could not lift the case.', 'error');
+      }
+    }
+
+    // ── Appeals ────────────────────────────────────────────────────────────
+    function renderAppeals() {
+      const host = document.getElementById('appeals');
+      const count = document.getElementById('appeal-count');
+      const open = state.appeals.filter((a) => a.status === 'open');
+
+      count.textContent = `${numberText(open.length)} open`;
+
+      const rows = [...state.appeals].sort((a, b) => {
+        const rank = (item) => (item.status === 'open' ? 0 : 1);
+        return rank(a) - rank(b) || stamp(b.timestamp) - stamp(a.timestamp);
+      });
+
+      if (!rows.length) {
+        host.innerHTML = '<div class="empty"><i class="fas fa-inbox"></i>No appeals yet.</div>';
+        return;
+      }
+
+      host.innerHTML = rows.map((appeal) => {
+        const id = String(appeal.id);
+        const item = state.punishments.find((entry) => String(entry.id) === String(appeal.punishmentId));
+        const type = item && item.type === 'ban' ? 'ban' : 'mute';
+        const caseLine = item
+          ? `<span class="pill ${type}">${type}</span> ${esc(item.reason || 'No rule written')}`
+          : '<span class="pill">case missing</span>';
+
+        return `
+          <div class="case ${appeal.status === 'open' ? '' : 'closed'}">
+            <div class="case-main">
+              <div class="case-head">
+                <span class="who">${esc(appeal.ign || 'Unknown player')}</span>
+                <span class="pill ${appeal.status === 'open' ? 'open' : ''}">${esc(appeal.status || 'open')}</span>
+                <span class="case-id">${esc(appeal.punishmentId || '')}</span>
+              </div>
+              <div class="case-sub">${caseLine}</div>
+              <div class="case-sub">${esc(appeal.reason || 'No text')}</div>
+              <div class="case-sub">Contact: ${esc(appeal.contact || 'not given')} &middot; ${esc(timeText(appeal.timestamp))}</div>
+              ${appeal.decisionNote ? `<div class="case-sub">Answer: ${esc(appeal.decisionNote)}</div>` : ''}
+            </div>
+            <div class="case-actions">
+              <button class="btn ghost small" type="button" data-copy="${esc(appeal.punishmentId || '')}"><i class="fas fa-copy"></i> Case</button>
+              ${appeal.status === 'open' ? `
+                <button class="btn ok small" type="button" data-accept="${esc(id)}"><i class="fas fa-check"></i> Accept</button>
+                <button class="btn ghost small" type="button" data-reject="${esc(id)}"><i class="fas fa-xmark"></i> Reject</button>
+              ` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      host.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const value = btn.dataset.copy;
+          if (value && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(value)
+              .then(() => toast('Case number copied.'))
+              .catch(() => {});
+          }
+        });
+      });
+
+      host.querySelectorAll('[data-accept]').forEach((btn) => {
+        btn.addEventListener('click', () => decideAppeal(btn.dataset.accept, 'accepted'));
+      });
+      host.querySelectorAll('[data-reject]').forEach((btn) => {
+        btn.addEventListener('click', () => decideAppeal(btn.dataset.reject, 'rejected'));
+      });
+    }
+
+    async function loadAppeals() {
+      const host = document.getElementById('appeals');
+      try {
+        const snap = await getRTDB(ref(db, 'punishment_appeals'));
+        const data = snap && snap.exists() ? snap.val() : {};
+        state.appeals = Object.entries(data).map(([id, value]) => ({ id, ...(value || {}) }));
+        renderAppeals();
+      } catch (err) {
+        console.error(err);
+        host.innerHTML = `<div class="empty"><i class="fas fa-exclamation-triangle"></i>Could not load the appeals.<br>${esc(err.message || '')}</div>`;
+      }
+    }
+
+    async function decideAppeal(appealId, decision) {
+      const accept = decision === 'accepted';
+      let note = '';
+
+      if (accept) {
+        const yes = await showConfirm('The appeal is accepted and the punishment ends.', {
+          title: 'Accept this appeal?',
+          confirmText: 'Accept',
+          danger: true
+        });
+        if (!yes) return;
+      } else {
+        note = await showPrompt('Write a short answer for the player. It helps to explain the decision.', {
+          title: 'Reject this appeal?',
+          label: 'Answer',
+          confirmText: 'Reject',
+          danger: true
+        });
+        if (note === null) return;
+      }
+
+      try {
+        await saveAppealDecision(appealId, decision, note);
+        toast(accept ? 'Appeal accepted. The punishment is lifted.' : 'Appeal rejected.');
+        await Promise.all([loadCases(), loadAppeals()]);
+      } catch (err) {
+        console.error(err);
+        toast(err.message || 'Could not save the decision.', 'error');
+      }
+    }
+
+    document.getElementById('refresh-btn').addEventListener('click', () => {
+      loadCases();
+      loadAppeals();
+    });
+    document.getElementById('show-closed').addEventListener('change', renderCases);
+
+    // A quiet refresh keeps the list fresh while the page stays open.
+    setInterval(() => {
+      if (document.hidden) return;
+      loadCases();
+      loadAppeals();
+    }, 45000);
+  </script>
+</body>
+
+</html>

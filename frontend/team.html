@@ -1070,7 +1070,8 @@
         updateUIForUser(user);
         if (user) {
           const meta = await getUserMetadata(user.uid);
-          isAdmin = ['owner', 'admin', 'manager'].includes((meta.rank || 'user').toLowerCase());
+          // Only an owner, a co-owner or an admin may change a team role.
+          isAdmin = ['owner', 'co-owner', 'admin'].includes((meta.rank || 'user').toLowerCase());
           
           // Inject Admin "Add Staff" button
           if (isAdmin && !document.getElementById('open-staff-modal-btn')) {

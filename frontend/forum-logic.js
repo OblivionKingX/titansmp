@@ -2,6 +2,7 @@ import './supabase-global.js?v=20261211c';
 import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211c";
 import { getUserMetadata, renderBadges, incrementUserMessageCount, escapeHtml } from "./user-metadata-logic.js?v=20261211c";
 import { showAlert, errorText } from "./ui-dialogs.js?v=20261211c";
+import { canReadStaffForum } from './moderation-client.js?v=20261211c';
 
 // Access globally initialized Firebase services and functions
 const { 
@@ -28,8 +29,11 @@ const FORUM_IDS = [
   'password-reset',
   'suggestions',
   'staff-apps',
-  'bug-reports'
+  'bug-reports',
+  'moderate'
 ];
+
+
 
 // Auth State Management
 onAuthStateChanged(auth, async (user) => {
@@ -40,6 +44,14 @@ onAuthStateChanged(auth, async (user) => {
     try {
       const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261211c');
       const meta = await getUserMetadata(user.uid);
+
+      // The staff forum card shows only for moderators and the ranks above them.
+      const staffCategory = document.getElementById('staff-forum-category');
+      if (staffCategory) {
+        const isStaff = canReadStaffForum(meta?.rank, meta?.ranks);
+        staffCategory.style.display = isStaff ? '' : 'none';
+      }
+
       const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261211c');
       setupPresenceTracking(meta);
       startPresenceHeartbeat();

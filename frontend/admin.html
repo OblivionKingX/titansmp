@@ -609,6 +609,275 @@
       display: block;
     }
 
+    /* ── STAFF INBOX ── */
+    .inbox-lead {
+      margin-bottom: 15px;
+      font-size: 0.9rem;
+      color: var(--text-secondary);
+    }
+
+    .inbox-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 15px;
+    }
+
+    .inbox-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inbox-tab {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-family: inherit;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .inbox-tab:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .inbox-tab.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .inbox-count {
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 0.75rem;
+      min-width: 22px;
+      text-align: center;
+    }
+
+    .inbox-tools {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .inbox-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .inbox-toggle input {
+      accent-color: var(--accent);
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+    }
+
+    .inbox-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .inbox-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.02);
+      overflow: hidden;
+    }
+
+    .inbox-item.handled {
+      opacity: 0.6;
+    }
+
+    .inbox-item summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .inbox-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .inbox-item summary:hover {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .inbox-item[open] summary {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .inbox-who {
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .inbox-sub {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 0.82rem;
+      margin-top: 2px;
+    }
+
+    .inbox-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .inbox-pill {
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text-secondary);
+    }
+
+    .inbox-pill.open {
+      color: #ffd27d;
+      border-color: rgba(255, 210, 125, 0.45);
+      background: rgba(255, 210, 125, 0.08);
+    }
+
+    .inbox-pill.handled {
+      color: var(--success);
+      border-color: rgba(76, 175, 80, 0.45);
+      background: rgba(76, 175, 80, 0.08);
+    }
+
+    .inbox-when {
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      white-space: nowrap;
+    }
+
+    .inbox-body {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .inbox-proof {
+      margin: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.55;
+      font-size: 0.92rem;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.18);
+      border-left: 3px solid var(--accent);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+    }
+
+    .inbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 8px;
+    }
+
+    .inbox-field {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      min-width: 0;
+    }
+
+    .inbox-field-label {
+      display: block;
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      margin-bottom: 2px;
+    }
+
+    .inbox-field-value {
+      color: var(--text);
+      font-size: 0.88rem;
+      word-break: break-word;
+    }
+
+    .inbox-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .inbox-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      transition: 0.2s;
+    }
+
+    .inbox-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .inbox-btn.primary {
+      border-color: rgba(76, 175, 80, 0.5);
+      color: #9be79f;
+    }
+
+    .inbox-btn.primary:hover {
+      border-color: var(--success);
+      color: #fff;
+      background: rgba(76, 175, 80, 0.2);
+    }
+
+    @media (max-width: 640px) {
+      .inbox-item summary {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .inbox-meta {
+        justify-content: flex-start;
+      }
+    }
+
     /* ── BLOCKED SCREEN ── */
     .blocked {
       display: flex;
@@ -778,6 +1047,7 @@
     </div>
     <div class="nav-right">
       <span class="nav-user" id="nav-user-email">Loading...</span>
+      <a href="moderation.html" class="btn-nav btn-home"><i class="fas fa-gavel"></i> Moderation</a>
       <a href="index.html" class="btn-nav btn-home"><i class="fas fa-home"></i> Home</a>
       <button class="btn-nav" onclick="doLogout()"><i class="fas fa-sign-out-alt"></i> Logout</button>
     </div>
@@ -796,31 +1066,57 @@
     <h1 class="page-title"><i class="fas fa-crown"></i> Admin Panel</h1>
     <p class="page-subtitle">Manage user roles. Changes are applied instantly and stored securely.</p>
 
+    <!-- STAFF INBOX -->
+    <div class="card" id="inbox-card">
+      <div class="card-title"><i class="fas fa-inbox"></i> Staff Inbox</div>
+      <p class="inbox-lead">Player reports and staff applications from the site. Mark an item as handled to hide it from the open list. The saved report or application keeps its own status.</p>
+      <div class="inbox-toolbar">
+        <div class="inbox-tabs" aria-label="Inbox sections">
+          <button type="button" class="inbox-tab active" id="inbox-tab-reports" onclick="setInboxTab('reports')" aria-pressed="true">
+            Player reports <span class="inbox-count" id="inbox-report-count">0</span>
+          </button>
+          <button type="button" class="inbox-tab" id="inbox-tab-apps" onclick="setInboxTab('applications')" aria-pressed="false">
+            Staff applications <span class="inbox-count" id="inbox-app-count">0</span>
+          </button>
+        </div>
+        <div class="inbox-tools">
+          <label class="inbox-toggle">
+            <input type="checkbox" id="inbox-show-handled" onchange="renderInbox()"> Show handled
+          </label>
+          <button class="refresh-btn" type="button" onclick="loadInbox()"><i class="fas fa-sync-alt"></i> Refresh</button>
+        </div>
+      </div>
+      <div id="inbox-list" class="inbox-list" aria-live="polite">
+        <div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading inbox...</p></div>
+      </div>
+    </div>
+
     <!-- PROMOTE / DEMOTE BY UID -->
-    <div class="card">
+    <div class="card" id="role-card" data-rank-tool>
       <div class="card-title"><i class="fas fa-user-shield"></i> Change Primary Role</div>
       <div class="uid-row">
         <input id="uid-input" class="uid-input" type="text" placeholder="User UID or Email (e.g. user@example.com)">
         <button class="refresh-btn" onclick="lookupAndPopulate('primary')"><i class="fas fa-search"></i> Load</button>
       </div>
       <div class="role-buttons">
-        <button id="role-btn-owner" class="role-btn owner" onclick="applyRole('owner')">👑 Owner</button>
-        <button id="role-btn-co-owner" class="role-btn co-owner" onclick="applyRole('co-owner')">👑 Co-Owner</button>
-        <button id="role-btn-admin" class="role-btn admin" onclick="applyRole('admin')">🛡️ Admin</button>
-        <button id="role-btn-moderator" class="role-btn moderator" onclick="applyRole('moderator')">🛡️
+        <button id="role-btn-owner" class="role-btn owner" data-role="owner" onclick="applyRole('owner')">👑 Owner</button>
+        <button id="role-btn-co-owner" class="role-btn co-owner" data-role="co-owner" onclick="applyRole('co-owner')">👑 Co-Owner</button>
+        <button id="role-btn-admin" class="role-btn admin" data-role="admin" onclick="applyRole('admin')">🛡️ Admin</button>
+        <button id="role-btn-manager" class="role-btn" data-role="manager" style="background:#ff9800;color:#1a1000;" onclick="applyRole('manager')">💎 Manager</button>
+        <button id="role-btn-moderator" class="role-btn moderator" data-role="moderator" onclick="applyRole('moderator')">🛡️
           Moderator</button>
-        <button id="role-btn-helper" class="role-btn helper" onclick="applyRole('helper')">🤝 Helper</button>
-        <button id="role-btn-developer" class="role-btn developer" onclick="applyRole('developer')">🛠️
+        <button id="role-btn-helper" class="role-btn helper" data-role="helper" onclick="applyRole('helper')">🤝 Helper</button>
+        <button id="role-btn-developer" class="role-btn developer" data-role="developer" onclick="applyRole('developer')">🛠️
           Developer</button>
-        <button id="role-btn-staff" class="role-btn staff" onclick="applyRole('staff')">⭐ Staff</button>
-        <button id="role-btn-user" class="role-btn user" onclick="applyRole('user')">👤 Regular User</button>
-        <button id="role-btn-banned" class="role-btn banned" onclick="applyRole('banned')">🚫 Ban</button>
+        <button id="role-btn-staff" class="role-btn staff" data-role="staff" onclick="applyRole('staff')">⭐ Staff</button>
+        <button id="role-btn-user" class="role-btn user" data-role="user" onclick="applyRole('user')">👤 Regular User</button>
+        <button id="role-btn-banned" class="role-btn banned" data-role="banned" onclick="applyRole('banned')">🚫 Ban</button>
       </div>
       <div class="status-msg" id="uid-status"></div>
     </div>
 
     <!-- ADD STAFF MEMBER (SPECIFIC FOR TEAM.HTML) -->
-    <div class="card">
+    <div class="card" id="team-card" data-rank-tool>
       <div class="card-title"><i class="fas fa-user-plus"></i> Add Staff Member (Team Page)</div>
       <p style="margin-bottom: 15px; font-size: 0.9rem; color: var(--text-secondary);">Directly add a user to the
         <b>Meet the Team</b> page by their email and role section.
@@ -879,7 +1175,7 @@
     </div>
 
     <!-- MANAGE ADDITIONAL RANKS -->
-    <div class="card">
+    <div class="card" id="ranks-card" data-rank-tool>
       <div class="card-title"><i class="fas fa-tags"></i> Manage Additional Ranks</div>
       <p style="margin-bottom: 15px; font-size: 0.9rem; color: var(--text-secondary);">Select the additional ranks for
         the user below. These will be added as tags.</p>
@@ -1011,6 +1307,37 @@
   <script>
     let allUsers = [];
     let currentUserUid = null;
+    let currentUserRole = 'user';
+    let canChangeRanks = false;
+
+    // Same order as public.rank_level() in supabase/schema.sql.
+    const RANK_LEVEL = {
+      owner: 100, 'co-owner': 90, coowner: 90, admin: 80, manager: 60,
+      moderator: 50, mod: 50, 'lead developer': 45, developer: 40,
+      staff: 30, helper: 20, builder: 20, banned: -10,
+      user: 0, member: 0, player: 0
+    };
+
+    function levelOf(role) {
+      return RANK_LEVEL[String(role || 'user').toLowerCase()] ?? 0;
+    }
+
+    // Only an owner, a co-owner or an admin changes ranks. Nobody gives away a
+    // rank that is equal to or above their own.
+    function configureRankTools(role) {
+      currentUserRole = String(role || 'user').toLowerCase();
+      canChangeRanks = levelOf(currentUserRole) >= 80;
+      const myLevel = levelOf(currentUserRole);
+
+      document.querySelectorAll('[data-rank-tool]').forEach((card) => {
+        card.classList.toggle('hidden', !canChangeRanks);
+      });
+      document.querySelectorAll('[data-role]').forEach((btn) => {
+        const want = levelOf(btn.dataset.role);
+        const allowed = canChangeRanks && (myLevel >= 100 || want < myLevel);
+        btn.classList.toggle('hidden', !allowed);
+      });
+    }
 
     function toast(msg, type = 'success') {
       const t = document.getElementById('toast');
@@ -1201,6 +1528,8 @@
 
       const roleLabels = {
         owner: '👑 Owner',
+        'co-owner': '👑 Co-Owner',
+        manager: '💎 Manager',
         admin: '🛡️ Admin',
         moderator: '🛡️ Moderator',
         helper: '🤝 Helper',
@@ -1530,6 +1859,9 @@
         const nextUp = getNextRole(u.role);
         const isMe = u.uid === currentUserUid;
         const isGameOnly = u.status === 'Game Only';
+        // A rank change needs a lower-ranked target and the right to change ranks.
+        const canTouch = canChangeRanks && !isMe && !isGameOnly && levelOf(u.role) < levelOf(currentUserRole);
+        const canPromote = canTouch && (levelOf(currentUserRole) >= 100 || levelOf(nextUp) < levelOf(currentUserRole));
 
         // Clean up Minecraft rank (normalize and format)
         let formattedMcRank = u.mcRank;
@@ -1559,18 +1891,18 @@
           <td>${isGameOnly ? '<span class="role-badge" style="opacity:0.5">PLAYER</span>' : getRoleBadge(u)}</td>
           <td><div class="player-rank-badge" style="font-size: 0.8rem;">${formattedMcRank}</div></td>
           <td class="action-cell">
-            ${!isMe && !isGameOnly ? `
+            ${canTouch ? `
               <button class="inline-btn" style="background: #6366f1; color: white;" onclick="openQuickEmail('${safeEmail}')" title="Email User">
                 <i class="fas fa-envelope"></i>
               </button>
-              <button class="inline-btn promote" onclick="quickRole('${safeUid}', '${nextUp}')" title="Promote to ${nextUp}">
+              ${canPromote ? `<button class="inline-btn promote" onclick="quickRole('${safeUid}', '${nextUp}')" title="Promote to ${nextUp}">
                 ↑ ${nextUp}
-              </button>
+              </button>` : ''}
               <button class="inline-btn demote" onclick="quickRole('${safeUid}', 'user')" title="Demote to user">
                 ↓ User
               </button>
               ${u.role !== 'banned' ? `<button class="inline-btn demote" style="background:#ff1744;" onclick="quickRole('${safeUid}', 'banned')" title="Ban user">🚫 Ban</button>` : `<button class="inline-btn promote" onclick="quickRole('${safeUid}', 'user')" title="Unban user">Unban</button>`}
-            ` : isGameOnly ? '<span style="color:#555;font-size:0.8rem">Register to manage</span>' : '<span style="color:#555;font-size:0.8rem">(you)</span>'}
+            ` : isGameOnly ? '<span style="color:#555;font-size:0.8rem">Register to manage</span>' : isMe ? '<span style="color:#555;font-size:0.8rem">(you)</span>' : '<span style="color:#555;font-size:0.8rem">Locked rank</span>'}
           </td>
         </tr>
       `;
@@ -1618,6 +1950,280 @@
       if (counter) counter.querySelector('span').textContent = allUsers.length;
 
       renderTable(filtered);
+    }
+
+    // ── STAFF INBOX ──
+    let inboxReports = [];
+    let inboxApplications = [];
+    let inboxMarks = {};
+    let inboxTab = 'reports';
+    let inboxLoaded = false;
+    let inboxSignature = '';
+    let inboxPollTimer = null;
+
+    function setInboxTab(tab) {
+      inboxTab = tab === 'applications' ? 'applications' : 'reports';
+      const reportsTab = document.getElementById('inbox-tab-reports');
+      const appsTab = document.getElementById('inbox-tab-apps');
+      if (reportsTab) {
+        reportsTab.classList.toggle('active', inboxTab === 'reports');
+        reportsTab.setAttribute('aria-pressed', String(inboxTab === 'reports'));
+      }
+      if (appsTab) {
+        appsTab.classList.toggle('active', inboxTab === 'applications');
+        appsTab.setAttribute('aria-pressed', String(inboxTab === 'applications'));
+      }
+      renderInbox();
+    }
+
+    function inboxEscape(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function inboxMultiline(value) {
+      return inboxEscape(value).replace(/\r?\n/g, '<br>');
+    }
+
+    function inboxStamp(value) {
+      if (!value) return 0;
+      const ms = typeof value === 'string' && !/^\d+$/.test(value) ? Date.parse(value) : Number(value);
+      return Number.isFinite(ms) && ms > 0 ? ms : 0;
+    }
+
+    function inboxTime(value) {
+      const ms = inboxStamp(value);
+      if (!ms) return 'Unknown time';
+      const date = new Date(ms);
+      if (Number.isNaN(date.getTime())) return 'Unknown time';
+      return date.toLocaleString(undefined, {
+        year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function inboxHandled(kind, id) {
+      return Boolean(inboxMarks && inboxMarks[kind] && inboxMarks[kind][id]);
+    }
+
+    function inboxOpenCount(kind, items) {
+      return items.filter((item) => !inboxHandled(kind, String(item.id))).length;
+    }
+
+    function updateInboxCounts() {
+      const reportCount = document.getElementById('inbox-report-count');
+      const appCount = document.getElementById('inbox-app-count');
+      if (reportCount) reportCount.textContent = String(inboxOpenCount('reports', inboxReports));
+      if (appCount) appCount.textContent = String(inboxOpenCount('applications', inboxApplications));
+    }
+
+    function inboxField(label, value) {
+      if (value === undefined || value === null || value === '') return '';
+      return `<div class="inbox-field"><span class="inbox-field-label">${inboxEscape(label)}</span><span class="inbox-field-value">${inboxEscape(value)}</span></div>`;
+    }
+
+    function inboxTimeHtml(value) {
+      return `<span class="inbox-when">${inboxEscape(inboxTime(value))}</span>`;
+    }
+
+    function inboxHasValue(value) {
+      return value !== undefined && value !== null && value !== '';
+    }
+
+    function inboxReportDetails(item, id) {
+      const reported = item.reportedNick || item.reported_player || 'Unknown player';
+      const reporter = item.yourNick || item.reporter_name || 'Unknown reporter';
+      const proof = item.proof || item.evidence || item.description || 'No details were given.';
+      const email = item.reporterEmail || item.reporter_email || '';
+      const fields = [
+        ['Reported player', reported],
+        ['Reporter', reporter],
+        ['Discord', item.discord],
+        ['Account email', email],
+        ['Report ID', id]
+      ].filter(([, value]) => inboxHasValue(value));
+      return { reported, reporter, proof, email, fields };
+    }
+
+    function inboxApplicationDetails(item, id) {
+      const ign = item.ign || item.username || 'Unknown player';
+      const position = item.position || 'Staff application';
+      const fields = [
+        ['Minecraft IGN', ign],
+        ['Real name', item.realname],
+        ['Age', item.age],
+        ['Country', item.country],
+        ['Discord', item.discord],
+        ['Premium account', item.premium],
+        ['Position', item.position],
+        ['Activity', item.activity],
+        ['Application ID', id]
+      ].filter(([, value]) => inboxHasValue(value));
+      return { ign, position, reason: item.reason || '', fields };
+    }
+
+    function inboxSignatureFor(reports, apps, marks) {
+      const markKeys = Object.entries(marks || {})
+        .flatMap(([kind, ids]) => Object.keys(ids || {}).map((id) => `${kind}:${id}`))
+        .sort()
+        .join(',');
+      return `${reports.map((r) => `${r.id}:${r.status || ''}`).join(',')}#${apps.map((a) => `${a.id}:${a.status || ''}`).join(',')}#${markKeys}`;
+    }
+
+    function inboxButtons(kind, id, email) {
+      const safeId = String(id).replace(/[^A-Za-z0-9_-]/g, '');
+      const handled = inboxHandled(kind, id);
+      const emailLink = email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email))
+        ? `<a class="inbox-btn" href="mailto:${encodeURIComponent(String(email))}?subject=${encodeURIComponent('TitanNetwork report')}"><i class="fas fa-envelope"></i> Email reporter</a>`
+        : '';
+      return `
+        <div class="inbox-actions">
+          <button type="button" class="inbox-btn" onclick="copyInboxItem('${kind}','${safeId}')"><i class="fas fa-copy"></i> Copy details</button>
+          ${emailLink}
+          <button type="button" class="inbox-btn ${handled ? '' : 'primary'}" onclick="toggleInboxHandled('${kind}','${safeId}')">
+            <i class="fas fa-${handled ? 'rotate-left' : 'check'}"></i> ${handled ? 'Reopen' : 'Mark handled'}
+          </button>
+        </div>`;
+    }
+
+    function renderInbox() {
+      if (!inboxLoaded) return;
+      const list = document.getElementById('inbox-list');
+      if (!list) return;
+
+      const showHandled = Boolean(document.getElementById('inbox-show-handled')?.checked);
+      const isReports = inboxTab === 'reports';
+      const source = isReports ? inboxReports : inboxApplications;
+      const rows = source.filter((item) => showHandled || !inboxHandled(inboxTab, String(item.id)));
+
+      if (!rows.length) {
+        const hint = source.length === 0
+          ? 'Nothing has arrived yet.'
+          : (showHandled ? 'Nothing to show.' : 'Turn on "Show handled" to see older items.');
+        list.innerHTML = `<div class="empty-state"><i class="fas fa-check-circle"></i><p>${isReports ? 'No open player reports.' : 'No open staff applications.'}</p><p style="font-size:0.82rem;margin-top:6px;">${hint}</p></div>`;
+        return;
+      }
+
+      list.innerHTML = rows.map((item) => {
+        const id = String(item.id);
+        const handled = inboxHandled(inboxTab, id);
+        const safeId = id.replace(/[^A-Za-z0-9_-]/g, '');
+        const status = String(item.status || (isReports ? 'open' : 'pending'));
+
+        if (isReports) {
+          const details = inboxReportDetails(item, id);
+          return `
+            <details class="inbox-item ${handled ? 'handled' : ''}">
+              <summary>
+                <span><span class="inbox-who">${inboxEscape(details.reported)}</span><span class="inbox-sub">Reported by ${inboxEscape(details.reporter)}</span></span>
+                <span class="inbox-meta"><span class="inbox-pill ${handled ? 'handled' : 'open'}">${inboxEscape(handled ? 'handled' : status)}</span>${inboxTimeHtml(item.timestamp)}</span>
+              </summary>
+              <div class="inbox-body">
+                <p class="inbox-proof">${inboxMultiline(details.proof)}</p>
+                <div class="inbox-grid">${details.fields.map(([label, value]) => inboxField(label, value)).join('')}</div>
+                ${inboxButtons('reports', safeId, details.email)}
+              </div>
+            </details>`;
+        }
+
+        const details = inboxApplicationDetails(item, id);
+        return `
+          <details class="inbox-item ${handled ? 'handled' : ''}">
+            <summary>
+              <span><span class="inbox-who">${inboxEscape(details.ign)}</span><span class="inbox-sub">${inboxEscape(details.position)}</span></span>
+              <span class="inbox-meta"><span class="inbox-pill ${handled ? 'handled' : 'open'}">${inboxEscape(handled ? 'handled' : status)}</span>${inboxTimeHtml(item.timestamp)}</span>
+            </summary>
+            <div class="inbox-body">
+              ${details.reason ? `<p class="inbox-proof">${inboxMultiline(details.reason)}</p>` : ''}
+              <div class="inbox-grid">${details.fields.map(([label, value]) => inboxField(label, value)).join('')}</div>
+              ${inboxButtons('applications', safeId, '')}
+            </div>
+          </details>`;
+      }).join('');
+    }
+
+    async function loadInbox(options = {}) {
+      const quiet = Boolean(options && options.quiet);
+      const list = document.getElementById('inbox-list');
+      if (!list) return;
+      if (!quiet) list.innerHTML = '<div class="empty-state"><i class="fas fa-spinner fa-spin"></i><p>Loading inbox...</p></div>';
+
+      try {
+        const { db, ref, get } = window.supabaseApp;
+        const [reportsSnap, appsSnap, marksSnap] = await Promise.all([
+          get(ref(db, 'player_reports')),
+          get(ref(db, 'staff_applications')),
+          get(ref(db, 'admin/inbox')).catch(() => null)
+        ]);
+
+        const toList = (snap) => Object.entries(snap && snap.exists() ? snap.val() : {})
+          .map(([id, value]) => ({ id, ...(value || {}) }))
+          .sort((a, b) => inboxStamp(b.timestamp) - inboxStamp(a.timestamp));
+
+        const nextReports = toList(reportsSnap);
+        const nextApps = toList(appsSnap);
+        const nextMarks = (marksSnap && marksSnap.exists() ? marksSnap.val() : {}) || {};
+        const signature = inboxSignatureFor(nextReports, nextApps, nextMarks);
+
+        if (quiet && signature === inboxSignature) return;
+
+        inboxReports = nextReports;
+        inboxApplications = nextApps;
+        inboxMarks = nextMarks;
+        inboxSignature = signature;
+        inboxLoaded = true;
+        updateInboxCounts();
+        renderInbox();
+      } catch (err) {
+        if (quiet) return;
+        list.innerHTML = `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>Could not load the inbox.</p><p style="font-size:0.82rem;margin-top:6px;">${inboxEscape(err.message || 'Try again.')}</p></div>`;
+      }
+    }
+
+    async function toggleInboxHandled(kind, id) {
+      const handled = inboxHandled(kind, id);
+      const markerPath = `admin/inbox/${kind}/${id}`;
+      try {
+        const { db, ref, remove, set } = window.supabaseApp;
+        if (handled) {
+          await remove(ref(db, markerPath));
+        } else {
+          await set(ref(db, markerPath), Date.now());
+        }
+
+        const section = { ...(inboxMarks[kind] || {}) };
+        if (handled) delete section[id];
+        else section[id] = Date.now();
+        inboxMarks = { ...inboxMarks, [kind]: section };
+        inboxSignature = inboxSignatureFor(inboxReports, inboxApplications, inboxMarks);
+        updateInboxCounts();
+        renderInbox();
+        toast(handled ? 'Item reopened.' : 'Marked as handled.', 'success');
+      } catch (err) {
+        console.error('Inbox update failed:', err);
+        toast('Could not save the inbox change: ' + (err.message || 'Try again.'), 'error');
+      }
+    }
+
+    function copyInboxItem(kind, id) {
+      const source = kind === 'applications' ? inboxApplications : inboxReports;
+      const item = source.find((entry) => String(entry.id) === String(id));
+      if (!item) return;
+
+      const details = kind === 'applications' ? inboxApplicationDetails(item, id) : inboxReportDetails(item, id);
+      const lines = [kind === 'applications' ? 'Staff application' : 'Player report'];
+      details.fields.forEach(([label, value]) => lines.push(`${label}: ${value}`));
+      if (details.reason) lines.push(`Reason: ${details.reason}`);
+      if (details.proof) lines.push(`Proof: ${details.proof}`);
+      lines.push(`Sent: ${inboxTime(item.timestamp)}`);
+      lines.push(`Status: ${inboxHandled(kind, id) ? 'handled' : 'open'}`);
+
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => toast('Copied to the clipboard.'))
+          .catch(() => toast('Could not copy. Select the text by hand.', 'error'));
+      } else {
+        toast('Clipboard is not available in this browser.', 'error');
+      }
     }
 
     let shopTransactions = [];
@@ -1872,9 +2478,14 @@
           const allowedRoles = ['owner', 'co-owner', 'admin', 'manager'];
 
           if (allowedRoles.includes(role)) {
+            configureRankTools(role);
             panel.classList.remove('hidden');
             loadUsers();
             loadShopTransactions();
+            loadInbox();
+            if (!inboxPollTimer) {
+              inboxPollTimer = setInterval(() => loadInbox({ quiet: true }), 30000);
+            }
             if (window.adminApp.loadPayoutConfig) {
               window.adminApp.loadPayoutConfig();
             }

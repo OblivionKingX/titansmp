@@ -457,6 +457,7 @@ export async function updateUIForUser(user) {
   const profileLink = document.getElementById('profile-link');
   const ownerLink = document.getElementById('owner-link');
   const adminLink = document.getElementById('admin-link');
+  const moderationLink = document.getElementById('moderation-link');
   const settingsLink = document.getElementById('settings-link');
 
   if (user) {
@@ -520,16 +521,20 @@ export async function updateUIForUser(user) {
 
     // BAN CHECK
     if (primaryRank === 'banned') {
+      // A banned player must still reach the page that sends an appeal.
+      const path = window.location.pathname;
+      if (path.includes('appeal.html') || path.includes('banned.html')) return;
       await signOut(auth);
-      if (!window.location.pathname.includes('banned.html')) {
-        window.location.href = 'banned.html';
-      }
+      window.location.href = 'banned.html';
       return;
     }
 
     // Determine if owner for admin panel access
     const isOwner = primaryRank === 'owner' || otherRanks.some(r => r.toLowerCase() === 'owner');
-    const isAdmin = primaryRank === 'admin' || otherRanks.some(r => r.toLowerCase() === 'admin');
+    const topRanks = ['owner', 'co-owner', 'admin', 'manager'];
+    const modRanks = ['owner', 'co-owner', 'admin', 'manager', 'moderator', 'mod'];
+    const isAdmin = topRanks.includes(primaryRank) || otherRanks.some(r => topRanks.includes(r.toLowerCase()));
+    const canModerate = modRanks.includes(primaryRank) || otherRanks.some(r => modRanks.includes(r.toLowerCase()));
 
     // Path role
     await loadUserPathRole(user, meta.ranks || []);
@@ -541,6 +546,7 @@ export async function updateUIForUser(user) {
     if (loginLink) loginLink.style.display = 'none';
     if (logoutLink) logoutLink.style.display = 'block';
     if (adminLink) adminLink.style.display = isAdmin ? 'block' : 'none';
+    if (moderationLink) moderationLink.style.display = canModerate ? 'block' : 'none';
     if (ownerLink) ownerLink.style.display = isOwner ? 'block' : 'none';
 
     if (profileLink) {
@@ -624,6 +630,7 @@ export async function updateUIForUser(user) {
     if (loginLink) loginLink.style.display = 'block';
     if (logoutLink) logoutLink.style.display = 'none';
     if (adminLink) adminLink.style.display = 'none';
+    if (moderationLink) moderationLink.style.display = 'none';
     if (ownerLink) ownerLink.style.display = 'none';
     if (profileLink) profileLink.style.display = 'none';
     if (settingsLink) settingsLink.style.display = 'none';

@@ -5,6 +5,7 @@ import './supabase-global.js?v=20261211c';
 import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211c";
 import { incrementUserMessageCount } from "./user-metadata-logic.js?v=20261211c";
 import { showAlert, errorText } from "./ui-dialogs.js?v=20261211c";
+import { canReadStaffForum, canModerateRank } from './moderation-client.js?v=20261211c';
 
 const { auth, db, fs } = window.supabaseApp;
 
@@ -26,7 +27,8 @@ const FORUM_NAMES = {
   'password-reset': 'Password Reset',
   'suggestions': 'Suggestions',
   'staff-apps': 'Staff Applications',
-  'bug-reports': 'Bug Reports'
+  'bug-reports': 'Bug Reports',
+  'moderate': 'Moderate'
 };
 
 // Form Schemas
@@ -183,6 +185,47 @@ function setupDynamicForm() {
 
 
 
+let moderateAllowed = null;
+let threadsLoaded = false;
+
+async function applyModerateAccess(user) {
+  if (forumId !== 'moderate') return;
+
+  let allowed = false;
+  let canOpenCase = false;
+  if (user) {
+    try {
+      const meta = await getUserMetadata(user.uid);
+      allowed = canReadStaffForum(meta?.rank, meta?.ranks);
+      canOpenCase = canModerateRank(meta?.rank);
+    } catch (err) {
+      console.error('Moderate access check failed:', err);
+    }
+  }
+
+  moderateAllowed = allowed;
+
+  // The whole staff team reads the channel. Only a moderator opens a case.
+  if (allowed && openThreadModalBtn) {
+    openThreadModalBtn.style.display = canOpenCase ? 'flex' : 'none';
+  }
+
+  if (!allowed) {
+    if (openThreadModalBtn) openThreadModalBtn.style.display = 'none';
+    if (threadListContainer) {
+      threadListContainer.innerHTML = `
+        <div style="padding: 40px; text-align: center;">
+          <p style="font-size: 1.05rem; font-weight: 700; margin-bottom: 8px;">Staff only</p>
+          <p style="color: var(--text-secondary); margin-bottom: 16px;">This forum holds punishment cases and proof. Only the staff team can open it.</p>
+          <a href="forums.html" class="btn btn-primary" style="display: inline-flex;">Back to the forums</a>
+        </div>`;
+    }
+    return;
+  }
+
+  loadThreads();
+}
+
 onAuthStateChanged(auth, async (user) => {
   updateUIForUser(user);
   
@@ -201,6 +244,9 @@ onAuthStateChanged(auth, async (user) => {
       openThreadModalBtn.style.display = user ? 'flex' : 'none';
     }
   }
+
+  // The staff gate runs last, so it can hide the create button again.
+  await applyModerateAccess(user);
   
   initPage();
 });
@@ -218,6 +264,10 @@ setTimeout(() => {
  * Thread Management
  */
 function loadThreads() {
+  if (threadsLoaded) return;
+  if (forumId === 'moderate' && moderateAllowed !== true) return;
+  threadsLoaded = true;
+
   const threadsRef = ref(db, `threads/${forumId}`);
   const threadsQuery = query(threadsRef, orderByChild('timestamp'));
 

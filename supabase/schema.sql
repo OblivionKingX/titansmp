@@ -162,8 +162,9 @@ insert into public.forums (id, name, description, icon, sort_order) values
   ('support',            'Support',            'Get help',                      'fa-life-ring',      4),
   ('password-reset',     'Password Reset',     'Account recovery',              'fa-key',            5),
   ('suggestions',        'Suggestions',        'Ideas for the server',          'fa-lightbulb',      6),
-  ('staff-apps',         'Staff Applications', 'Apply for staff',               'fa-user-tie',       7),
-  ('bug-reports',        'Bug Reports',        'Report bugs',                   'fa-bug',            8)
+    ('staff-apps',         'Staff Applications', 'Apply for staff',               'fa-user-tie',       7),
+  ('bug-reports',        'Bug Reports',        'Report bugs',                   'fa-bug',             8),
+  ('moderate',           'Moderate',           'Punishment cases and proof',    'fa-gavel',          9)
 on conflict (id) do nothing;
 
 create table if not exists public.threads (
@@ -274,6 +275,51 @@ create table if not exists public.staff_applications (
   data        jsonb not null default '{}'::jsonb
 );
 
+-- One row per mute or ban. The proof picture is required.
+create table if not exists public.punishments (
+  id               text primary key default public.new_key(),
+  player_name      text not null,
+  player_uid       uuid,
+  player_rank      text,
+  type             text not null check (type in ('mute', 'ban')),
+  reason           text not null,
+  proof_url        text not null,
+  proof_note       text,
+  duration_minutes integer,
+  permanent        boolean not null default false,
+  expires_at       timestamptz,
+  status           text not null default 'active',   -- active | lifted
+  issued_by        uuid,
+  issued_by_name   text,
+  issued_by_rank   text,
+  lifted_by        uuid,
+  lifted_at        timestamptz,
+  created_at       timestamptz not null default now(),
+  data             jsonb not null default '{}'::jsonb
+);
+create index if not exists punishments_player_idx on public.punishments (lower(player_name));
+create index if not exists punishments_status_idx on public.punishments (status, created_at desc);
+
+-- One appeal per punishment at a time.
+create table if not exists public.punishment_appeals (
+  id               text primary key default public.new_key(),
+  punishment_id    text not null references public.punishments (id) on delete cascade,
+  ign              text not null,
+  contact          text,
+  reason           text not null,
+  status           text not null default 'open',      -- open | accepted | rejected
+  decision_note    text,
+  reviewed_by      uuid,
+  reviewed_by_name text,
+  reviewed_at      timestamptz,
+  created_at       timestamptz not null default now(),
+  data             jsonb not null default '{}'::jsonb
+);
+create index if not exists punishment_appeals_case_idx
+  on public.punishment_appeals (punishment_id, status);
+create index if not exists punishment_appeals_status_idx
+  on public.punishment_appeals (status, created_at desc);
+
 create table if not exists public.broadcasts (
   id          text primary key default public.new_key(),
   message     text,
@@ -378,6 +424,101 @@ as $$
     where u.id = auth.uid()
       and lower(coalesce(er.role, '')) in ('owner', 'co-owner', 'coowner')
   );
+$$;
+
+-- True when a thread lives in the staff-only "Moderate" forum.
+create or replace function public.is_staff_thread(p_thread text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1 from public.threads t
+    where t.id = p_thread and t.forum_id = 'moderate'
+  );
+$$;
+
+-- Rank order. A bigger number means a higher rank.
+-- A moderator (50) is above a helper (20), and every staff rank is above a player (0).
+create or replace function public.rank_level(p_rank text)
+returns integer
+language sql
+immutable
+as $$
+  select case lower(replace(coalesce(p_rank, ''), '_', ' '))
+    when 'owner'          then 100
+    when 'co-owner'       then 90
+    when 'coowner'        then 90
+    when 'admin'          then 80
+    when 'manager'        then 60
+    when 'moderator'      then 50
+    when 'mod'            then 50
+    when 'lead developer' then 45
+    when 'developer'      then 40
+    when 'staff'          then 30
+    when 'helper'         then 20
+    when 'builder'        then 20
+    when 'banned'         then -10
+    else 0
+  end;
+$$;
+
+-- The caller's own rank. The profile row wins; the e-mail role is the fallback.
+create or replace function public.my_rank()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select lower(coalesce(p.rank, '')) from public.profiles p where p.id = auth.uid()),
+    (select lower(coalesce(er.role, ''))
+       from auth.users u
+       join public.email_roles er on lower(er.email) = lower(u.email)
+      where u.id = auth.uid()
+      limit 1),
+    'member'
+  );
+$$;
+
+create or replace function public.my_rank_level()
+returns integer
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.rank_level(public.my_rank());
+$$;
+
+-- True when the caller may change other players' ranks.
+create or replace function public.can_change_ranks()
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.my_rank_level() >= 80;
+$$;
+
+-- True when the caller may edit this profile row.
+-- Owners, co-owners and admins only, and only for a lower rank.
+create or replace function public.can_manage_profile(p_target uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select p_target is not null
+     and p_target <> auth.uid()
+     and public.my_rank_level() >= 80
+     and public.rank_level(coalesce((select p.rank from public.profiles p where p.id = p_target), 'member'))
+         < public.my_rank_level();
 $$;
 
 -- ---------------------------------------------------------------------------
@@ -564,6 +705,8 @@ grant execute on function public.increment_profile_counter(uuid, text, integer) 
 grant execute on function public.add_player_balance(text, text, bigint) to service_role;
 
 -- Role administration used by the admin pages (replaces the old Cloud Functions).
+-- Only an owner, a co-owner or an admin may change another player's rank, and
+-- only for a player who has a lower rank than the caller.
 create or replace function public.role_admin(
   p_action  text,
   p_payload jsonb default '{}'::jsonb
@@ -574,19 +717,19 @@ security definer
 set search_path = public
 as $$
 declare
-  v_uid       uuid := auth.uid();
-  v_role      text;
-  v_target    uuid;
-  v_new_role  text;
-  v_email     text;
-  v_has_owner boolean;
+  v_uid        uuid := auth.uid();
+  v_role       text;
+  v_actor      integer;
+  v_target     uuid;
+  v_new_role   text;
+  v_new_ranks  text[];
+  v_target_lvl integer;
+  v_email      text;
+  v_has_owner  boolean;
 begin
   if v_uid is null then
     raise exception 'unauthenticated';
   end if;
-
-  select lower(coalesce(rank, 'member')) into v_role
-  from public.profiles where id = v_uid;
 
   if p_action = 'getUserRole' then
     v_target := coalesce(nullif(p_payload ->> 'uid', '')::uuid, v_uid);
@@ -603,39 +746,12 @@ begin
     );
   end if;
 
-  if coalesce(v_role, 'member') not in ('owner', 'co-owner', 'coowner', 'admin') then
-    raise exception 'permission denied: staff only';
-  end if;
-
-  if p_action = 'setUserRole' then
-    v_target   := (p_payload ->> 'targetUid')::uuid;
-    v_new_role := lower(p_payload ->> 'newRole');
-
-    if v_new_role not in ('owner', 'co-owner', 'admin', 'staff', 'user', 'member') then
-      raise exception 'invalid role %', v_new_role;
-    end if;
-
-    -- Only an owner may hand out owner / co-owner.
-    if v_new_role in ('owner', 'co-owner', 'coowner') and v_role not in ('owner', 'co-owner', 'coowner') then
-      raise exception 'permission denied: only an owner can assign %', v_new_role;
-    end if;
-
-    select email into v_email from public.profiles where id = v_target;
-
-    update public.profiles
-       set rank = v_new_role, updated_at = now()
-     where id = v_target;
-
-    if v_email is not null then
-      insert into public.email_roles (email, role, updated_at)
-      values (lower(v_email), v_new_role, now())
-      on conflict (email) do update set role = excluded.role, updated_at = now();
-    end if;
-
-    return jsonb_build_object('success', true, 'message', 'Role updated to ' || v_new_role);
-  end if;
-
   if p_action = 'listUsers' then
+    -- A staff member needs the user list. It holds no secrets beyond profiles.
+    if not public.is_staff() then
+      raise exception 'permission denied: staff only';
+    end if;
+
     return jsonb_build_object(
       'users',
       coalesce((
@@ -651,9 +767,149 @@ begin
     );
   end if;
 
+  v_role  := public.my_rank();
+  v_actor := public.rank_level(v_role);
+
+  if v_actor < 80 then
+    raise exception 'permission denied: only an owner, a co-owner or an admin can change ranks';
+  end if;
+
+  if p_action = 'setUserRole' then
+    v_target := nullif(p_payload ->> 'targetUid', '')::uuid;
+    if v_target is null then
+      raise exception 'targetUid is required';
+    end if;
+    if v_target = v_uid then
+      raise exception 'You cannot change your own rank';
+    end if;
+
+    select public.rank_level(coalesce(p.rank, 'member')) into v_target_lvl
+      from public.profiles p where p.id = v_target;
+    if v_target_lvl is null then
+      raise exception 'That user has no profile';
+    end if;
+    if v_target_lvl >= v_actor then
+      raise exception 'You cannot change a player with the same or a higher rank';
+    end if;
+
+    if p_payload ? 'newRole' then
+      v_new_role := lower(p_payload ->> 'newRole');
+
+      if v_new_role not in (
+        'owner', 'co-owner', 'coowner', 'admin', 'manager', 'moderator', 'mod',
+        'lead developer', 'developer', 'staff', 'helper', 'builder', 'banned',
+        'user', 'member', 'player'
+      ) then
+        raise exception 'invalid role %', v_new_role;
+      end if;
+
+      -- Never give away a rank that is equal to or above your own.
+      if v_actor < 100 and public.rank_level(v_new_role) >= v_actor then
+        raise exception 'You cannot give a rank that is equal to or higher than your own';
+      end if;
+
+      select email into v_email from public.profiles where id = v_target;
+
+      update public.profiles
+         set rank = v_new_role, updated_at = now()
+       where id = v_target;
+
+      if v_email is not null then
+        insert into public.email_roles (email, role, updated_at)
+        values (lower(v_email), v_new_role, now())
+        on conflict (email) do update set role = excluded.role, updated_at = now();
+      end if;
+
+      return jsonb_build_object('success', true, 'message', 'Role updated to ' || v_new_role);
+    end if;
+
+    if p_payload ? 'ranks' then
+      select coalesce(array_agg(value), '{}'::text[]) into v_new_ranks
+        from jsonb_array_elements_text(p_payload -> 'ranks') as value;
+
+      if v_new_ranks && array['owner', 'co-owner', 'coowner', 'admin'] then
+        raise exception 'Set owner, co-owner and admin with the role buttons, not the rank tags';
+      end if;
+
+      update public.profiles
+         set ranks = v_new_ranks, updated_at = now()
+       where id = v_target;
+
+      return jsonb_build_object('success', true, 'message', 'Ranks updated');
+    end if;
+
+    raise exception 'nothing to change';
+  end if;
+
   raise exception 'unknown action %', p_action;
 end;
 $$;
+
+-- A second wall behind role_admin. Nothing may write a role that is above the
+-- writer's own rank, even when it calls the tables directly.
+create or replace function public.guard_rank_change()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_actor integer;
+  v_old   text;
+  v_new   text;
+begin
+  -- The server (service role) and the SQL editor have no signed-in user.
+  if auth.uid() is null then
+    return new;
+  end if;
+
+  v_actor := public.my_rank_level();
+  if v_actor >= 100 then
+    return new;
+  end if;
+
+  if tg_table_name = 'profiles' then
+    v_new := lower(coalesce(new.rank, 'member'));
+    if tg_op = 'UPDATE' then v_old := lower(coalesce(old.rank, 'member')); end if;
+  else
+    v_new := lower(coalesce(new.role, ''));
+    if tg_op = 'UPDATE' then v_old := lower(coalesce(old.role, '')); end if;
+  end if;
+
+  if v_old is not null and v_new = v_old then
+    return new;
+  end if;
+
+  if v_actor < 80 then
+    raise exception 'Only an owner, a co-owner or an admin can change a rank';
+  end if;
+
+  if public.rank_level(v_new) >= v_actor then
+    raise exception 'You cannot give a rank that is equal to or higher than your own';
+  end if;
+
+  if v_old is not null and public.rank_level(v_old) >= v_actor then
+    raise exception 'You cannot change a player with the same or a higher rank';
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists profiles_guard_rank on public.profiles;
+create trigger profiles_guard_rank
+  before update of rank on public.profiles
+  for each row execute function public.guard_rank_change();
+
+drop trigger if exists email_roles_guard_rank on public.email_roles;
+create trigger email_roles_guard_rank
+  before insert or update of role on public.email_roles
+  for each row execute function public.guard_rank_change();
+
+drop trigger if exists team_guard_rank on public.team;
+create trigger team_guard_rank
+  before insert or update of role on public.team
+  for each row execute function public.guard_rank_change();
 
 -- ---------------------------------------------------------------------------
 -- 10. Row level security
@@ -677,6 +933,8 @@ alter table public.feed_replies        enable row level security;
 alter table public.presence            enable row level security;
 alter table public.player_reports      enable row level security;
 alter table public.staff_applications  enable row level security;
+alter table public.punishments         enable row level security;
+alter table public.punishment_appeals  enable row level security;
 alter table public.broadcasts          enable row level security;
 alter table public.backups             enable row level security;
 alter table public.shop_items          enable row level security;
@@ -698,8 +956,8 @@ create policy profiles_update_own on public.profiles for update to authenticated
   using (id = auth.uid()) with check (id = auth.uid());
 
 drop policy if exists profiles_staff_write on public.profiles;
-create policy profiles_staff_write on public.profiles for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+create policy profiles_staff_write on public.profiles for update to authenticated
+  using (public.can_manage_profile(id)) with check (public.can_manage_profile(id));
 
 -- ranks / email_roles / nicknames / team -------------------------------------
 drop policy if exists ranks_read on public.ranks;
@@ -710,9 +968,10 @@ create policy ranks_staff_write on public.ranks for all to authenticated
 
 drop policy if exists email_roles_read on public.email_roles;
 create policy email_roles_read on public.email_roles for select using (true);
+-- An e-mail role is a rank. Only the three top ranks may write one.
 drop policy if exists email_roles_staff_write on public.email_roles;
 create policy email_roles_staff_write on public.email_roles for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.can_change_ranks()) with check (public.can_change_ranks());
 
 drop policy if exists nicknames_read on public.nicknames;
 create policy nicknames_read on public.nicknames for select using (true);
@@ -722,9 +981,10 @@ create policy nicknames_write on public.nicknames for all to authenticated
 
 drop policy if exists team_read on public.team;
 create policy team_read on public.team for select using (true);
+-- The team card shows a role, so it follows the same rule as the rank itself.
 drop policy if exists team_staff_write on public.team;
 create policy team_staff_write on public.team for all to authenticated
-  using (public.is_staff()) with check (public.is_staff());
+  using (public.can_change_ranks()) with check (public.can_change_ranks());
 
 -- player data ---------------------------------------------------------------
 -- Balances are written only by the rcon bridge and the shop function (service role).
@@ -753,7 +1013,8 @@ create policy news_staff_write on public.news for all to authenticated
 
 -- forums --------------------------------------------------------------------
 drop policy if exists forums_read on public.forums;
-create policy forums_read on public.forums for select using (true);
+create policy forums_read on public.forums for select using (
+  id <> 'moderate' or public.is_staff());
 drop policy if exists forums_staff_write on public.forums;
 create policy forums_staff_write on public.forums for all to authenticated
   using (public.is_staff()) with check (public.is_staff());
@@ -763,27 +1024,34 @@ create policy forums_staff_write on public.forums for all to authenticated
 -- public.posts, and the site reads the newest reply for "last active", so a
 -- reply from another player never needs an UPDATE on this row.
 drop policy if exists threads_read on public.threads;
-create policy threads_read on public.threads for select using (true);
+create policy threads_read on public.threads for select using (
+  forum_id <> 'moderate' or public.is_staff());
+-- Only a moderator or a higher rank opens a case thread.
 drop policy if exists threads_insert on public.threads;
 create policy threads_insert on public.threads for insert to authenticated
-  with check (true);
+  with check (forum_id <> 'moderate' or public.my_rank_level() >= 50);
 drop policy if exists threads_update_own on public.threads;
 create policy threads_update_own on public.threads for update to authenticated
-  using (author_uid = auth.uid() or public.is_staff())
-  with check (author_uid = auth.uid() or public.is_staff());
+  using ((author_uid = auth.uid() or public.is_staff())
+         and (forum_id <> 'moderate' or public.my_rank_level() >= 50))
+  with check ((author_uid = auth.uid() or public.is_staff())
+         and (forum_id <> 'moderate' or public.my_rank_level() >= 50));
 drop policy if exists threads_delete on public.threads;
 create policy threads_delete on public.threads for delete to authenticated
   using (author_uid = auth.uid() or public.is_staff());
 
 drop policy if exists posts_read on public.posts;
-create policy posts_read on public.posts for select using (true);
+create policy posts_read on public.posts for select using (
+  public.is_staff() or not public.is_staff_thread(thread_id));
 drop policy if exists posts_insert on public.posts;
 create policy posts_insert on public.posts for insert to authenticated
-  with check (true);
+  with check (public.is_staff() or not public.is_staff_thread(thread_id));
 drop policy if exists posts_update on public.posts;
 create policy posts_update on public.posts for update to authenticated
-  using (author_uid = auth.uid() or public.is_staff())
-  with check (author_uid = auth.uid() or public.is_staff());
+  using ((author_uid = auth.uid() or public.is_staff())
+         and (public.is_staff() or not public.is_staff_thread(thread_id)))
+  with check ((author_uid = auth.uid() or public.is_staff())
+         and (public.is_staff() or not public.is_staff_thread(thread_id)));
 drop policy if exists posts_delete on public.posts;
 create policy posts_delete on public.posts for delete to authenticated
   using (author_uid = auth.uid() or public.is_staff());
@@ -847,6 +1115,17 @@ create policy applications_insert_anon on public.staff_applications for insert t
   with check (true);
 drop policy if exists applications_read_staff on public.staff_applications;
 create policy applications_read_staff on public.staff_applications for select to authenticated
+  using (public.is_staff());
+
+-- punishments / appeals -----------------------------------------------------
+-- Staff read them. Every write goes through punish_admin or
+-- submit_punishment_appeal, so the proof and the rank rules cannot be skipped.
+drop policy if exists punishments_read_staff on public.punishments;
+create policy punishments_read_staff on public.punishments for select to authenticated
+  using (public.is_staff());
+
+drop policy if exists punishment_appeals_read_staff on public.punishment_appeals;
+create policy punishment_appeals_read_staff on public.punishment_appeals for select to authenticated
   using (public.is_staff());
 
 -- misc ----------------------------------------------------------------------
@@ -975,3 +1254,257 @@ update public.profiles p
   from public.email_roles er
  where lower(p.email) = lower(er.email)
    and p.rank is distinct from er.role;
+
+-- ---------------------------------------------------------------------------
+-- 14. Mutes, bans and appeals
+-- ---------------------------------------------------------------------------
+
+-- Staff name for the case file. Falls back to the e-mail, then to "Staff".
+create or replace function public.my_staff_name()
+returns text
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select coalesce(
+    (select nullif(trim(p.username), '') from public.profiles p where p.id = auth.uid()),
+    (select p.email from public.profiles p where p.id = auth.uid()),
+    'Staff'
+  );
+$$;
+
+-- One entry point for staff punishment work.
+--   issue  { player, type, reason, proofUrl, proofNote, permanent, durationMinutes }
+--   lift   { id }
+--   decide { appealId, decision: accepted | rejected, note }
+create or replace function public.punish_admin(
+  p_action  text,
+  p_payload jsonb default '{}'::jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid        uuid := auth.uid();
+  v_actor_role text;
+  v_actor      integer;
+  v_name       text;
+  v_type       text;
+  v_reason     text;
+  v_proof      text;
+  v_note       text;
+  v_permanent  boolean;
+  v_minutes    integer;
+  v_case       text;
+  v_target     uuid;
+  v_target_lvl integer;
+  v_case_id    text;
+  v_punish     public.punishments%rowtype;
+  v_appeal     public.punishment_appeals%rowtype;
+  v_decision   text;
+begin
+  if v_uid is null then
+    raise exception 'unauthenticated';
+  end if;
+
+  v_actor_role := public.my_rank();
+  v_actor      := public.rank_level(v_actor_role);
+
+  if v_actor < 50 then
+    raise exception 'Only a moderator, an admin, a co-owner or an owner can punish a player';
+  end if;
+
+  if p_action = 'issue' then
+    v_name      := trim(coalesce(p_payload ->> 'player', ''));
+    v_type      := lower(coalesce(p_payload ->> 'type', ''));
+    v_reason    := trim(coalesce(p_payload ->> 'reason', ''));
+    v_proof     := trim(coalesce(p_payload ->> 'proofUrl', ''));
+    v_note      := trim(coalesce(p_payload ->> 'proofNote', ''));
+    v_permanent := coalesce((p_payload ->> 'permanent')::boolean, false);
+    v_minutes   := nullif(trim(coalesce(p_payload ->> 'durationMinutes', '')), '')::integer;
+
+    if length(v_name) < 2 then
+      raise exception 'Enter the player name';
+    end if;
+    if v_type not in ('mute', 'ban') then
+      raise exception 'Choose mute or ban';
+    end if;
+    if length(v_reason) < 3 then
+      raise exception 'Enter the rule that the player broke';
+    end if;
+    if v_proof = '' then
+      raise exception 'Upload the proof picture first';
+    end if;
+    if length(v_note) < 10 then
+      raise exception 'Write at least 10 characters that describe the proof';
+    end if;
+    if not v_permanent and (v_minutes is null or v_minutes < 1 or v_minutes > 525600) then
+      raise exception 'Choose a time between 1 minute and 1 year, or pick permanent';
+    end if;
+
+    select p.id, public.rank_level(coalesce(p.rank, 'member'))
+      into v_target, v_target_lvl
+      from public.profiles p
+     where lower(p.username) = lower(v_name)
+     order by p.updated_at desc nulls last
+     limit 1;
+
+    if v_target = v_uid then
+      raise exception 'You cannot punish yourself';
+    end if;
+    if v_target_lvl is not null and v_target_lvl >= v_actor then
+      raise exception 'You cannot punish a player with the same or a higher rank';
+    end if;
+
+    insert into public.punishments (
+      player_name, player_uid, player_rank, type, reason, proof_url, proof_note,
+      duration_minutes, permanent, expires_at, status,
+      issued_by, issued_by_name, issued_by_rank
+    ) values (
+      v_name, v_target,
+      (select rank from public.profiles where id = v_target),
+      v_type, v_reason, v_proof, v_note,
+      case when v_permanent then null else v_minutes end,
+      v_permanent,
+      case when v_permanent then null else now() + make_interval(mins => v_minutes) end,
+      'active',
+      v_uid, public.my_staff_name(), v_actor_role
+    )
+    returning id into v_case_id;
+
+    return jsonb_build_object('success', true, 'id', v_case_id, 'caseId', v_case_id);
+  end if;
+
+  if p_action = 'lift' then
+    v_case := trim(coalesce(p_payload ->> 'id', ''));
+
+    select * into v_punish from public.punishments where id = v_case;
+    if not found then
+      raise exception 'Case not found';
+    end if;
+    if v_punish.status <> 'active' then
+      raise exception 'This case is already closed';
+    end if;
+    if not (
+      v_punish.issued_by = v_uid
+      or v_actor >= 80
+      or v_actor > public.rank_level(v_punish.issued_by_rank)
+    ) then
+      raise exception 'You cannot lift this punishment';
+    end if;
+
+    update public.punishments
+       set status = 'lifted', lifted_by = v_uid, lifted_at = now()
+     where id = v_case;
+
+    return jsonb_build_object('success', true);
+  end if;
+
+  if p_action = 'decide' then
+    v_case     := trim(coalesce(p_payload ->> 'appealId', ''));
+    v_decision := lower(coalesce(p_payload ->> 'decision', ''));
+
+    if v_decision not in ('accepted', 'rejected') then
+      raise exception 'Choose accept or reject';
+    end if;
+
+    select * into v_appeal from public.punishment_appeals where id = v_case;
+    if not found then
+      raise exception 'Appeal not found';
+    end if;
+    if v_appeal.status <> 'open' then
+      raise exception 'This appeal is already decided';
+    end if;
+
+    select * into v_punish from public.punishments where id = v_appeal.punishment_id;
+    if not found then
+      raise exception 'Case not found';
+    end if;
+    if not (
+      v_punish.issued_by = v_uid
+      or v_actor >= 80
+      or v_actor > public.rank_level(v_punish.issued_by_rank)
+    ) then
+      raise exception 'You cannot decide this appeal';
+    end if;
+
+    update public.punishment_appeals
+       set status = v_decision,
+           decision_note = nullif(trim(coalesce(p_payload ->> 'note', '')), ''),
+           reviewed_by = v_uid,
+           reviewed_by_name = public.my_staff_name(),
+           reviewed_at = now()
+     where id = v_case;
+
+    if v_decision = 'accepted' then
+      update public.punishments
+         set status = 'lifted', lifted_by = v_uid, lifted_at = now()
+       where id = v_appeal.punishment_id and status = 'active';
+    end if;
+
+    return jsonb_build_object('success', true, 'status', v_decision);
+  end if;
+
+  raise exception 'unknown action %', p_action;
+end;
+$$;
+
+-- A punished player files this. It works without a login, because a banned
+-- player may not be able to sign in. The case number and the player name must
+-- both match the saved case.
+create or replace function public.submit_punishment_appeal(p_payload jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_case    text := trim(coalesce(p_payload ->> 'caseId', ''));
+  v_ign     text := trim(coalesce(p_payload ->> 'ign', ''));
+  v_contact text := trim(coalesce(p_payload ->> 'contact', ''));
+  v_reason  text := trim(coalesce(p_payload ->> 'message', ''));
+  v_punish  public.punishments%rowtype;
+  v_id      text;
+begin
+  if v_case = '' or v_ign = '' then
+    raise exception 'Enter your case number and your player name';
+  end if;
+  if length(v_reason) < 20 then
+    raise exception 'Write at least 20 characters about what happened';
+  end if;
+
+  select * into v_punish from public.punishments where id = v_case;
+  if not found then
+    raise exception 'We did not find a punishment with that case number';
+  end if;
+  if lower(v_punish.player_name) <> lower(v_ign) then
+    raise exception 'That case number belongs to another player name';
+  end if;
+  if v_punish.status = 'lifted' then
+    raise exception 'This punishment is already lifted';
+  end if;
+  if not v_punish.permanent and v_punish.expires_at is not null and v_punish.expires_at <= now() then
+    raise exception 'This punishment has already ended';
+  end if;
+  if exists (
+    select 1 from public.punishment_appeals a
+     where a.punishment_id = v_case and a.status = 'open'
+  ) then
+    raise exception 'You already have an open appeal for this case. Wait for an answer';
+  end if;
+
+  insert into public.punishment_appeals (punishment_id, ign, contact, reason)
+  values (v_case, v_ign, nullif(v_contact, ''), v_reason)
+  returning id into v_id;
+
+  return jsonb_build_object('success', true, 'id', v_id, 'type', v_punish.type);
+end;
+$$;
+
+revoke execute on function public.punish_admin(text, jsonb) from public, anon, authenticated;
+grant execute on function public.punish_admin(text, jsonb) to authenticated;
+revoke execute on function public.submit_punishment_appeal(jsonb) from public, anon, authenticated;
+grant execute on function public.submit_punishment_appeal(jsonb) to anon, authenticated;

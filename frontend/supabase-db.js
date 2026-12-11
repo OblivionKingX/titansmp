@@ -142,6 +142,34 @@ const DEFS = {
     table: 'staff_applications', pk: 'id', hasData: true,
     cols: { timestamp: 'created_at', createdAt: 'created_at' }, ts: ['created_at']
   },
+  punishments: {
+    table: 'punishments', pk: 'id', hasData: true,
+    cols: {
+      playerName: 'player_name', player_name: 'player_name',
+      playerUid: 'player_uid', playerRank: 'player_rank',
+      type: 'type', reason: 'reason',
+      proofUrl: 'proof_url', proof_url: 'proof_url',
+      proofNote: 'proof_note', proof_note: 'proof_note',
+      durationMinutes: 'duration_minutes', permanent: 'permanent',
+      expiresAt: 'expires_at', status: 'status',
+      issuedBy: 'issued_by', issuedByName: 'issued_by_name', issuedByRank: 'issued_by_rank',
+      liftedBy: 'lifted_by', liftedAt: 'lifted_at',
+      timestamp: 'created_at', createdAt: 'created_at'
+    },
+    ts: ['expires_at', 'lifted_at', 'created_at']
+  },
+  punishment_appeals: {
+    table: 'punishment_appeals', pk: 'id', hasData: true,
+    cols: {
+      punishmentId: 'punishment_id', punishment_id: 'punishment_id',
+      ign: 'ign', contact: 'contact', reason: 'reason', status: 'status',
+      decisionNote: 'decision_note', decision_note: 'decision_note',
+      reviewedBy: 'reviewed_by', reviewedByName: 'reviewed_by_name',
+      reviewedAt: 'reviewed_at',
+      timestamp: 'created_at', createdAt: 'created_at'
+    },
+    ts: ['reviewed_at', 'created_at']
+  },
   player_reports: {
     table: 'player_reports', pk: 'id', hasData: true,
     cols: {
@@ -196,6 +224,8 @@ const TABLE_OF_ROOT = {
   shop_transactions: 'shop_transactions',
   staff_applications: 'staff_applications',
   player_reports: 'player_reports',
+  punishments: 'punishments',
+  punishment_appeals: 'punishment_appeals',
   broadcasts: 'broadcasts',
   backups: 'backups',
   pending_purchases: 'pending_purchases',

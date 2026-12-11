@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TitanNetwork - Unban Appeal</title>
+  <title>TitanNetwork - Punishment Appeal</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
   <link rel="stylesheet" href="navbar-shared.css?v=20261211c">
   <style>
@@ -16,10 +16,8 @@
       --text-color: #d9f3ff;
       --text-secondary: #87b7d4;
       --border-color: rgba(0, 180, 255, 0.2);
-      --card-bg: rgba(10, 20, 40, 0.95);
       --success-color: #2ecc71;
       --error-color: #e74c3c;
-      --button-bg: rgba(255, 255, 255, 0.1);
       --radius-md: 10px;
       --radius-lg: 14px;
     }
@@ -95,6 +93,12 @@
       box-shadow: 0 0 0 3px rgba(0, 191, 255, .12);
     }
 
+    .field-hint {
+      font-size: .84rem;
+      color: var(--text-secondary);
+      margin-top: -.2rem;
+    }
+
     .appeal-btn {
       margin-top: .6rem;
       background: var(--accent-color);
@@ -107,9 +111,14 @@
       transition: .25s;
     }
 
-    .appeal-btn:hover {
+    .appeal-btn:hover:not(:disabled) {
       background: var(--accent-hover);
       transform: translateY(-2px);
+    }
+
+    .appeal-btn:disabled {
+      opacity: .6;
+      cursor: wait;
     }
 
     .success-msg,
@@ -125,6 +134,15 @@
 
     .error-msg {
       color: var(--error-color);
+    }
+
+    .appeal-note {
+      max-width: 760px;
+      margin: 0 auto 1rem;
+      padding: 0 1rem;
+      color: var(--text-secondary);
+      font-size: .92rem;
+      text-align: center;
     }
 
     footer {
@@ -147,40 +165,34 @@
   <div id="navbar-placeholder"></div>
 
   <section class="hero">
-    <h1>Unban Appeal</h1>
-    <p>If you believe your punishment was unfair, submit a clear and honest appeal.</p>
+    <h1>Punishment Appeal</h1>
+    <p>If you believe your mute or ban was wrong, send a clear and honest appeal.</p>
   </section>
+
+  <p class="appeal-note">
+    Your case number is shown when a staff member punishes you. You do not need to log in to send an appeal.
+    No case number? Open a ticket on our Discord.
+  </p>
 
   <div class="appeal-container">
     <form class="appeal-form" id="appealForm">
-      <label>Minecraft IGN</label>
-      <input type="text" id="ign" required>
+      <label for="caseId">Case number</label>
+      <input type="text" id="caseId" placeholder="For example: m1k2j3h4g5f6" maxlength="40" required>
+      <p class="field-hint">The staff member gives you this number with the punishment.</p>
 
-      <label>Discord Username</label>
-      <input type="text" id="discord" placeholder="username#0000" required>
+      <label for="ign">Minecraft name</label>
+      <input type="text" id="ign" placeholder="Your in-game name" maxlength="32" required>
 
-      <label>Reason for punishment</label>
-      <input type="text" id="reasonBan" required>
+      <label for="contact">Discord or email (optional)</label>
+      <input type="text" id="contact" placeholder="username#0000 or you@example.com" maxlength="120">
 
-      <label>Approximate punishment date</label>
-      <input type="text" id="date" required>
+      <label for="message">What happened, and why should we lift the punishment?</label>
+      <textarea id="message" rows="6" minlength="20" maxlength="2000"
+        placeholder="Tell us the full story. Give times, names and anything that helps us check it." required></textarea>
 
-      <label>Do you admit your actions?</label>
-      <select id="admit" required>
-        <option value="">Select...</option>
-        <option>Yes, I admit</option>
-        <option>No, I believe it was a mistake</option>
-      </select>
-
-      <label>What happened? (Detailed explanation)</label>
-      <textarea id="explanation" rows="4" required></textarea>
-
-      <label>Why should we unban you?</label>
-      <textarea id="why" rows="3" required></textarea>
-
-      <button type="submit" class="appeal-btn">Submit Appeal</button>
-      <p class="success-msg" id="success">✅ Appeal sent successfully!</p>
-      <p class="error-msg" id="error">❌ Failed to send. Please try again later.</p>
+      <button type="submit" class="appeal-btn" id="submit-btn">Send appeal</button>
+      <p class="success-msg" id="success"></p>
+      <p class="error-msg" id="error"></p>
     </form>
   </div>
 
@@ -190,56 +202,63 @@
 
   <script type="module">
     import './supabase-global.js?v=20261211c';
-    
-    const { getFunctions, httpsCallable } = window.supabaseApp;
-    const sendWebhook = async (data) => {
-      const func = httpsCallable(getFunctions(), 'sendWebhook');
-      return await func(data);
-    }
 
-    document.getElementById("appealForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
+    const { supabase } = window.supabaseApp;
 
-      const ign = document.getElementById("ign").value;
-      const discord = document.getElementById("discord").value;
-      const reasonBan = document.getElementById("reasonBan").value;
-      const date = document.getElementById("date").value;
-      const admit = document.getElementById("admit").value;
-      const explanation = document.getElementById("explanation").value;
-      const why = document.getElementById("why").value;
+    const form = document.getElementById('appealForm');
+    const success = document.getElementById('success');
+    const error = document.getElementById('error');
+    const button = document.getElementById('submit-btn');
+    const errorText = (err) => {
+      const raw = String(err && err.message ? err.message : err || '').trim();
+      if (!raw) return 'The appeal was not sent. Try again.';
+      if (/failed to fetch|network/i.test(raw)) return 'The site could not reach the server. Check your connection.';
+      return raw;
+    };
 
-      const payload = {
-        embeds: [{
-          title: "New Unban Appeal - TitanNetwork",
-          color: 15158332,
-          fields: [
-            { name: "IGN", value: ign, inline: true },
-            { name: "Discord", value: discord, inline: true },
-            { name: "Punishment Reason", value: reasonBan, inline: false },
-            { name: "Date", value: date, inline: true },
-            { name: "Admitted?", value: admit, inline: true },
-            { name: "Explanation", value: explanation, inline: false },
-            { name: "Why Unban?", value: why, inline: false }
-          ],
-          footer: { text: "TitanNetwork Appeal System" },
-          timestamp: new Date().toISOString()
-        }]
-      };
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      success.style.display = 'none';
+      error.style.display = 'none';
+
+      const caseId = document.getElementById('caseId').value.trim();
+      const ign = document.getElementById('ign').value.trim();
+      const contact = document.getElementById('contact').value.trim();
+      const message = document.getElementById('message').value.trim();
+
+      if (caseId.length < 3 || ign.length < 2) {
+        error.textContent = 'Enter your case number and your Minecraft name.';
+        error.style.display = 'block';
+        return;
+      }
+      if (message.length < 20) {
+        error.textContent = 'Write at least 20 characters about what happened.';
+        error.style.display = 'block';
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Sending...';
 
       try {
-        const res = await sendWebhook({ type: "UNBAN_APPEAL", payload });
+        const { data, error: rpcError } = await supabase.rpc('submit_punishment_appeal', {
+          p_payload: { caseId, ign, contact, message }
+        });
+        if (rpcError) throw new Error(rpcError.message || 'The appeal was not sent.');
 
-        if (res.data.success) {
-          document.getElementById("success").style.display = "block";
-          document.getElementById("error").style.display = "none";
-          e.target.reset();
-        } else {
-          throw new Error("Backend returned false");
-        }
-      } catch (error) {
-        console.error("Webhook Error:", error);
-        document.getElementById("error").style.display = "block";
-        document.getElementById("success").style.display = "none";
+        const appealId = data && data.id ? data.id : '';
+        success.textContent = appealId
+          ? `Appeal sent. Your appeal number is ${appealId}. Staff will answer it.`
+          : 'Appeal sent. Staff will answer it.';
+        success.style.display = 'block';
+        form.reset();
+      } catch (err) {
+        console.error(err);
+        error.textContent = errorText(err);
+        error.style.display = 'block';
+      } finally {
+        button.disabled = false;
+        button.textContent = 'Send appeal';
       }
     });
   </script>
