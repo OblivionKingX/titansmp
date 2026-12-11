@@ -46,7 +46,10 @@ function updateServerStatus() {
     const onlineCountElement = document.getElementById('online-count');
     const maxCountElement = document.getElementById('max-count');
     const statusIndicator = document.querySelector('.status-indicator');
-    
+
+    // Pages without the status box (media, report) skip this part.
+    if (!statusElement) return;
+
     // Simulating online status
     const isOnline = Math.random() > 0.1; // 90% chance online
     
@@ -107,13 +110,13 @@ function joinServer() {
 
 // Join Discord function
 function joinDiscord() {
-    // Replace with your Discord invite link
-    window.open('https://discord.gg/', '_blank');
+    window.open('https://discord.gg/ExFhgvtFng', '_blank');
 }
 
 // Discord member count simulation
 function updateDiscordCount() {
     const discordCount = document.querySelector('.ndzn-js--discordcount');
+    if (!discordCount) return;
     const count = Math.floor(Math.random() * 500) + 1000;
     discordCount.textContent = count.toLocaleString();
 }

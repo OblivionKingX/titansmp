@@ -16,6 +16,12 @@
     transform: translateY(0);
 }
 
+/* The card takes the keyboard focus; it must not draw a ring around itself. */
+.mini-profile-card:focus,
+.mini-profile-card:focus-visible {
+    outline: none;
+}
+
 .profile-card-overlay {
     position: fixed;
     inset: 0;
@@ -49,6 +55,21 @@
 
 .mini-card-hero.has-banner {
     background-image: var(--card-banner);
+}
+
+/* No banner: a stone block wall, so the top does not look empty */
+.mini-card-hero:not(.has-banner) {
+    min-height: 0;
+    background-color: #202024;
+    background-image:
+        linear-gradient(180deg, #26262a 0%, #1c1c1f 100%),
+        repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 12px),
+        repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 12px);
+    background-blend-mode: normal, overlay, overlay;
+}
+
+.mini-card-hero:not(.has-banner)::after {
+    background: linear-gradient(180deg, rgba(15, 15, 17, 0) 0%, rgba(15, 15, 17, 0.25) 100%);
 }
 
 /* Darken the lower part so the text stays readable on any picture */

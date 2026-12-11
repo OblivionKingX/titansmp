@@ -62,11 +62,12 @@
       margin: 0 auto 2rem;
       padding: 0 1rem;
       display: grid;
-      grid-template-columns: 280px 1fr;
+      grid-template-columns: 280px minmax(0, 1fr);
       gap: 1rem;
     }
 
     .wiki-nav, .wiki-content {
+      min-width: 0;
       background: var(--card-bg);
       border: 2px solid var(--border-color);
       border-radius: 14px;
@@ -117,38 +118,19 @@
       .nav-links.active { transform: translateY(0); opacity: 1; visibility: visible; }
       .nav-links li, .nav-links a { width: 100%; justify-content: center; }
       .more-menu { position: static; width: 100%; }
-      .wiki-layout { grid-template-columns: 1fr; }
+      .wiki-layout { grid-template-columns: minmax(0, 1fr); }
+      .wiki-content { overflow-x: auto; }
     }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="navbar-shared.css?v=20261210b">
   <link rel="stylesheet" href="theme.css?v=20261210b">
 </head>
 
 <body>
-  <nav class="navbar">
-    <div class="nav-container">
-      <div class="logo"><h1>TitanNetwork</h1></div>
-      <button class="mobile-menu-btn" onclick="toggleMobileMenu()"><i class="fas fa-bars"></i></button>
-      <ul class="nav-links" id="nav-links">
-        <li><a href="index.html"><i class="fas fa-home"></i> Home</a></li>
-        <li><a href="forums.html"><i class="fas fa-newspaper"></i> Forums</a></li>
-        <li><a href="vote.html"><i class="fas fa-vote-yea"></i> Vote</a></li>
-        <li><a href="https://discord.gg/ExFhgvtFng"><i class="fab fa-discord"></i> Discord</a></li>
-        <li><a href="team.html"><i class="fas fa-users"></i> Team</a></li>
-        <li class="more-btn">
-          <a href="#" id="moreBtn">More â–¾</a>
-          <ul class="more-menu" id="moreMenu">
-            <li><a href="rules.html"><i class="fas fa-gavel"></i> Rules</a></li>
-            <li><a href="apply.html"><i class="fas fa-file-alt"></i> Apply</a></li>
-            <li><a href="appeal.html"><i class="fas fa-balance-scale"></i> Appeal</a></li>
-            <li><a href="wiki.html" class="active"><i class="fas fa-book"></i> Wiki</a></li>
-          </ul>
-        </li>
-      </ul>
-    </div>
-  </nav>
+    <div id="navbar-placeholder"></div>
 
   <section class="hero">
     <h1>TitanNetwork Wiki</h1>
@@ -265,6 +247,7 @@
       document.getElementById('moreMenu').classList.toggle('active');
     });
   </script>
+  <script type="module" src="navbar-logic.js?v=20261210b"></script>
 </body>
 
 </html>

@@ -64,9 +64,16 @@
 
 /* ---------- Base ---------- */
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html {
   background: var(--tb-page);
   overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
@@ -119,6 +126,7 @@ img {
 .navbar {
   background: rgba(17, 17, 16, 0.92);
   border-bottom: 1px solid var(--tb-line);
+  padding: 0;
   box-shadow: none;
   backdrop-filter: blur(8px) saturate(1.1);
 }
@@ -128,12 +136,14 @@ img {
   margin: 0 auto;
   padding: 0 32px;
   height: 64px;
+  min-height: 0;
 }
 
 .logo {
   height: auto;
   padding: 0;
   gap: 10px;
+  text-decoration: none;
 }
 
 .logo img {
@@ -200,6 +210,24 @@ img {
 .mobile-menu-btn {
   color: var(--tb-text);
   font-size: 18px;
+  background: none;
+  border: 0;
+}
+
+@media (max-width: 1050px) {
+  .nav-links {
+    top: 66px;
+    height: calc(100vh - 66px);
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 8px;
+  }
 }
 
 .user-btn {
@@ -544,7 +572,7 @@ img {
 }
 
 .discord-widget i {
-  color: var(--discord-color);
+  color: var(--tb-text-3);
 }
 
 .view-more-news-btn {

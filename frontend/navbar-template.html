@@ -1,11 +1,11 @@
 <nav class="navbar">
   <div class="nav-container">
-    <div class="logo" style="display: flex; align-items: center; gap: 10px;">
-      <img src="supreme_logo1.webp" alt="TitanNetwork Logo" style="height: 40px; border-radius: 8px;">
+    <a class="logo" href="index.html" aria-label="TitanNetwork home">
+      <img src="supreme_logo1.webp" alt="">
       <h1>TitanNetwork</h1>
-    </div>
-    <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
-      <i class="fas fa-bars"></i>
+    </a>
+    <button class="mobile-menu-btn" type="button" aria-label="Open menu" onclick="toggleMobileMenu()">
+      <i class="fas fa-bars" aria-hidden="true"></i>
     </button>
     <ul class="nav-links" id="nav-links">
       <li><a href="index.html" class="home">Home</a></li>
@@ -13,10 +13,11 @@
       <li><a href="leaderboard.html" class="leaderboard">Stats</a></li>
       <li><a href="payouts.html" class="payouts">Payouts</a></li>
       <li><a href="vote.html" class="vote">Vote</a></li>
-      <li><a href="https://store.titannetwork.eu" class="store" target="_blank">Store</a></li>
+      <li><a href="https://store.titannetwork.eu" class="store" target="_blank" rel="noopener">Store</a></li>
+      <li><a href="https://discord.gg/ExFhgvtFng" class="discord-nav" target="_blank" rel="noopener"><i class="fab fa-discord" aria-hidden="true"></i> Discord</a></li>
       <li><a href="team.html" class="staff">Team</a></li>
       <li class="more-btn">
-        <a href="#" id="moreBtn">More</a>
+        <a href="#" id="moreBtn" aria-haspopup="true" aria-expanded="false">More</a>
         <ul class="more-menu" id="moreMenu">
           <li><a href="rules.html">Rules</a></li>
           <li><a href="apply.html">Apply</a></li>
@@ -25,10 +26,10 @@
         </ul>
       </li>
       <li class="user-menu">
-        <button class="user-btn" onclick="toggleUserMenu()">
-          <span id="user-btn-content" style="display: flex; align-items: center; gap: var(--space-xs);">
-            <img id="navbar-pfp" class="navbar-pfp" src="" alt="Profile" style="display: none;">
-            <i id="navbar-user-icon" class="fas fa-user"></i>
+        <button class="user-btn" type="button" aria-haspopup="true" aria-expanded="false">
+          <span id="user-btn-content">
+            <img id="navbar-pfp" class="navbar-pfp" src="" alt="" hidden>
+            <i id="navbar-user-icon" class="fas fa-user" aria-hidden="true"></i>
             <span id="user-btn-text">Account</span>
           </span>
         </button>
@@ -36,28 +37,28 @@
           <div class="user-info">
             <div class="user-name" id="user-name">Guest</div>
             <div class="user-role" id="user-role">Guest</div>
-            <div class="user-gold" id="user-gold" style="color: #ffd700; font-weight: 800; font-size: 0.85rem; margin-top: 5px; display: none;">
-              <i class="fas fa-coins"></i> <span id="user-gold-val">0</span> Coins
+            <div class="user-gold" id="user-gold" hidden>
+              <i class="fas fa-coins" aria-hidden="true"></i> <span id="user-gold-val">0</span> Coins
             </div>
             <div class="user-path-role" id="user-path-role">Path: Not selected</div>
           </div>
           <a href="#" onclick="showAuthModal(); return false;" id="login-link">
-            <i class="fas fa-sign-in-alt"></i> Login / Register
+            <i class="fas fa-sign-in-alt" aria-hidden="true"></i> Login / Register
           </a>
-          <a href="#" id="profile-link" style="display:none;">
-            <i class="fas fa-user-circle"></i> Profile
+          <a href="#" id="profile-link" hidden>
+            <i class="fas fa-user-circle" aria-hidden="true"></i> Profile
           </a>
-          <a href="profile-settings.html" id="settings-link" style="display:none;">
-            <i class="fas fa-cog"></i> Settings
+          <a href="profile-settings.html" id="settings-link" hidden>
+            <i class="fas fa-cog" aria-hidden="true"></i> Settings
           </a>
-          <a href="admin.html" id="admin-link" style="display:none;">
-            <i class="fas fa-shield-alt"></i> Admin Panel
+          <a href="admin.html" id="admin-link" hidden>
+            <i class="fas fa-shield-alt" aria-hidden="true"></i> Admin Panel
           </a>
-          <a href="#" onclick="showOwnerPanel(); return false;" id="owner-link" style="display:none;">
-            <i class="fas fa-crown"></i> Owner Panel
+          <a href="#" onclick="showOwnerPanel(); return false;" id="owner-link" hidden>
+            <i class="fas fa-crown" aria-hidden="true"></i> Owner Panel
           </a>
-          <a href="#" onclick="logout(); return false;" id="logout-link" style="display:none;">
-            <i class="fas fa-sign-out-alt"></i> Logout
+          <a href="#" onclick="logout(); return false;" id="logout-link" hidden>
+            <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Logout
           </a>
         </div>
       </li>
@@ -87,7 +88,7 @@
       <button id="login-btn" class="btn btn-primary" type="submit">Log in</button>
       <div class="auth-or">or</div>
       <button class="btn btn-secondary google-btn" type="button" onclick="window.googleLogin(event)">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:20px;">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" style="width:20px;">
         Sign in with Google
       </button>
     </form>
@@ -112,7 +113,7 @@
       <button id="register-btn" class="btn btn-primary" type="submit">Create account</button>
       <div class="auth-or">or</div>
       <button class="btn btn-secondary google-btn" type="button" onclick="window.googleLogin(event)">
-        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="Google" style="width:20px;">
+        <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" style="width:20px;">
         Sign in with Google
       </button>
     </form>

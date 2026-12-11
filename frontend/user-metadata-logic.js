@@ -262,45 +262,71 @@ export async function fetchUserPosts(uid) {
   return posts.sort((a, b) => b.timestamp - a.timestamp);
 }
 /**
+ * Text that is safe to put inside HTML. Rank names come from the database and
+ * a player could try to store a tag there, so every value is escaped.
+ */
+export function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[char]));
+}
+
+/** Only a picture address that cannot run code is accepted. */
+export function safeImageUrl(value, fallback = '') {
+  const url = String(value ?? '').trim();
+  if (!url) return fallback;
+  if (/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/i.test(url)) return url;
+  if (/^https?:\/\/[^\s"'<>]+$/i.test(url)) return url;
+  return fallback;
+}
+
+const RANK_CLASS = {
+  owner: 'role-owner',
+  'co-owner': 'role-co-owner',
+  admin: 'role-admin',
+  manager: 'role-manager',
+  moderator: 'role-moderator',
+  mod: 'role-moderator',
+  helper: 'role-helper',
+  developer: 'role-developer',
+  'lead developer': 'role-developer',
+  staff: 'role-staff',
+  donator: 'role-donator',
+  known: 'role-known',
+  vip: 'role-vip',
+  royal: 'role-royal',
+  member: 'role-member'
+};
+
+function cleanRank(value) {
+  return String(value ?? '').replace(/[<>&"'`]/g, '').trim().slice(0, 24);
+}
+
+/**
  * Utility to generate badges HTML for a user metadata object.
  */
 export function renderBadges(meta) {
   if (!meta) return '';
   let badgesHtml = '';
-  
+
   // 1. Primary Role Badge
-  let primaryRoleClass = 'role-member';
-  const rank = (meta.rank || 'Member').toLowerCase();
+  const primary = cleanRank(meta.rank) || 'Member';
+  const rank = primary.toLowerCase();
   if (rank.includes('failed to find player')) {
     // Skip rendering the broken rank badge
   } else {
-    if (rank === 'owner') primaryRoleClass = 'role-owner';
-    else if (rank === 'co-owner') primaryRoleClass = 'role-co-owner';
-    else if (rank === 'admin') primaryRoleClass = 'role-admin';
-    else if (rank === 'manager') primaryRoleClass = 'role-manager';
-    else if (['moderator', 'mod'].includes(rank)) primaryRoleClass = 'role-moderator';
-    else if (rank === 'helper') primaryRoleClass = 'role-helper';
-    else if (rank === 'developer' || rank === 'lead developer') primaryRoleClass = 'role-developer';
-    else if (rank === 'staff') primaryRoleClass = 'role-staff';
-    
-    badgesHtml += `<span class="user-role ${primaryRoleClass}">${meta.rank || 'Member'}</span>`;
+    const primaryRoleClass = RANK_CLASS[rank] || 'role-member';
+    badgesHtml += `<span class="user-role ${primaryRoleClass}">${escapeHtml(primary)}</span>`;
   }
 
-  // 2. Additional Rank Badges
-  if (meta.ranks && meta.ranks.length > 0) {
-    meta.ranks.forEach(r => {
+  // 2. Additional Rank Badges (four at most)
+  if (Array.isArray(meta.ranks)) {
+    meta.ranks.slice(0, 4).forEach((rawRank) => {
+      const label = cleanRank(rawRank);
       // Skip if this rank is already shown as the primary rank
-      if (r.toLowerCase() === rank.toLowerCase()) return;
-      
-      const rLower = r.toLowerCase();
-      let rClass = 'role-member';
-      if (rLower === 'donator') rClass = 'role-donator';
-      else if (rLower === 'known') rClass = 'role-known';
-      else if (rLower === 'vip') rClass = 'role-vip';
-      else if (rLower === 'royal') rClass = 'role-royal';
-      else if (rLower === 'manager') rClass = 'role-manager';
-      
-      badgesHtml += `<span class="user-role ${rClass}">${r}</span>`;
+      if (!label || label.toLowerCase() === rank) return;
+      const rClass = RANK_CLASS[label.toLowerCase()] || 'role-member';
+      badgesHtml += `<span class="user-role ${rClass}">${escapeHtml(label)}</span>`;
     });
   }
   return badgesHtml;

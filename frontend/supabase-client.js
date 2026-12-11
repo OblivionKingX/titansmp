@@ -364,17 +364,26 @@ const FS_COLLECTIONS = {
   users: {
     table: 'profiles',
     pk: 'id',
-    toDoc: (row) => ({
-      username: row.username || null,
-      email: row.email || null,
-      role: row.rank || 'member',
-      ranks: row.ranks || [],
-      pfp: row.pfp_url || null,
-      photoURL: row.pfp_url || null,
-      avatar: row.pfp_url || null,
-      updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : null,
-      ...(row.data || {})
-    }),
+    toDoc: (row) => {
+      // Extra JSON can hold anything the player typed. It must never win over
+      // the real columns, and it must never carry a role. A player was able to
+      // store data.role = 'owner' and show it in the site.
+      const extra = { ...(row.data || {}) };
+      ['role', 'rank', 'ranks', 'email', 'username', 'pfp', 'photoURL', 'avatar'].forEach((key) => {
+        delete extra[key];
+      });
+      return {
+        ...extra,
+        username: row.username || null,
+        email: row.email || null,
+        role: row.rank || 'member',
+        ranks: row.ranks || [],
+        pfp: row.pfp_url || null,
+        photoURL: row.pfp_url || null,
+        avatar: row.pfp_url || null,
+        updatedAt: row.updated_at ? new Date(row.updated_at).getTime() : null
+      };
+    },
     fromDoc: (data) => {
       const patch = {};
       if (data.role !== undefined) patch.rank = String(data.role).toLowerCase();

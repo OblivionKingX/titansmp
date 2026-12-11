@@ -519,7 +519,8 @@ export function initNavbar() {
     moreBtn.onclick = (e) => {
       e.preventDefault();
       e.stopPropagation();
-      moreMenu.classList.toggle('active');
+      const open = moreMenu.classList.toggle('active');
+      moreBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       closeUserMenu();
     };
   }
@@ -612,6 +613,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       const response = await fetch('navbar-template.html');
       if (response.ok) {
         placeholder.innerHTML = await response.text();
+        // Some pages ship their own login box. Keep one, not two.
+        const injectedModal = placeholder.querySelector('#auth-modal');
+        if (injectedModal && document.querySelectorAll('#auth-modal').length > 1) {
+          injectedModal.remove();
+        }
       }
     } catch (err) {
       console.error('Failed to auto-load navbar template:', err);

@@ -197,73 +197,7 @@
     </div>
   </div>
 
-  <nav class="navbar">
-    <div class="nav-container">
-      <div class="logo" style="display: flex; align-items: center; gap: 10px;">
-        <img src="supreme_logo1.webp" alt="TitanNetwork Logo" style="height: 40px; border-radius: 8px;">
-        <span class="nav-wordmark" style="margin: 0;">TitanNetwork</span>
-      </div>
-      <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
-        <i class="fas fa-bars"></i>
-      </button>
-      <ul class="nav-links" id="nav-links">
-        <li><a href="index.html" class="home active">Home</a></li>
-        <li><a href="forums.html" class="forum">Forums</a></li>
-        <li><a href="leaderboard.html" class="leaderboard">Stats</a></li>
-        <li><a href="payouts.html" class="payouts">Payouts</a></li>
-        <li><a href="vote.html" class="vote">Vote</a></li>
-        <li><a href="https://store.titannetwork.eu" class="store" target="_blank">Store</a></li>
-        <li><a href="team.html" class="staff">Team</a></li>
-        <li class="more-btn">
-          <a href="#" id="moreBtn">More</a>
-          <ul class="more-menu" id="moreMenu">
-            <li><a href="rules.html">Rules</a></li>
-            <li><a href="apply.html">Apply</a></li>
-            <li><a href="appeal.html">Appeal</a></li>
-            <li><a href="wiki.html">Wiki</a></li>
-          </ul>
-        </li>
-        <li class="user-menu">
-          <button class="user-btn" onclick="toggleUserMenu()">
-            <span id="user-btn-content" style="display: flex; align-items: center; gap: var(--space-xs);">
-              <img id="navbar-pfp" class="navbar-pfp" src="" alt="Profile" style="display: none;">
-              <i id="navbar-user-icon" class="fas fa-user"></i>
-              <span id="user-btn-text">Account</span>
-            </span>
-          </button>
-          <div class="user-dropdown" id="user-dropdown">
-            <div class="user-info">
-              <div class="user-name" id="user-name">Guest</div>
-              <div class="user-role" id="user-role">Guest</div>
-              <div class="user-gold" id="user-gold"
-                style="color: #ffd700; font-weight: 800; font-size: 0.85rem; margin-top: 5px; display: none;">
-                <i class="fas fa-coins"></i> <span id="user-gold-val">0</span> Coins
-              </div>
-              <div class="user-path-role" id="user-path-role">Path: Not selected</div>
-            </div>
-            <a href="#" onclick="showAuthModal(); return false;" id="login-link">
-              <i class="fas fa-sign-in-alt"></i> Login / Register
-            </a>
-            <a href="#" id="profile-link" style="display:none;">
-              <i class="fas fa-user-circle"></i> Profile
-            </a>
-            <a href="profile-settings.html" id="settings-link" style="display:none;">
-              <i class="fas fa-cog"></i> Settings
-            </a>
-            <a href="admin.html" id="admin-link" style="display:none;">
-              <i class="fas fa-shield-alt"></i> Admin Panel
-            </a>
-            <a href="#" onclick="showOwnerPanel(); return false;" id="owner-link" style="display:none;">
-              <i class="fas fa-crown"></i> Owner Panel
-            </a>
-            <a href="#" onclick="logout(); return false;" id="logout-link" style="display:none;">
-              <i class="fas fa-sign-out-alt"></i> Logout
-            </a>
-          </div>
-        </li>
-      </ul>
-    </div>
-  </nav>
+    <div id="navbar-placeholder"></div>
 
   <header id="header-bg" class="title-screen">
     <div class="title-screen__inner">

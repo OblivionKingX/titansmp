@@ -1,7 +1,7 @@
 import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261210b";
 import './supabase-global.js?v=20261210b';
 import { initNavbar, updateUIForUser } from "./navbar-logic.js?v=20261210b";
-import { getUserMetadata, fetchUserPosts, renderBadges } from "./user-metadata-logic.js?v=20261210b";
+import { getUserMetadata, fetchUserPosts, renderBadges, safeImageUrl } from "./user-metadata-logic.js?v=20261210b";
 import { initProfileEditor, openProfileEditor } from "./profile-edit-logic.js?v=20261210b";
 
 const { auth, db, ref, onValue, query, orderByChild, equalTo, get } = window.supabaseApp;
@@ -75,12 +75,14 @@ async function loadProfile() {
 
     // Update Header
     const bannerEl = document.getElementById('profile-banner');
-    if (bannerEl && profileMeta.bannerUrl) {
-        bannerEl.style.backgroundImage = `url("${profileMeta.bannerUrl}")`;
+    const banner = safeImageUrl(profileMeta.bannerUrl);
+    if (bannerEl && banner) {
+        bannerEl.style.backgroundImage = `url("${banner}")`;
         bannerEl.hidden = false;
         document.getElementById('profile-header')?.classList.add('has-banner');
     }
-    document.getElementById('pfp-display').src = profileMeta.pfpUrl;
+    const pfp = safeImageUrl(profileMeta.pfpUrl);
+    if (pfp) document.getElementById('pfp-display').src = pfp;
     document.getElementById('nickname-display').textContent = profileMeta.username || profileMeta.email?.split('@')[0] || 'Anonymous';
     document.getElementById('bio-display').textContent = profileMeta.bio;
     document.getElementById('joined-display').textContent = profileMeta.joined;

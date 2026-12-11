@@ -178,25 +178,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="navbar-shared.css?v=20261210b">
   <link rel="stylesheet" href="theme.css?v=20261210b">
 </head>
 
 <body>
-    <nav class="navbar">
-        <div class="container nav-container">
-            <div class="logo">
-                <a href="index.html" style="text-decoration: none;">
-                    <h1>TitanNetwork</h1>
-                </a>
-            </div>
-            <ul class="nav-links">
-                <li><a href="index.html">Home</a></li>
-                <li><a href="forums.html">Forums</a></li>
-                <li><a href="rules.html">Rules</a></li>
-                <li><a href="team.html">Team</a></li>
-            </ul>
-        </div>
-    </nav>
+        <div id="navbar-placeholder"></div>
 
     <main class="policy-section">
         <div class="container">
@@ -264,6 +251,7 @@
             </div>
         </div>
     </footer>
+  <script type="module" src="navbar-logic.js?v=20261210b"></script>
 </body>
 
 </html>

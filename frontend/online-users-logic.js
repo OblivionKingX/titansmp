@@ -2,7 +2,8 @@
 
 export async function initOnlineUsersWidgets() {
   const { onValue, ref, db, auth, set } = window.supabaseApp;
-  const { renderBadges } = await import('./user-metadata-logic.js?v=20261210b');
+  const { renderBadges, escapeHtml, safeImageUrl, getUserMetadata } = await import('./user-metadata-logic.js?v=20261210b');
+  const STAFF_ROLES = ['owner', 'co-owner', 'admin', 'manager', 'mod', 'moderator', 'staff', 'helper', 'developer', 'lead developer', 'builder'];
 
   const staffListContainer = document.getElementById('staff-online-list');
   const membersListContainer = document.getElementById('members-online-list');
@@ -16,45 +17,48 @@ export async function initOnlineUsersWidgets() {
     </svg>
   `)}`;
 
-  function createHtmlForItem(user) {
+  function createHtmlForItem(user, meta) {
     if (!user) return '';
-    const ranks = Array.isArray(user.ranks) ? user.ranks : (typeof user.ranks === 'string' ? [user.ranks] : []);
-
-    let badgesHtml = '';
-    if (ranks.length > 0) {
-      badgesHtml = renderBadges({ rank: ranks[0], ranks: ranks.slice(1) });
-    }
+    // The name, the picture and the rank come from the profile row, not from
+    // the presence row. A player can write their own presence row.
+    const name = escapeHtml(meta?.username || user.username || 'Unknown User');
+    const uid = escapeHtml(user.uid || '');
+    const src = safeImageUrl(meta?.pfpUrl || user.photoURL, defaultAvatar);
+    const badgesHtml = renderBadges(meta) || renderBadges({ rank: 'Member' });
 
     return `
-      <a href="profile.html?user=${user.uid}" class="staff-online-item" data-user-uid="${user.uid}">
-        <img src="${user.photoURL || defaultAvatar}" class="staff-avatar" alt="${user.username || 'User'}">
+      <a href="profile.html?user=${encodeURIComponent(user.uid || '')}" class="staff-online-item" data-user-uid="${uid}">
+        <img src="${src}" class="staff-avatar" alt="${name}">
         <div class="staff-info">
-          <div class="staff-name">${user.username || 'Unknown User'}</div>
+          <div class="staff-name">${name}</div>
           <div class="staff-badges">${badgesHtml}</div>
         </div>
       </a>
     `;
   }
 
+  async function renderList(container, entries, emptyText) {
+    if (!container) return;
+    if (!entries.length) {
+      container.innerHTML = `<p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">${escapeHtml(emptyText)}</p>`;
+      return;
+    }
+    const metas = await Promise.all(
+      entries.map((user) => getUserMetadata(user.uid).catch(() => null))
+    );
+    container.innerHTML = entries
+      .map((user, index) => createHtmlForItem(user, metas[index]))
+      .join('');
+  }
+
   // Monitor staff online
   if (staffListContainer) {
     onValue(ref(db, 'online-staff'), (snapshot) => {
       const staffData = snapshot.val() || {};
-      let html = '';
-      let count = 0;
       const now = Date.now();
-
-      Object.values(staffData).forEach(staff => {
-        if (!staff.lastSeen || (now - staff.lastSeen) > 60000) return;
-        html += createHtmlForItem(staff);
-        count++;
-      });
-
-      if (count === 0) {
-        staffListContainer.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">No staff online</p>';
-      } else {
-        staffListContainer.innerHTML = html;
-      }
+      const entries = Object.values(staffData)
+        .filter((staff) => staff.lastSeen && (now - staff.lastSeen) <= 60000);
+      renderList(staffListContainer, entries, 'No staff online');
     });
   }
 
@@ -76,35 +80,44 @@ export async function initOnlineUsersWidgets() {
       renderMembers();
     });
 
-    function renderMembers() {
-      if (!membersListContainer) return;
+    let memberToken = 0;
 
-      let html = '';
-      let memberCount = 0;
+    async function renderMembers() {
+      if (!membersListContainer) return;
+      const token = ++memberToken;
       const now = Date.now();
 
-      Object.keys(currentUsersData).forEach(emailKey => {
-        const userData = currentUsersData[emailKey];
-
+      const entries = Object.entries(currentUsersData)
         // Skip stale users
-        if (!userData.lastSeen || (now - userData.lastSeen) > 60000) return;
+        .filter(([, userData]) => userData.lastSeen && (now - userData.lastSeen) <= 60000)
+        // Skip if they are in staff table
+        .filter(([emailKey]) => !staffKeys.has(emailKey));
 
-        const userRanks = Array.isArray(userData.ranks) ? userData.ranks.map(r => r.toLowerCase()) : [];
-        const STAFF_ROLES = ['owner', 'co-owner', 'admin', 'manager', 'mod', 'moderator', 'staff', 'helper', 'developer', 'lead developer', 'builder'];
-        const isStaffRank = userRanks.some(r => STAFF_ROLES.includes(r));
+      const metas = await Promise.all(
+        entries.map(([, userData]) => getUserMetadata(userData.uid).catch(() => null))
+      );
+      if (token !== memberToken) return;
 
-        // Skip if they are in staff table OR have a staff rank
-        if (!staffKeys.has(emailKey) && !isStaffRank) {
-          html += createHtmlForItem(userData);
-          memberCount++;
-        }
+      // Skip anyone who really has a staff rank, and skip duplicate uids.
+      const seen = new Set();
+      const visible = [];
+      entries.forEach(([, userData], index) => {
+        const meta = metas[index];
+        const rank = String(meta?.rank || '').toLowerCase();
+        if (STAFF_ROLES.includes(rank)) return;
+        const key = userData.uid || userData.username || String(index);
+        if (seen.has(key)) return;
+        seen.add(key);
+        visible.push({ userData, meta });
       });
 
-      if (memberCount === 0) {
+      if (!visible.length) {
         membersListContainer.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">No members online</p>';
-      } else {
-        membersListContainer.innerHTML = html;
+        return;
       }
+      membersListContainer.innerHTML = visible
+        .map(({ userData, meta }) => createHtmlForItem(userData, meta))
+        .join('');
     }
   }
 

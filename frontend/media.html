@@ -4,7 +4,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>SupremeMC - Media Application</title>
+  <title>TitanNetwork - Media Application</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
   <link rel="stylesheet" href="style.css?v=20261210b">
   <style>
@@ -198,38 +198,59 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="navbar-shared.css?v=20261210b">
   <link rel="stylesheet" href="theme.css?v=20261210b">
+
+  <style>
+    /* Match the rest of the site */
+    body { background: var(--tb-page); color: var(--tb-text); font-family: 'Space Grotesk', system-ui, sans-serif; }
+    nav { display: block; padding: 0; background: none; border: 0; box-shadow: none; position: static; }
+    .nav-container { padding: 0 32px; }
+    .navbar .logo { position: static; top: auto; left: auto; right: auto; }
+    .navbar .nav-container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+    .navbar .more-btn { background: none; padding: 0; }
+    #auth-container, .container {
+      max-width: 640px; width: 100%; margin: 40px auto; padding: 0 16px;
+      background: none; box-shadow: none; border-radius: 0; text-align: left;
+    }
+    #login-div, #register-div, #report-div {
+      background: var(--tb-card); border: 1px solid var(--tb-line);
+      border-radius: 10px; padding: 24px; margin-top: 16px;
+    }
+    #auth-container h1, .container h1 { color: var(--tb-text); text-shadow: none; font-size: 24px; margin: 0 0 8px; }
+    #auth-container h2, .container h2 { color: var(--tb-text); font-size: 17px; margin: 0 0 12px; }
+    #auth-container p, .container p { color: var(--tb-text-2); }
+    #auth-container input, #auth-container textarea,
+    #auth-container select, .container input, .container textarea, .container select {
+      background: #141416; border: 1px solid var(--tb-line-strong); color: var(--tb-text);
+      border-radius: 8px; padding: 10px 12px; width: 100%; margin: 6px 0;
+    }
+    #auth-container input:focus, #auth-container textarea:focus,
+    .container input:focus, .container textarea:focus {
+      border-color: var(--tb-accent); box-shadow: none; outline: none;
+    }
+    #auth-container button, .container button {
+      background: var(--tb-text); color: #161513; border: 0; border-radius: 8px;
+      padding: 10px 16px; font-weight: 600; cursor: pointer;
+    }
+    #auth-container button:hover, .container button:hover { background: #fff; box-shadow: none; transform: none; }
+    #auth-container .register { color: var(--tb-accent); }
+    #auth-container .error, .container .error {
+      color: #f0a8a2; background: rgba(207, 90, 82, 0.12);
+      border: 1px solid rgba(207, 90, 82, 0.4); text-shadow: none;
+    }
+    #auth-container .success, .container .success {
+      color: #a9d79a; background: rgba(124, 194, 94, 0.12);
+      border: 1px solid rgba(124, 194, 94, 0.4); text-shadow: none;
+    }
+    footer { color: var(--tb-text-3); border-top: 1px solid var(--tb-line); padding: 20px 16px; margin-top: 32px; }
+  </style>
+
 </head>
 
 <body>
   <!-- NAV -->
-  <nav class="navbar">
-    <div class="nav-container">
-      <img src="photos/IMG_4424.jpeg" alt="Zentriertes Bild" width="140" class="imgs">
-      <div class="nav-space"></div>
-      <div class="nav-logo"></div>
-      <button class="menu-toggle" onclick="toggleMenu()">☰</button>
-      <ul class="nav-links" id="nav-links">
-        <li><a href="index.html" class="active home">Home</a></li>
-        <li><a href="news.html" class="news">News</a></li>
-        <li><a href="for.html" class="rules">Forum</a></li>
-        <li><a href="discord.html" class="discord">Discord</a></li>
-        <li><a href="jrstaff.html" class="staff">Team</a></li>
-        <li class="more-dropdown">
-          <button class="more-btn" onclick="toggleMoreMenu()">More</button>
-          <ul class="more-menu" id="more-menu">
-            <li><a href="rules.html">Rules</a></li>
-            <li><a href="apply.html">Staff-Apply</a></li>
-            <li><a href="media.html">Media-Apply</a></li>
-            <li><a href="appeal.html">Unban Appeal</a></li>
-            <li><a href="for.html">Forum</a></li>
-            <li><a href="report.html">Player Report</a></li>
-            <li><a href="galery.html">Galery</a></li>
-          </ul>
-        </li>
-      </ul>
-    </div>
-  </nav>
+    <div id="navbar-placeholder"></div>
 
   <!-- AUTH -->
   <div class="container" id="auth-container">
@@ -264,7 +285,7 @@
     <div style="clear:both;"></div>
 
     <p style="margin-bottom: 20px; color:#8fd3ff;">
-      Interested in becoming a SupremeMC Media Partner? Copy and fill out the format below 👇
+      Interested in becoming a TitanNetwork Media Partner? Copy and fill out the format below 👇
     </p>
 
     <form id="reportForm">
@@ -273,10 +294,10 @@
         required>
       <input type="number" id="followers" placeholder="📈 Followers/Subscribers Count (Minimum 50 required)" required>
       <input type="text" id="channelLink" placeholder="🎥 Link to Your Channel/Profile" required>
-      <textarea id="supremeLinks" placeholder="📸 Links to 3 SupremeMC Videos/Posts (1. 2. 3.)" rows="3"
+      <textarea id="supremeLinks" placeholder="📸 Links to 3 TitanNetwork Videos/Posts (1. 2. 3.)" rows="3"
         required></textarea>
       <textarea id="why" placeholder="💬 Why Do You Want to Become a Media Partner?" rows="3" required></textarea>
-      <textarea id="plan" placeholder="🧱 How Do You Plan to Promote SupremeMC?" rows="3" required></textarea>
+      <textarea id="plan" placeholder="🧱 How Do You Plan to Promote TitanNetwork?" rows="3" required></textarea>
       <textarea id="extra" placeholder="⚡ Anything Else You’d Like to Add? (Optional)" rows="2"></textarea>
       <button type="submit">📨 Submit Application</button>
     </form>
@@ -284,7 +305,7 @@
     <p id="reportStatus" class="success hidden"></p>
   </div>
 
-  <footer>© 2025 SupremeMC — All Rights Reserved</footer>
+  <footer>© 2026 TitanNetwork — All Rights Reserved</footer>
 
   <script>
     function toggleMenu() { document.getElementById('nav-links').classList.toggle('show'); }
@@ -373,13 +394,13 @@
               { name: "💻 Platform", value: platform, inline: true },
               { name: "📈 Followers/Subscribers", value: followers, inline: true },
               { name: "🎥 Channel/Profile Link", value: channelLink },
-              { name: "📸 SupremeMC Links", value: supremeLinks },
+              { name: "📸 TitanNetwork Links", value: supremeLinks },
               { name: "💬 Why Apply?", value: why },
               { name: "🧱 Promotion Plan", value: plan },
               { name: "⚡ Extra Info", value: extra || "None" },
               { name: "📧 Account Email", value: user.email, inline: true }
             ],
-            footer: { text: "SupremeMC Media Application System" },
+            footer: { text: "TitanNetwork Media Application System" },
             timestamp: new Date()
           }
         ]
@@ -403,6 +424,8 @@
 
   </script>
   <script src="script.js?v=20261210b"></script>
+
+  <script type="module" src="navbar-logic.js?v=20261210b"></script>
 
 </body>
 

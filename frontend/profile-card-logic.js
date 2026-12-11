@@ -1,4 +1,4 @@
-import { getUserMetadata, renderBadges } from './user-metadata-logic.js?v=20261210b';
+import { getUserMetadata, renderBadges, safeImageUrl } from './user-metadata-logic.js?v=20261210b';
 
 let isOverlayCreated = false;
 let lastTrigger = null;
@@ -62,7 +62,9 @@ async function showProfileCard(uid, opener) {
 
     const badgesHtml = renderBadges(meta);
     const name = meta.username || meta.email?.split('@')[0] || 'Anonymous';
-    const pfp = meta.pfpUrl || (meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : 'https://cdn.pfps.gg/pfps/2331-minecraft-cat.png');
+    const fallbackPfp = meta.username ? `https://minotar.net/avatar/${encodeURIComponent(meta.username)}/100` : 'https://cdn.pfps.gg/pfps/2331-minecraft-cat.png';
+    const pfp = safeImageUrl(meta.pfpUrl, fallbackPfp);
+    const banner = safeImageUrl(meta.bannerUrl);
     const bio = meta.bio && meta.bio !== 'No bio yet.' ? meta.bio : '';
     const [presence, playerData] = await Promise.all([
         fetchPresence(meta.email),
@@ -73,7 +75,7 @@ async function showProfileCard(uid, opener) {
     const points = Number(playerData.points || 0);
 
     cardContent.innerHTML = `
-        <div class="mini-card-hero${meta.bannerUrl ? ' has-banner' : ''}"${meta.bannerUrl ? ` style="--card-banner: url('${meta.bannerUrl}')"` : ''}>
+        <div class="mini-card-hero${banner ? ' has-banner' : ''}">
             <button type="button" class="close-mini-card" onclick="window.closeProfileCard()" aria-label="Close">&times;</button>
             <div class="mini-card-hero-top">
                 <img src="${pfp}" class="mini-card-pfp" alt="">
@@ -96,8 +98,23 @@ async function showProfileCard(uid, opener) {
         <a href="profile.html?user=${uid}" class="mini-card-btn">View full profile</a>
     `;
 
-    const closeBtn = cardContent.querySelector('.close-mini-card');
-    if (closeBtn) closeBtn.focus();
+    if (banner) {
+        const hero = cardContent.querySelector('.mini-card-hero');
+        if (hero) hero.style.setProperty('--card-banner', `url("${banner}")`);
+    }
+
+    // The skin service can return an empty picture for a new name.
+    const pfpImg = cardContent.querySelector('.mini-card-pfp');
+    if (pfpImg) {
+        pfpImg.addEventListener('error', () => {
+            pfpImg.src = initialAvatar(name);
+        }, { once: true });
+        if (pfpImg.complete && pfpImg.naturalWidth === 0) pfpImg.src = initialAvatar(name);
+    }
+
+    // Move the keyboard focus into the card, without a gold ring on the close button.
+    cardContent.tabIndex = -1;
+    cardContent.focus({ preventScroll: true });
 }
 
 async function fetchPresence(email) {
@@ -135,6 +152,12 @@ function lastSeenText(presence) {
     if (days === 1) return 'Yesterday';
     if (days < 30) return `${days} days ago`;
     return 'Long ago';
+}
+
+function initialAvatar(name) {
+    const letter = String(name || '?').trim().charAt(0).toUpperCase().replace(/[^A-Z0-9]/g, '') || '?';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="#26262a"/><text x="50" y="54" font-family="monospace" font-size="44" font-weight="bold" fill="#e9b949" text-anchor="middle">${letter}</text></svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }
 
 function escapeHtml(value) {
