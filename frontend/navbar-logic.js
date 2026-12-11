@@ -1,5 +1,5 @@
-import './supabase-global.js?v=20261210b';
-import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js?v=20261210b';
+import './supabase-global.js?v=20261211a';
+import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js?v=20261211a';
 
 // Access globally initialized Firebase services and functions
 const {
@@ -793,7 +793,7 @@ onAuthStateChanged(auth, (user) => {
 
   // Optional: Start presence tracking if user is logged in
   if (user) {
-    import('./presence-logic.js?v=20261210b').then(({ setupPresenceTracking, startPresenceHeartbeat }) => {
+    import('./presence-logic.js?v=20261211a').then(({ setupPresenceTracking, startPresenceHeartbeat }) => {
       setupPresenceTracking();
       startPresenceHeartbeat();
     }).catch(err => console.error("Presence sync failed:", err));

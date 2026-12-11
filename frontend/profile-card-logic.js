@@ -1,4 +1,4 @@
-import { getUserMetadata, renderBadges, safeImageUrl } from './user-metadata-logic.js?v=20261210b';
+import { getUserMetadata, renderBadges, safeImageUrl } from './user-metadata-logic.js?v=20261211a';
 
 let isOverlayCreated = false;
 let lastTrigger = null;

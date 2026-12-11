@@ -1,4 +1,4 @@
-import { db, ref, onValue } from './supabase-global.js?v=20261210b';
+import { db, ref, onValue } from './supabase-global.js?v=20261211a';
 
 const leaderboardBody = document.getElementById('leaderboard-body');
 const leaderboardTable = document.getElementById('leaderboard-table');

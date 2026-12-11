@@ -3,7 +3,7 @@
 // Firebase Auth / Storage / Functions / Firestore calls used by the site.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_BUCKET } from './supabase-config.js?v=20261210b';
+import { SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_BUCKET, FIREBASE_WEB_CONFIG } from './supabase-config.js?v=20261211a';
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   auth: {
@@ -190,52 +190,97 @@ export class GoogleAuthProvider {
   addScope(scope) { this.scope = scope; return this; }
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const FIREBASE_SDK_VERSION = '10.12.5';
+let firebaseAuthPromise = null;
+
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+      if (existing.dataset.loaded === 'true') { resolve(); return; }
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error(`Could not load ${src}`)), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = src;
+    script.async = true;
+    script.onload = () => { script.dataset.loaded = 'true'; resolve(); };
+    script.onerror = () => reject(new Error(`Could not load ${src}`));
+    document.head.appendChild(script);
+  });
+}
+
+async function getFirebaseAuth() {
+  if (!firebaseAuthPromise) {
+    firebaseAuthPromise = (async () => {
+      if (!window.firebase?.auth) {
+        await loadScriptOnce(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-app-compat.js`);
+        await loadScriptOnce(`https://www.gstatic.com/firebasejs/${FIREBASE_SDK_VERSION}/firebase-auth-compat.js`);
+      }
+      if (!window.firebase?.auth) throw new Error('Google sign-in is not available right now.');
+      const appName = 'titan-google';
+      const firebaseApp = window.firebase.apps.find((item) => item.name === appName)
+        || window.firebase.initializeApp(FIREBASE_WEB_CONFIG, appName);
+      return firebaseApp.auth();
+    })().catch((error) => {
+      firebaseAuthPromise = null;
+      throw error;
+    });
+  }
+  return firebaseAuthPromise;
+}
+
+function firebaseAuthError(error) {
+  const err = new Error(error?.message || 'Google sign-in failed.');
+  err.code = error?.code || 'auth/unknown';
+  err.original = error;
+  return err;
+}
 
 /**
- * Google sign-in through a popup. The popup completes the OAuth flow on the
- * same origin, so the session lands in localStorage and the opener picks it up.
+ * Google sign-in. The Firebase popup runs the Google account picker for the
+ * project's OAuth client and returns a Google ID token. Supabase verifies that
+ * token, so the client secret is never used in the browser.
  */
 export async function signInWithPopup(_auth, provider) {
-  const redirectTo = `${window.location.origin}${window.location.pathname}`;
-  const queryParams = { prompt: 'select_account' };
-  if (provider?.params?.login_hint) queryParams.login_hint = provider.params.login_hint;
+  let firebaseAuth;
+  try {
+    firebaseAuth = await getFirebaseAuth();
+  } catch (error) {
+    throw firebaseAuthError(error);
+  }
 
-  // Open the window before any await, otherwise popup blockers stop it.
-  const popup = window.open('about:blank', 'supabase-google-login', 'width=520,height=680,menubar=no,toolbar=no');
+  const googleProvider = new window.firebase.auth.GoogleAuthProvider();
+  const hint = provider?.params?.login_hint;
+  if (hint) googleProvider.setCustomParameters({ login_hint: hint });
 
-  const { data, error } = await supabase.auth.signInWithOAuth({
+  let result;
+  try {
+    result = await firebaseAuth.signInWithPopup(googleProvider);
+  } catch (error) {
+    throw firebaseAuthError(error);
+  }
+
+  const idToken = result?.credential?.idToken;
+  if (!idToken) {
+    try { await firebaseAuth.signOut(); } catch (_) { /* ignore */ }
+    const err = new Error('Google did not return an ID token.');
+    err.code = 'auth/no-id-token';
+    throw err;
+  }
+
+  const { data, error } = await supabase.auth.signInWithIdToken({
     provider: 'google',
-    options: { redirectTo, skipBrowserRedirect: true, queryParams }
+    token: idToken
   });
 
-  if (error) {
-    try { popup?.close(); } catch (_) { /* ignore */ }
-    throw authError(error);
-  }
+  // The Firebase session is only a bridge to the Google token.
+  try { await firebaseAuth.signOut(); } catch (_) { /* ignore */ }
 
-  if (!popup) {
-    window.location.href = data.url;
-    return new Promise(() => {});
-  }
-
-  popup.location.href = data.url;
-
-  for (let i = 0; i < 240; i += 1) {
-    await sleep(500);
-    const { data: sessionData } = await supabase.auth.getSession();
-    if (sessionData?.session?.user) {
-      try { popup.close(); } catch (_) { /* ignore */ }
-      await refreshSession();
-      return { user: currentUser, credential: null };
-    }
-    if (popup.closed) break;
-  }
-
-  try { popup.close(); } catch (_) { /* ignore */ }
-  const cancelled = new Error('Google sign-in was cancelled.');
-  cancelled.code = 'auth/popup-closed-by-user';
-  throw cancelled;
+  if (error) throw authError(error);
+  await refreshSession();
+  return { user: currentUser || data.user, credential: result.credential };
 }
 
 // ---------------------------------------------------------------------------

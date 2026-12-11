@@ -29,7 +29,7 @@
 //   team / email_roles              -> team / email_roles
 //   anything else                   -> documents (path keyed JSONB)
 
-import { supabase, toIso, UUID_RE } from './supabase-client.js?v=20261210b';
+import { supabase, toIso, UUID_RE } from './supabase-client.js?v=20261211a';
 
 export const db = { __type: 'supabase-db', client: supabase };
 

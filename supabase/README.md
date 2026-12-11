@@ -25,8 +25,10 @@ Done and tested on the live project:
 - `schema.sql` applied: 25 tables, RLS on all of them, triggers, RPCs,
   18 tables in the Realtime publication, public `avatars` bucket.
 - Auth: site URL `https://titannetwork.eu`, redirect allow list for the live
-  site and local dev. **Confirm email is off** until you finish the free code
-  setup below; without it, sign-up logs the player in directly.
+  site and local dev. **Confirm email is on**: a new player must enter the
+  code from the email before the account can log in.
+- Email: the Resend domain is verified, custom SMTP is connected, and the
+  branded code email was tested on 11 December 2026.
 - Owner rows in `email_roles`, profiles backfilled for accounts made before
   the trigger existed.
 - Browser test on a local copy of the pages: register in the modal, bio and
@@ -45,17 +47,18 @@ Done and tested on the live project:
 
 Still to do, by hand:
 
-1. **Google sign-in** is off. Add the Google client id and secret in
-   Authentication → Providers, then turn the provider on.
-2. **Custom SMTP** is not set. Password-reset mails use the built-in mailer,
-   which is rate limited. Add SMTP for real traffic.
-3. Move the old Firebase data (section 5) and deploy the webhook function
+1. Move the old Firebase data (section 5) and deploy the webhook function
    (section 6).
+
+Google sign-in is on. The site uses the Firebase project only for the Google
+account picker. It gets a Google ID token and Supabase verifies it, so the
+client secret stays out of the browser.
 
 ## Free email verification code
 
 The sign-up form asks for a code from the email before the new account can log in.
-The site code is ready. The mail service costs $0. Do these steps once:
+The site code is ready. The mail service costs $0. The setup is live; these
+steps are kept for reference:
 
 1. **Verify the sending domain in Resend.** Open
    <https://resend.com/domains>, add `titannetwork.eu`, then add the SPF and
@@ -78,15 +81,15 @@ The site code is ready. The mail service costs $0. Do these steps once:
    <https://supabase.com/dashboard/project/xlxnmitnwqzvkccodeyd/auth/templates>
    and edit **Confirm sign up**. Paste the file
    `supabase/email-templates/confirm-signup.html`. Use the subject
-   `Your TitanNetwork verification code`.
+   `Your TitanNetwork verification code`. Keep only `{{ .Token }}` in the
+   body. A `{{ .SiteURL }}` link made Supabase send the default email
+   instead of this template.
 5. **Test.** Register with a real address, read the code, enter it in the
    form. The form signs you in. A wrong or old code shows an error and does
    not create a usable session.
 
-Until step 3 is done the form keeps the old flow and no code is sent. A
-player cannot log in before the code is correct once confirm email is on.
-The built-in Supabase mailer can test one or two mails before step 2, but it
-is slow and is not for real traffic.
+A player cannot log in before the code is correct. The live project sends
+these mails through Resend, not the built-in Supabase mailer.
 
 Supabase makes the account row at sign-up, before the code is typed. The row
 has no session, so the player cannot log in or use the site until the code is
@@ -142,9 +145,11 @@ Dashboard → **Authentication**:
 2. **Providers → Email**: turn **Confirm email** on to use the code step in
 the section above. If it is off, sign-up logs the player in at once and
 sends no code.
-3. **Providers → Google**: add the Google client id and secret, and the
-   `https://<project-ref>.supabase.co/auth/v1/callback` redirect URI in Google
-   Cloud Console.
+3. **Providers → Google**: done. The client id and secret come from the
+   Firebase project `titannetwork-27026`. **Skip nonce checks** is on because
+   the Firebase popup makes the nonce. To use the normal Supabase OAuth flow
+   instead, add `https://<project-ref>.supabase.co/auth/v1/callback` as a
+   redirect URI in Google Cloud Console and use `signInWithOAuth`.
 
 Owners and admins are seeded by e-mail in `email_roles`:
 `oblivionkingx228@gmail.com`, `lowiekstaessen@gmail.com` (owner),
@@ -221,9 +226,9 @@ Dashboard → **Database → Publications** → `supabase_realtime` must contain
 `presence`, `player_data`, `leaderboard`, `point_transactions`, `app_config`,
 `documents`. `schema.sql` adds them.
 
-Google sign-in opens a popup. If a browser blocks popups, the site falls back
-to a full redirect and the first-time "Minecraft username" prompt is skipped
-until the account is completed on the profile page.
+Google sign-in opens a Firebase popup for the Google account picker. If a
+browser blocks the popup, allow popups for the site and click the button again.
+The first-time "Minecraft username" prompt then runs as usual.
 
 ## 8. What to check after deploying
 

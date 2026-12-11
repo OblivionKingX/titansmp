@@ -1,8 +1,8 @@
 // Account settings: shows account details. Profile edits live on the profile page.
-import './supabase-global.js?v=20261210b';
-import { onAuthStateChanged, signOut } from './supabase-global.js?v=20261210b';
-import { initNavbar, updateUIForUser } from './navbar-logic.js?v=20261210b';
-import { getUserMetadata } from './user-metadata-logic.js?v=20261210b';
+import './supabase-global.js?v=20261211a';
+import { onAuthStateChanged, signOut } from './supabase-global.js?v=20261211a';
+import { initNavbar, updateUIForUser } from './navbar-logic.js?v=20261211a';
+import { getUserMetadata } from './user-metadata-logic.js?v=20261211a';
 
 const { auth } = window.supabaseApp;
 

@@ -1,5 +1,5 @@
-import { initNavbar } from './navbar-logic.js?v=20261210b';
-import { db, ref, onValue, get } from './supabase-global.js?v=20261210b';
+import { initNavbar } from './navbar-logic.js?v=20261211a';
+import { db, ref, onValue, get } from './supabase-global.js?v=20261211a';
 
 let payoutConfig = null;
 let topIslands = [];

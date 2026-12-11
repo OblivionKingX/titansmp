@@ -1,6 +1,6 @@
-import './supabase-global.js?v=20261210b';
-import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261210b";
-import { getUserMetadata, renderBadges, incrementUserMessageCount, escapeHtml } from "./user-metadata-logic.js?v=20261210b";
+import './supabase-global.js?v=20261211a';
+import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211a";
+import { getUserMetadata, renderBadges, incrementUserMessageCount, escapeHtml } from "./user-metadata-logic.js?v=20261211a";
 
 // Access globally initialized Firebase services and functions
 const { 
@@ -37,9 +37,9 @@ onAuthStateChanged(auth, async (user) => {
   
   if (user) {
     try {
-      const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261210b');
+      const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261211a');
       const meta = await getUserMetadata(user.uid);
-      const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261210b');
+      const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261211a');
       setupPresenceTracking(meta);
       startPresenceHeartbeat();
     } catch (e) {
@@ -47,7 +47,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     try {
-      const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261210b');
+      const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261211a');
       cleanupPresenceOnLogout();
     } catch (e) {
       console.error("Failed to cleanup presence:", e);
@@ -64,7 +64,7 @@ async function initPage() {
   loadForumData();
   
   try {
-    const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261210b');
+    const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261211a');
     initOnlineUsersWidgets();
   } catch (err) {
     console.error("Failed to init online widgets on forums:", err);

@@ -8,8 +8,8 @@
   <title>TitanNetwork - Staff Team</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="navbar-shared.css?v=20261210b">
-  <link rel="stylesheet" href="profile-card.css?v=20261210b">
+  <link rel="stylesheet" href="navbar-shared.css?v=20261211a">
+  <link rel="stylesheet" href="profile-card.css?v=20261211a">
   <style>
     /* ── BASE & TOKENS (UNIFIED WITH INDEX) ── */
     :root {
@@ -596,7 +596,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="theme.css?v=20261210b">
+  <link rel="stylesheet" href="theme.css?v=20261211a">
 </head>
 
 <body>
@@ -680,13 +680,13 @@
   </div>
 
   <script type="module">
-    import './supabase-global.js?v=20261210b';
-    import { updateUIForUser, initNavbar } from './navbar-logic.js?v=20261210b';
-    import { renderBadges, getUserMetadata } from './user-metadata-logic.js?v=20261210b';
+    import './supabase-global.js?v=20261211a';
+    import { updateUIForUser, initNavbar } from './navbar-logic.js?v=20261211a';
+    import { renderBadges, getUserMetadata } from './user-metadata-logic.js?v=20261211a';
     import { 
       auth, db, fs, ref, get, onValue, setDoc, deleteDoc, doc, collection, getDocs, onAuthStateChanged, fsTimestamp, fQuery, where, limit
-    } from './supabase-global.js?v=20261210b';
-    import { initProfileCardTriggers } from './profile-card-logic.js?v=20261210b';
+    } from './supabase-global.js?v=20261211a';
+    import { initProfileCardTriggers } from './profile-card-logic.js?v=20261211a';
 
     // --- SHARED UTILITIES (FROM INDEX) ---
     window.showNotification = function(message, type = "success") {
