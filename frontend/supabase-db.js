@@ -29,7 +29,7 @@
 //   team / email_roles              -> team / email_roles
 //   anything else                   -> documents (path keyed JSONB)
 
-import { supabase, toIso, UUID_RE } from './supabase-client.js?v=20261211a';
+import { supabase, toIso, UUID_RE } from './supabase-client.js?v=20261211b';
 
 export const db = { __type: 'supabase-db', client: supabase };
 
@@ -330,18 +330,33 @@ async function upsertRow(def, key, obj, { merge = true } = {}) {
   const payload = { ...patch };
   payload[def.pk] = key;
 
+  // Composite keys (presence) need every key column in the filter.
+  const keyColumns = (def.conflict || def.pk).split(',').map((column) => column.trim());
+  let existingRow = null;
+
   if (def.hasData) {
     if (merge) {
-      // Composite keys (presence) need every key column in the filter.
-      const keyColumns = (def.conflict || def.pk).split(',').map((column) => column.trim());
       let builder = supabase.from(def.table).select('data');
       keyColumns.forEach((column) => { builder = builder.eq(column, payload[column]); });
       const { data: existingRows, error: readError } = await builder.limit(1);
       if (readError) throw readError;
-      payload.data = { ...(existingRows?.[0]?.data || {}), ...extra };
+      existingRow = existingRows?.[0] || null;
+      payload.data = { ...(existingRow?.data || {}), ...extra };
     } else {
       payload.data = extra;
     }
+  }
+
+  if (existingRow && merge) {
+    // Use a plain UPDATE for a row that already exists. An upsert turns this
+    // into INSERT .. ON CONFLICT, and Postgres then runs the UPDATE policy
+    // USING check on the row. That fails when a player adds a reply to a
+    // thread that another player started, with "row-level security policy".
+    let builder = supabase.from(def.table).update(payload);
+    keyColumns.forEach((column) => { builder = builder.eq(column, payload[column]); });
+    const { error } = await builder;
+    if (error) throw error;
+    return undefined;
   }
 
   const { error } = await supabase.from(def.table).upsert(payload, { onConflict: def.conflict || def.pk });
@@ -493,7 +508,22 @@ async function attachReplies(threads) {
   });
 
   Object.keys(threads).forEach((id) => {
-    threads[id] = { ...threads[id], replies: byThread[id] || {} };
+    const replies = byThread[id] || {};
+    const thread = { ...threads[id], replies };
+
+    // A reply from another player cannot write last_activity to the thread
+    // row (the owner policy blocks it), so read the newest reply here.
+    const latest = Object.values(replies).reduce(
+      (newest, reply) => (!newest || (reply.timestamp || 0) >= (newest.timestamp || 0) ? reply : newest),
+      null
+    );
+    if (latest && (latest.timestamp || 0) > (thread.lastActivity || 0)) {
+      thread.lastActivity = latest.timestamp;
+      thread.lastAuthorName = latest.authorName || thread.lastAuthorName;
+      thread.lastAuthorUid = latest.authorUid || thread.lastAuthorUid;
+    }
+
+    threads[id] = thread;
   });
   return threads;
 }

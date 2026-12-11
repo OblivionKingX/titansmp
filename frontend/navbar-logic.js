@@ -1,5 +1,6 @@
-import './supabase-global.js?v=20261211a';
-import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js?v=20261211a';
+import './supabase-global.js?v=20261211b';
+import { showAlert, showPrompt, toast } from './ui-dialogs.js?v=20261211b';
+import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js?v=20261211b';
 
 // Access globally initialized Firebase services and functions
 const {
@@ -323,6 +324,48 @@ window.openEmailCode = function (event) {
   setRegisterMessage('Enter the code from your sign-up email. You can ask for a new code below.', 'success');
 };
 
+async function isUsernameTaken(name) {
+  const wanted = String(name || '').toLowerCase();
+  if (!wanted) return false;
+  const usersSnap = await getDocs(collection(fs, 'users'));
+  let taken = false;
+  usersSnap.forEach((docSnap) => {
+    const data = docSnap.data();
+    if (data.username && data.username.toLowerCase() === wanted) taken = true;
+  });
+  return taken;
+}
+
+async function askForMinecraftUsername() {
+  while (true) {
+    const name = await showPrompt({
+      title: 'Choose your Minecraft username',
+      message: 'This name shows on your profile, in the forum and on the server leaderboards.',
+      label: 'Minecraft username',
+      placeholder: 'Your in-game name',
+      confirmText: 'Save username',
+      maxLength: 20,
+      validate: (value) => {
+        if (value.length < 3) return 'Use at least 3 characters.';
+        if (!/^[A-Za-z0-9_]+$/.test(value)) return 'Use letters, numbers and _ only.';
+        return '';
+      }
+    });
+
+    if (name === null) return null;
+
+    if (await isUsernameTaken(name)) {
+      await showAlert(
+        'That username is already taken. If it belongs to you, open a ticket on Discord and we will help.',
+        { title: 'Username taken' }
+      );
+      continue;
+    }
+
+    return name;
+  }
+}
+
 window.googleLogin = async function (event) {
   if (event) event.preventDefault();
   const provider = new GoogleAuthProvider();
@@ -348,31 +391,10 @@ window.googleLogin = async function (event) {
       return;
     }
     
-    // New User: Prompt for Minecraft Username
-    let mcUsername = prompt("Welcome! Since this is your first time, please enter your Minecraft Username:");
-    while (!mcUsername || mcUsername.trim().length < 3) {
-      if (mcUsername === null) {
-        // User cancelled, sign out and abort
-        await signOut(auth);
-        return;
-      }
-      mcUsername = prompt("A valid Minecraft Username is required (min 3 characters). Please enter your Minecraft Username:");
-    }
-    
-    mcUsername = mcUsername.trim();
-    
-    // Check uniqueness
-    const usersSnap = await getDocs(collection(fs, "users"));
-    let usernameTaken = false;
-    usersSnap.forEach(docSnap => {
-      const data = docSnap.data();
-      if (data.username && data.username.toLowerCase() === mcUsername.toLowerCase()) {
-        usernameTaken = true;
-      }
-    });
-
-    if (usernameTaken) {
-      alert("That username is already taken. If it belongs to you, open a ticket on Discord. Your account creation was aborted.");
+    // New user: ask for the name in a site dialog.
+    const mcUsername = await askForMinecraftUsername();
+    if (mcUsername === null) {
+      // The user closed the dialog, so sign out and stop.
       await signOut(auth);
       return;
     }
@@ -388,12 +410,14 @@ window.googleLogin = async function (event) {
       updatedAt: fsTimestamp()
     }, { merge: true });
 
-    alert("Account created successfully!");
+    toast('Account ready. Welcome to TitanNetwork!');
     window.closeAuthModal();
 
   } catch (error) {
     console.error("Google Sign-in Error:", error);
-    alert("Google Sign-In failed: " + error.message);
+    await showAlert(error.message || 'The Google sign-in did not finish. Try again.', {
+      title: 'Google sign-in failed'
+    });
   }
 };
 
@@ -793,7 +817,7 @@ onAuthStateChanged(auth, (user) => {
 
   // Optional: Start presence tracking if user is logged in
   if (user) {
-    import('./presence-logic.js?v=20261211a').then(({ setupPresenceTracking, startPresenceHeartbeat }) => {
+    import('./presence-logic.js?v=20261211b').then(({ setupPresenceTracking, startPresenceHeartbeat }) => {
       setupPresenceTracking();
       startPresenceHeartbeat();
     }).catch(err => console.error("Presence sync failed:", err));

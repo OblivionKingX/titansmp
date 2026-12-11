@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>TitanNetwork - Report Player</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
-  <link rel="stylesheet" href="style.css?v=20261211a">
+  <link rel="stylesheet" href="style.css?v=20261211b">
   <style>
     body {
       background: radial-gradient(circle at top, #050a16, #02040a);
@@ -301,8 +301,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="navbar-shared.css?v=20261211a">
-  <link rel="stylesheet" href="theme.css?v=20261211a">
+  <link rel="stylesheet" href="navbar-shared.css?v=20261211b">
+  <link rel="stylesheet" href="theme.css?v=20261211b">
 
   <style>
     /* Match the rest of the site */
@@ -420,7 +420,7 @@
 
   <!-- Firebase & Webhook Logic -->
   <script type="module">
-    import './supabase-global.js?v=20261211a';
+    import './supabase-global.js?v=20261211b';
     const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, getFunctions, httpsCallable, GoogleAuthProvider, signInWithPopup, get, ref, db, set, fs, setDoc, doc, fsTimestamp, collection, getDocs, where, fQuery } = window.supabaseApp;
 
     const loginDiv = document.getElementById('login-div');
@@ -495,6 +495,45 @@
     };
 
     document.getElementById('logoutBtn').onclick = () => signOut(auth);
+
+    async function askMinecraftName() {
+      while (true) {
+        const value = window.tnPrompt
+          ? await window.tnPrompt({
+              title: 'Choose your Minecraft username',
+              message: 'This name shows on your profile, in the forum and on the server leaderboards.',
+              label: 'Minecraft username',
+              placeholder: 'Your in-game name',
+              confirmText: 'Save username',
+              maxLength: 20,
+              validate: (input) => {
+                if (input.length < 3) return 'Use at least 3 characters.';
+                if (!/^[A-Za-z0-9_]+$/.test(input)) return 'Use letters, numbers and _ only.';
+                return '';
+              }
+            })
+          : prompt("Welcome! Since this is your first time, please enter your Minecraft Username:");
+
+        if (value === null) return null;
+        const clean = String(value).trim();
+        if (clean.length < 3) continue;
+
+        const usersSnap = await getDocs(collection(fs, "users"));
+        let usernameTaken = false;
+        usersSnap.forEach(docSnap => {
+          const data = docSnap.data();
+          if (data.username && data.username.toLowerCase() === clean.toLowerCase()) {
+            usernameTaken = true;
+          }
+        });
+
+        if (!usernameTaken) return clean;
+
+        const message = 'That username is already taken. If it belongs to you, open a ticket on Discord and we will help.';
+        if (window.tnAlert) await window.tnAlert(message, { title: 'Username taken' });
+        else alert(message);
+      }
+    }
     
     async function handleGoogleLogin(e) {
       e.preventDefault();
@@ -515,25 +554,8 @@
         if (userDoc.exists()) {
           return;
         }
-        let mcUsername = prompt("Welcome! Since this is your first time, please enter your Minecraft Username:");
-        while (!mcUsername || mcUsername.trim().length < 3) {
-          if (mcUsername === null) {
-            await signOut(auth);
-            return;
-          }
-          mcUsername = prompt("A valid Minecraft Username is required (min 3 characters). Please enter your Minecraft Username:");
-        }
-        mcUsername = mcUsername.trim();
-        const usersSnap = await getDocs(collection(fs, "users"));
-        let usernameTaken = false;
-        usersSnap.forEach(docSnap => {
-          const data = docSnap.data();
-          if (data.username && data.username.toLowerCase() === mcUsername.toLowerCase()) {
-            usernameTaken = true;
-          }
-        });
-        if (usernameTaken) {
-          alert("That username is already taken. If it belongs to you, open a ticket on Discord. Your account creation was aborted.");
+        const mcUsername = await askMinecraftName();
+        if (mcUsername === null) {
           await signOut(auth);
           return;
         }
@@ -545,10 +567,17 @@
           ranks: [],
           updatedAt: fsTimestamp()
         }, { merge: true });
-        alert("Account created successfully!");
+        if (window.tnToast) window.tnToast('Account ready. Welcome to TitanNetwork!');
+        else alert("Account created successfully!");
       } catch (error) {
         console.error("Google Sign-in Error:", error);
-        alert("Google Sign-In failed: " + error.message);
+        if (window.tnAlert) {
+          await window.tnAlert(error.message || 'The Google sign-in did not finish. Try again.', {
+            title: 'Google sign-in failed'
+          });
+        } else {
+          alert("Google Sign-In failed: " + error.message);
+        }
       }
     }
     
@@ -570,12 +599,20 @@
     document.getElementById('reportForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const user = auth.currentUser;
-      if (!user) { alert('Please login first!'); return; }
+      if (!user) {
+        if (window.tnAlert) window.tnAlert('Log in first to send a report.', { title: 'You are not logged in' });
+        else alert('Please login first!');
+        return;
+      }
       const yourNick = document.getElementById('yourNick').value.trim();
       const reportedNick = document.getElementById('reportedNick').value.trim();
       const proof = document.getElementById('proof').value.trim();
       const discord = document.getElementById('discord').value.trim();
-      if (!yourNick || !reportedNick || !proof) { alert('Fill all required fields.'); return; }
+      if (!yourNick || !reportedNick || !proof) {
+        if (window.tnAlert) await window.tnAlert('Fill in your name, the reported player and the proof.', { title: 'Some fields are empty' });
+        else alert('Fill all required fields.');
+        return;
+      }
 
       const payload = {
         embeds: [
@@ -644,13 +681,19 @@
         reportStatus.classList.remove('hidden');
         document.getElementById('reportForm').reset();
       } else {
-        alert("Failed to send report. Please try again later.");
+        if (window.tnAlert) {
+          await window.tnAlert('The site could not send the report. Check your connection and try again.', {
+            title: 'Could not send the report'
+          });
+        } else {
+          alert("Failed to send report. Please try again later.");
+        }
       }
     });
 
   </script>
-  <script src="script.js?v=20261211a"></script>
-  <script type="module" src="navbar-logic.js?v=20261211a"></script>
+  <script src="script.js?v=20261211b"></script>
+  <script type="module" src="navbar-logic.js?v=20261211b"></script>
 </body>
 
 </html>

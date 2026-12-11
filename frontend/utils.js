@@ -145,6 +145,39 @@ window.insertFormatTag = function (type, value = '') {
     const text = textarea.value;
     const selection = text.substring(start, end);
 
+    // The size asks for a number, so it opens a site dialog and returns early.
+    if (type === 'size') {
+        const applySize = (size) => {
+            if (!size) return;
+            const tagStart = `[size=${size}]`;
+            const tagEnd = '[/size]';
+            const newText = text.substring(0, start) + tagStart + selection + tagEnd + text.substring(end);
+            textarea.value = newText;
+            textarea.focus();
+            const caret = start + tagStart.length + selection.length + tagEnd.length;
+            textarea.setSelectionRange(caret, caret);
+            textarea.dispatchEvent(new Event('input'));
+        };
+
+        if (window.tnPrompt) {
+            window.tnPrompt({
+                title: 'Text size',
+                message: 'Choose the text size in pixels.',
+                label: 'Size',
+                value: '20',
+                inputMode: 'numeric',
+                confirmText: 'Use this size',
+                validate: (input) => {
+                    if (!/^\d{1,2}$/.test(input)) return 'Use a whole number.';
+                    const number = Number(input);
+                    if (number < 8 || number > 72) return 'Use a number from 8 to 72.';
+                    return '';
+                }
+            }).then(applySize);
+        }
+        return;
+    }
+
     let tagStart = '';
     let tagEnd = '';
 
@@ -156,12 +189,6 @@ window.insertFormatTag = function (type, value = '') {
         case 'italic': tagStart = '[i]'; tagEnd = '[/i]'; break;
         case 'underline': tagStart = '[u]'; tagEnd = '[/u]'; break;
         case 'reset': tagStart = ' [/color][/size][/b][/i][/u] '; tagEnd = ''; break;
-        case 'size':
-            const size = prompt('Enter font size (e.g. 24):', '20');
-            if (!size) return;
-            tagStart = `[size=${size}]`;
-            tagEnd = '[/size]';
-            break;
         case 'color':
             if (!value) return;
             tagStart = `[color=#${value}]`;

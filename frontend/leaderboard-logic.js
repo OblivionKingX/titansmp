@@ -1,4 +1,5 @@
-import { db, ref, onValue } from './supabase-global.js?v=20261211a';
+import { db, ref, onValue } from './supabase-global.js?v=20261211b';
+import { showAlert, toast } from './ui-dialogs.js?v=20261211b';
 
 const leaderboardBody = document.getElementById('leaderboard-body');
 const leaderboardTable = document.getElementById('leaderboard-table');
@@ -19,7 +20,7 @@ async function loadNavbar() {
         // After loading navbar, we might need to trigger navbar-logic.js
         const script = document.createElement('script');
         script.type = 'module';
-        script.src = 'navbar-logic.js?v=20261210a';
+        script.src = 'navbar-logic.js?v=20261211b';
         document.body.appendChild(script);
     } catch (err) {
         console.error('Failed to load navbar:', err);
@@ -237,13 +238,21 @@ async function updateServerStatus() {
 
 window.copyIP = function() {
     navigator.clipboard.writeText('play.titannetwork.eu').then(() => {
-        alert('IP copied to clipboard!');
+        toast('IP copied to clipboard.');
+    }).catch(err => {
+        console.error('Copy failed:', err);
     });
 };
 
-window.joinServer = function() {
-    alert('To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: play.titannetwork.eu\n5. Click "Done" and join!');
-    window.copyIP();
+window.joinServer = async function() {
+    try {
+        await navigator.clipboard.writeText('play.titannetwork.eu');
+    } catch (_) {
+        /* the dialog still shows the address */
+    }
+    await showAlert('1. Open Minecraft\n2. Click Multiplayer\n3. Click Add Server\n4. Enter: play.titannetwork.eu\n5. Click Done and join!', {
+        title: 'Join TitanNetwork'
+    });
 };
 
 document.addEventListener('DOMContentLoaded', async () => {

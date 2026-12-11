@@ -1,8 +1,8 @@
-import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261211a";
-import './supabase-global.js?v=20261211a';
-import { initNavbar, updateUIForUser } from "./navbar-logic.js?v=20261211a";
-import { getUserMetadata, fetchUserPosts, renderBadges, safeImageUrl } from "./user-metadata-logic.js?v=20261211a";
-import { initProfileEditor, openProfileEditor } from "./profile-edit-logic.js?v=20261211a";
+import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261211b";
+import './supabase-global.js?v=20261211b';
+import { initNavbar, updateUIForUser } from "./navbar-logic.js?v=20261211b";
+import { getUserMetadata, fetchUserPosts, renderBadges, safeImageUrl } from "./user-metadata-logic.js?v=20261211b";
+import { initProfileEditor, openProfileEditor } from "./profile-edit-logic.js?v=20261211b";
 
 const { auth, db, ref, onValue, query, orderByChild, equalTo, get } = window.supabaseApp;
 

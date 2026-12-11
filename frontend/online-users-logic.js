@@ -2,7 +2,7 @@
 
 export async function initOnlineUsersWidgets() {
   const { onValue, ref, db, auth, set } = window.supabaseApp;
-  const { renderBadges, escapeHtml, safeImageUrl, getUserMetadata } = await import('./user-metadata-logic.js?v=20261211a');
+  const { renderBadges, escapeHtml, safeImageUrl, getUserMetadata } = await import('./user-metadata-logic.js?v=20261211b');
   const STAFF_ROLES = ['owner', 'co-owner', 'admin', 'manager', 'mod', 'moderator', 'staff', 'helper', 'developer', 'lead developer', 'builder'];
 
   const staffListContainer = document.getElementById('staff-online-list');

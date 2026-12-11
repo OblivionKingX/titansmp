@@ -1,10 +1,11 @@
-import { getDatabase, ref, onValue, get, push, set, serverTimestamp, update, remove } from "./supabase-global.js?v=20261211a";
-import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261211a";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js?v=20261211a';
-import './supabase-global.js?v=20261211a';
-import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211a";
-import { getUserMetadata, incrementUserMessageCount, renderBadges, safeImageUrl } from "./user-metadata-logic.js?v=20261211a";
-import { initProfileCardTriggers } from "./profile-card-logic.js?v=20261211a";
+import { getDatabase, ref, onValue, get, push, set, serverTimestamp, update, remove } from "./supabase-global.js?v=20261211b";
+import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261211b";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js?v=20261211b';
+import './supabase-global.js?v=20261211b';
+import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211b";
+import { getUserMetadata, incrementUserMessageCount, renderBadges, safeImageUrl } from "./user-metadata-logic.js?v=20261211b";
+import { initProfileCardTriggers } from "./profile-card-logic.js?v=20261211b";
+import { showAlert, showConfirm, showPrompt, errorText } from "./ui-dialogs.js?v=20261211b";
 
 const { auth, db, fs } = window.supabaseApp;
 
@@ -415,11 +416,11 @@ async function publishReply(parentId = null) {
   const user = auth.currentUser;
 
   if (!user) {
-    alert("You must be logged in to reply!");
+    await showAlert('Log in first to write a reply.', { title: 'You are not logged in' });
     return;
   }
   if (!content) {
-    alert("Please enter a message.");
+    await showAlert('Write a message before you post it.', { title: 'Empty reply' });
     return;
   }
 
@@ -459,7 +460,9 @@ async function publishReply(parentId = null) {
     activeReplyParentId = null;
     document.querySelectorAll('.post-card').forEach(p => p.style.borderColor = '');
   } catch (err) {
-    alert("Error posting reply: " + err.message);
+    await showAlert(errorText(err, 'The reply did not send. Try again.'), {
+      title: 'Could not post the reply'
+    });
   } finally {
     if (submitBtn) {
       submitBtn.disabled = false;
@@ -471,7 +474,14 @@ async function publishReply(parentId = null) {
 window.editPost = async (postId, type) => {
   const targetId = type === 'thread' ? `body-${postId}` : `body-${postId}`;
   const oldContent = document.getElementById(targetId).textContent;
-  const newContent = prompt("Edit your post:", oldContent);
+  const newContent = await showPrompt({
+    title: 'Edit your post',
+    message: 'Change the text, then save it.',
+    label: 'Post text',
+    value: oldContent,
+    confirmText: 'Save changes',
+    trim: false
+  });
 
   if (newContent === null || newContent.trim() === oldContent) return;
 
@@ -485,12 +495,19 @@ window.editPost = async (postId, type) => {
       edited: serverTimestamp()
     });
   } catch (err) {
-    alert("Error editing: " + err.message);
+    await showAlert(errorText(err, 'The edit did not save. Try again.'), {
+      title: 'Could not save the edit'
+    });
   }
 };
 
 window.deletePost = async (postId, type) => {
-  if (!confirm("Are you sure you want to delete this? Sub-replies will remain.")) return;
+  const yes = await showConfirm('The post will be removed. Replies to it will stay.', {
+    title: 'Delete this post?',
+    confirmText: 'Delete',
+    danger: true
+  });
+  if (!yes) return;
 
   const path = type === 'thread'
     ? `threads/${forumId}/${threadId}`
@@ -506,7 +523,9 @@ window.deletePost = async (postId, type) => {
       await remove(ref(db, path));
     }
   } catch (err) {
-    alert("Error deleting: " + err.message);
+    await showAlert(errorText(err, 'The post was not deleted. Try again.'), {
+      title: 'Could not delete the post'
+    });
   }
 };
 
@@ -517,7 +536,7 @@ async function publishThreadFromPost() {
   const user = auth.currentUser;
 
   if (!user || !selectedForumId || !title || !content) {
-    alert("Please fill in all fields.");
+    await showAlert('Add a title, pick a forum and write the text.', { title: 'Some fields are empty' });
     return;
   }
 
@@ -544,7 +563,9 @@ async function publishThreadFromPost() {
     window.location.href = `threads.html?forum=${selectedForumId}`;
   } catch (err) {
     console.error("Posting error:", err);
-    alert(`Error: ${err.message}`);
+    await showAlert(errorText(err, 'The thread did not send. Try again.'), {
+      title: 'Could not post the thread'
+    });
   }
 }
 
@@ -567,7 +588,9 @@ async function updateThreadStatus(status) {
   try {
     await update(ref(db, `threads/${forumId}/${threadId}`), { status });
   } catch (err) {
-    alert("Error: " + err.message);
+    await showAlert(errorText(err, 'The status did not change. Try again.'), {
+      title: 'Could not change the status'
+    });
   }
 };
 

@@ -1,5 +1,6 @@
-import './supabase-global.js?v=20261211a';
-import { initNavbar, updateUIForUser } from './navbar-logic.js?v=20261211a';
+import './supabase-global.js?v=20261211b';
+import { initNavbar, updateUIForUser } from './navbar-logic.js?v=20261211b';
+import { showAlert, toast } from './ui-dialogs.js?v=20261211b';
 const { auth, onAuthStateChanged, db, ref, get, onValue } = window.supabaseApp;
 
 
@@ -222,11 +223,7 @@ window.addEventListener('scroll', () => {
 
 window.openClaimModal = (itemId) => {
   if (!auth.currentUser) {
-    if (window.showNotification) {
-      window.showNotification("Please login first to purchase rewards!", "warning");
-    } else {
-      alert("Please login first to purchase rewards!");
-    }
+    toast('Log in first to buy a reward.', 'info');
     if (window.showAuthModal) window.showAuthModal();
     return;
   }
@@ -483,10 +480,15 @@ window.copyToClipboard = function (text) {
 
 window.copyIP = function () { window.copyToClipboard('play.titannetwork.eu'); };
 
-window.joinServer = function () {
-  const instructions = `To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: play.titannetwork.eu\n5. Click "Done" and join!`;
-  alert(instructions);
-  window.copyIP();
+window.joinServer = async function () {
+  try {
+    await navigator.clipboard.writeText('play.titannetwork.eu');
+  } catch (_) {
+    /* the dialog still shows the address */
+  }
+  await showAlert('1. Open Minecraft\n2. Click Multiplayer\n3. Click Add Server\n4. Enter: play.titannetwork.eu\n5. Click Done and join!', {
+    title: 'Join TitanNetwork'
+  });
 };
 
 window.joinDiscord = function () {

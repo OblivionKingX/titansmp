@@ -8,8 +8,8 @@
   <title>TitanNetwork - Staff Team</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-  <link rel="stylesheet" href="navbar-shared.css?v=20261211a">
-  <link rel="stylesheet" href="profile-card.css?v=20261211a">
+  <link rel="stylesheet" href="navbar-shared.css?v=20261211b">
+  <link rel="stylesheet" href="profile-card.css?v=20261211b">
   <style>
     /* ── BASE & TOKENS (UNIFIED WITH INDEX) ── */
     :root {
@@ -596,7 +596,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="theme.css?v=20261211a">
+  <link rel="stylesheet" href="theme.css?v=20261211b">
 </head>
 
 <body>
@@ -680,13 +680,13 @@
   </div>
 
   <script type="module">
-    import './supabase-global.js?v=20261211a';
-    import { updateUIForUser, initNavbar } from './navbar-logic.js?v=20261211a';
-    import { renderBadges, getUserMetadata } from './user-metadata-logic.js?v=20261211a';
+    import './supabase-global.js?v=20261211b';
+    import { updateUIForUser, initNavbar } from './navbar-logic.js?v=20261211b';
+    import { renderBadges, getUserMetadata } from './user-metadata-logic.js?v=20261211b';
     import { 
       auth, db, fs, ref, get, onValue, setDoc, deleteDoc, doc, collection, getDocs, onAuthStateChanged, fsTimestamp, fQuery, where, limit
-    } from './supabase-global.js?v=20261211a';
-    import { initProfileCardTriggers } from './profile-card-logic.js?v=20261211a';
+    } from './supabase-global.js?v=20261211b';
+    import { initProfileCardTriggers } from './profile-card-logic.js?v=20261211b';
 
     // --- SHARED UTILITIES (FROM INDEX) ---
     window.showNotification = function(message, type = "success") {
@@ -705,9 +705,14 @@
     window.copyIP = function() { window.copyToClipboard('play.titannetwork.eu'); };
 
     window.joinServer = function() {
-      const instructions = `To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: play.titannetwork.eu\n5. Click "Done" and join!`;
-      alert(instructions);
-      window.copyIP();
+      navigator.clipboard.writeText('play.titannetwork.eu').catch(() => {});
+      if (window.tnAlert) {
+        window.tnAlert('1. Open Minecraft\n2. Click Multiplayer\n3. Click Add Server\n4. Enter: play.titannetwork.eu\n5. Click Done and join!', {
+          title: 'Join TitanNetwork'
+        });
+        return;
+      }
+      alert('To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: play.titannetwork.eu\n5. Click "Done" and join!');
     };
 
     window.joinDiscord = function() {
@@ -1007,7 +1012,14 @@
     }
 
     async function deleteStaff(uid, username) {
-      if (!confirm(`Are you sure you want to remove ${username} from the staff team?`)) return;
+      const yes = window.tnConfirm
+        ? await window.tnConfirm(`${username} will no longer show on the team page.`, {
+            title: 'Remove from the team?',
+            confirmText: 'Remove',
+            danger: true
+          })
+        : confirm(`Are you sure you want to remove ${username} from the staff team?`);
+      if (!yes) return;
       try {
         const member = staffData.find(s => s.uid === uid);
         const email = member?.email || (uid.includes('@') ? uid : null);

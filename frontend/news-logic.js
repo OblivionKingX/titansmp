@@ -1,7 +1,8 @@
-import './supabase-global.js?v=20261211a';
-import { initNavbar } from './navbar-logic.js?v=20261211a';
-import { initProfileCardTriggers } from './profile-card-logic.js?v=20261211a';
-import { getUserMetadata, renderBadges, fetchUserPosts, incrementUserMessageCount, safeImageUrl } from './user-metadata-logic.js?v=20261211a';
+import './supabase-global.js?v=20261211b';
+import { initNavbar } from './navbar-logic.js?v=20261211b';
+import { initProfileCardTriggers } from './profile-card-logic.js?v=20261211b';
+import { getUserMetadata, renderBadges, fetchUserPosts, incrementUserMessageCount, safeImageUrl } from './user-metadata-logic.js?v=20261211b';
+import { showAlert, errorText } from './ui-dialogs.js?v=20261211b';
 
 const { 
     auth, db, onAuthStateChanged, 
@@ -160,7 +161,9 @@ async function publishComment() {
         textEl.value = '';
     } catch (err) {
         console.error('Error posting comment:', err);
-        alert('Failed to post comment.');
+        await showAlert(errorText(err, 'The comment did not send. Try again.'), {
+            title: 'Could not post the comment'
+        });
     } finally {
         btn.disabled = false;
         btn.textContent = 'Post Comment';

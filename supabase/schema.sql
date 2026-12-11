@@ -759,6 +759,9 @@ create policy forums_staff_write on public.forums for all to authenticated
   using (public.is_staff()) with check (public.is_staff());
 
 -- threads / posts -----------------------------------------------------------
+-- Only the author or staff can change a thread row. A reply is a row in
+-- public.posts, and the site reads the newest reply for "last active", so a
+-- reply from another player never needs an UPDATE on this row.
 drop policy if exists threads_read on public.threads;
 create policy threads_read on public.threads for select using (true);
 drop policy if exists threads_insert on public.threads;

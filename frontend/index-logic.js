@@ -1,7 +1,8 @@
-import './supabase-global.js?v=20261211a';
-import { updateUIForUser, initNavbar } from './navbar-logic.js?v=20261211a';
-import { initProfileCardTriggers } from './profile-card-logic.js?v=20261211a';
-import { getUserMetadata, escapeHtml, safeImageUrl } from './user-metadata-logic.js?v=20261211a';
+import './supabase-global.js?v=20261211b';
+import { updateUIForUser, initNavbar } from './navbar-logic.js?v=20261211b';
+import { initProfileCardTriggers } from './profile-card-logic.js?v=20261211b';
+import { getUserMetadata, escapeHtml, safeImageUrl } from './user-metadata-logic.js?v=20261211b';
+import { showAlert, showConfirm, toast, errorText } from './ui-dialogs.js?v=20261211b';
 
 // Access globally initialized Firebase services and functions
 const {
@@ -57,10 +58,15 @@ window.copyToClipboard = function (text) {
 
 window.copyIP = function () { window.copyToClipboard('play.titannetwork.eu'); };
 
-window.joinServer = function () {
-    const instructions = `To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: play.titannetwork.eu\n5. Click "Done" and join!`;
-    alert(instructions);
-    window.copyIP();
+window.joinServer = async function () {
+    try {
+        await navigator.clipboard.writeText('play.titannetwork.eu');
+    } catch (_) {
+        /* the dialog still shows the address */
+    }
+    await showAlert('1. Open Minecraft\n2. Click Multiplayer\n3. Click Add Server\n4. Enter: play.titannetwork.eu\n5. Click Done and join!', {
+        title: 'Join TitanNetwork'
+    });
 };
 
 window.joinDiscord = function () {
@@ -90,7 +96,7 @@ onAuthStateChanged(auth, async (user) => {
         updateServerStatus();
 
         try {
-            const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261211a');
+            const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261211b');
             setupPresenceTracking(meta);
             startPresenceHeartbeat();
         } catch (e) {
@@ -101,7 +107,7 @@ onAuthStateChanged(auth, async (user) => {
         currentPathRole = null;
 
         try {
-            const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261211a');
+            const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261211b');
             cleanupPresenceOnLogout();
         } catch (e) {
             console.error("Presence cleanup failed:", e);
@@ -481,12 +487,20 @@ window.closeNewsCreationModal = function () {
 };
 
 window.deleteNews = async function (id) {
-    if (!confirm('Are you sure you want to delete this news article?')) return;
+    const yes = await showConfirm('The article will be removed from the news page.', {
+        title: 'Delete this article?',
+        confirmText: 'Delete',
+        danger: true
+    });
+    if (!yes) return;
     try {
         await remove(ref(db, `news/${id}`));
         loadOwnerNews();
     } catch (error) {
         console.error('Error deleting news:', error);
+        await showAlert(errorText(error, 'The article was not deleted. Try again.'), {
+            title: 'Could not delete the article'
+        });
     }
 };
 
@@ -529,7 +543,7 @@ window.choosePath = async function (pathRank) {
     if (!PATH_RANKS.includes(pathRank)) return;
     const user = auth.currentUser;
     if (!user) {
-        alert('Please login first to choose your path.');
+        await showAlert('Log in first to choose your path.', { title: 'You are not logged in' });
         return;
     }
 
@@ -539,11 +553,11 @@ window.choosePath = async function (pathRank) {
 
         // Refresh UI
         const meta = await getUserMetadata(user.uid);
-        const { updateUIForUser } = await import('./navbar-logic.js?v=20261211a');
+        const { updateUIForUser } = await import('./navbar-logic.js?v=20261211b');
         updateUIForUser(user);
         updatePageUI(user, meta);
 
-        alert(`Path updated: ${pathRank}`);
+        toast(`Path saved: ${pathRank}`);
     } catch (error) {
         console.error('Error updating path rank:', error);
     }
@@ -652,7 +666,7 @@ async function publishNews() {
     const category = document.getElementById('news-category')?.value || 'Announcement';
 
     if (!title || !preview || !description) {
-        alert('Please fill in required fields');
+        await showAlert('Add a title, a short preview and the article text.', { title: 'Some fields are empty' });
         return;
     }
 
@@ -792,7 +806,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setInterval(updateServerStatus, 30000);
 
     try {
-        const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261211a');
+        const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261211b');
         initOnlineUsersWidgets();
     } catch (e) {
         console.error("Online widgets initialization failed:", e);

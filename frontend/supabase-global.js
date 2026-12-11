@@ -6,7 +6,7 @@
 // Legacy alias: window.supabaseApp is the same object (window.supabaseApp also
 // points to it so older snippets keep working).
 
-import { supabase, app, fs, storage, functions } from './supabase-client.js?v=20261211a';
+import { supabase, app, fs, storage, functions } from './supabase-client.js?v=20261211b';
 import {
   getAuth, getDatabase, getFirestore, getStorage, getFunctions,
   initializeApp, getApps, getApp,
@@ -18,12 +18,12 @@ import {
   where, orderBy, limit, fQuery, fOrderBy, fsTimestamp, serverTimestamp as fsServerTimestamp,
   sRef, uploadBytes, getDownloadURL,
   httpsCallable
-} from './supabase-client.js?v=20261211a';
+} from './supabase-client.js?v=20261211b';
 import {
   db, ref, child, onValue, get, set, update, push, remove,
   query, orderByChild, orderByKey, limitToLast, limitToFirst, equalTo, startAt, endAt,
   serverTimestamp, increment, onDisconnect
-} from './supabase-db.js?v=20261211a';
+} from './supabase-db.js?v=20261211b';
 
 export {
   supabase, app, auth, db, fs, storage, functions,

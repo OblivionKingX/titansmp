@@ -1,6 +1,7 @@
-import './supabase-global.js?v=20261211a';
-import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211a";
-import { getUserMetadata, renderBadges, incrementUserMessageCount, escapeHtml } from "./user-metadata-logic.js?v=20261211a";
+import './supabase-global.js?v=20261211b';
+import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211b";
+import { getUserMetadata, renderBadges, incrementUserMessageCount, escapeHtml } from "./user-metadata-logic.js?v=20261211b";
+import { showAlert, errorText } from "./ui-dialogs.js?v=20261211b";
 
 // Access globally initialized Firebase services and functions
 const { 
@@ -37,9 +38,9 @@ onAuthStateChanged(auth, async (user) => {
   
   if (user) {
     try {
-      const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261211a');
+      const { getUserMetadata } = await import('./user-metadata-logic.js?v=20261211b');
       const meta = await getUserMetadata(user.uid);
-      const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261211a');
+      const { setupPresenceTracking, startPresenceHeartbeat } = await import('./presence-logic.js?v=20261211b');
       setupPresenceTracking(meta);
       startPresenceHeartbeat();
     } catch (e) {
@@ -47,7 +48,7 @@ onAuthStateChanged(auth, async (user) => {
     }
   } else {
     try {
-      const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261211a');
+      const { cleanupPresenceOnLogout } = await import('./presence-logic.js?v=20261211b');
       cleanupPresenceOnLogout();
     } catch (e) {
       console.error("Failed to cleanup presence:", e);
@@ -64,7 +65,7 @@ async function initPage() {
   loadForumData();
   
   try {
-    const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261211a');
+    const { initOnlineUsersWidgets } = await import('./online-users-logic.js?v=20261211b');
     initOnlineUsersWidgets();
   } catch (err) {
     console.error("Failed to init online widgets on forums:", err);
@@ -216,7 +217,7 @@ async function publishForumThread() {
   const user = auth.currentUser;
 
   if (!user || !selectedForumId || !title || !content) {
-    alert("Please fill in all fields.");
+    await showAlert('Add a title, pick a forum and write the text.', { title: 'Some fields are empty' });
     return;
   }
 
@@ -245,6 +246,8 @@ async function publishForumThread() {
     window.location.href = `threads.html?forum=${selectedForumId}`;
   } catch (err) {
     console.error("Posting error:", err);
-    alert(`Error publishing thread: ${err.message}`);
+    await showAlert(errorText(err, 'The thread did not send. Try again.'), {
+      title: 'Could not post the thread'
+    });
   }
 }

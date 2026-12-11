@@ -1,7 +1,7 @@
 // Edit profile panel, opened from the profile page.
-import './supabase-global.js?v=20261211a';
-import { getUserMetadata } from './user-metadata-logic.js?v=20261211a';
-import { updateProfile } from './supabase-global.js?v=20261211a';
+import './supabase-global.js?v=20261211b';
+import { getUserMetadata } from './user-metadata-logic.js?v=20261211b';
+import { updateProfile } from './supabase-global.js?v=20261211b';
 
 const { auth, db, ref, update } = window.supabaseApp;
 

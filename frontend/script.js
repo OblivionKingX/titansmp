@@ -33,7 +33,8 @@ document.addEventListener('click', function(event) {
 function copyIP() {
     const ip = document.getElementById('server-ip').textContent;
     navigator.clipboard.writeText(ip).then(() => {
-        alert('IP copied to clipboard: ' + ip);
+        if (window.tnToast) window.tnToast('IP copied: ' + ip);
+        else alert('IP copied to clipboard: ' + ip);
     }).catch(err => {
         console.error('Failed to copy: ', err);
     });
@@ -105,6 +106,13 @@ function toggleAnswer(element) {
 // Join server function
 function joinServer() {
     const ip = document.getElementById('server-ip').textContent;
+    if (window.tnAlert) {
+        navigator.clipboard.writeText(ip).catch(() => {});
+        window.tnAlert(`1. Open Minecraft\n2. Click Multiplayer\n3. Click Add Server\n4. Enter: ${ip}\n5. Click Done and join!`, {
+            title: 'Join TitanNetwork'
+        });
+        return;
+    }
     alert(`To join the server:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: ${ip}\n5. Click "Done" and join!`);
 }
 

@@ -1,9 +1,10 @@
-import { getDatabase, ref, onValue, get, push, set, serverTimestamp, query, orderByChild } from "./supabase-global.js?v=20261211a";
-import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261211a";
-import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js?v=20261211a';
-import './supabase-global.js?v=20261211a';
-import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211a";
-import { incrementUserMessageCount } from "./user-metadata-logic.js?v=20261211a";
+import { getDatabase, ref, onValue, get, push, set, serverTimestamp, query, orderByChild } from "./supabase-global.js?v=20261211b";
+import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=20261211b";
+import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js?v=20261211b';
+import './supabase-global.js?v=20261211b';
+import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261211b";
+import { incrementUserMessageCount } from "./user-metadata-logic.js?v=20261211b";
+import { showAlert, errorText } from "./ui-dialogs.js?v=20261211b";
 
 const { auth, db, fs } = window.supabaseApp;
 
@@ -234,8 +235,8 @@ function loadThreads() {
   });
 }
 
-import { getUserMetadata, renderBadges, escapeHtml, safeImageUrl } from "./user-metadata-logic.js?v=20261211a";
-import { initProfileCardTriggers } from "./profile-card-logic.js?v=20261211a";
+import { getUserMetadata, renderBadges, escapeHtml, safeImageUrl } from "./user-metadata-logic.js?v=20261211b";
+import { initProfileCardTriggers } from "./profile-card-logic.js?v=20261211b";
 
 async function renderThreads(threads) {
   const renderId = ++currentRenderId;
@@ -363,7 +364,9 @@ async function publishThread() {
     // Show success notification if available (optional)
     console.log("Thread published successfully!");
   } catch (err) {
-    alert(`Error: ${err.message}`);
+    await showAlert(errorText(err, 'The thread did not send. Try again.'), {
+      title: 'Could not post the thread'
+    });
   }
 }
 
