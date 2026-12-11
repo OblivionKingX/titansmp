@@ -372,7 +372,9 @@ function openDialog(options) {
   overlay.appendChild(panel);
 
   overlay.addEventListener('mousedown', (event) => {
-    if (event.target === overlay) closeActive(cancelValue);
+    // Only a plain message closes on a click outside. A question or a text
+    // entry needs the Cancel button or Escape, so a slip does not lose work.
+    if (event.target === overlay && mode === 'alert') closeActive(undefined);
   });
 
   const onKeyDown = (event) => {
