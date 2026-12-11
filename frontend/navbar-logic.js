@@ -6,6 +6,7 @@ const {
   auth, db, fs, functions, httpsCallable,
   onAuthStateChanged, getAuth,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signOut,
+  verifySignupCode, resendSignupCode,
   GoogleAuthProvider, signInWithPopup,
   getDatabase, ref, onValue, get, set,
   doc, setDoc, serverTimestamp, fsTimestamp, collection, getDocs, where, fQuery
@@ -19,19 +20,23 @@ window.showAuthModal = function (tab = 'login') {
   const modal = document.getElementById('auth-modal');
   if (!modal) return;
   modal.style.display = 'flex';
-  switchAuthTab(tab);
   closeUserMenu();
-  // clear messages
+  // Clear old messages first, then show the tab so a pending code step keeps
+  // its own message.
   const lm = document.getElementById('login-message');
   const rm = document.getElementById('register-message');
   if (lm) lm.style.display = 'none';
   if (rm) rm.style.display = 'none';
+  switchAuthTab(tab);
 };
 
 window.closeAuthModal = function () {
   const modal = document.getElementById('auth-modal');
   if (modal) modal.style.display = 'none';
 };
+
+let pendingRegistration = null;
+let resendTimer = null;
 
 window.switchAuthTab = function (tab) {
   document.querySelectorAll('.auth-tab').forEach(t => t.classList.remove('active'));
@@ -44,6 +49,13 @@ window.switchAuthTab = function (tab) {
   }
   const form = document.getElementById(`${tab}-form`);
   if (form) form.classList.add('active');
+
+  if (tab === 'register' && pendingRegistration) {
+    showRegisterCodeStep(pendingRegistration.email, false);
+    setRegisterMessage('Enter the code we sent to your email.', 'success');
+  } else {
+    hideRegisterCodeStep();
+  }
 };
 
 // Expose switchAuthTab outside of window too (needed for onclick in template)
@@ -70,6 +82,8 @@ window.login = async function (event) {
       case 'auth/wrong-password':
       case 'auth/invalid-credential':
         errorMessage += 'Invalid email or password. If you signed up with Google, please use the <a href="#" onclick="window.googleLogin(event); return false;" style="color: #00eaff; text-decoration: underline; font-weight: bold;">"Sign in with Google"</a> button below instead.'; break;
+      case 'auth/email-not-confirmed':
+        errorMessage = 'Your email is not verified. <a href="#" onclick="window.openEmailCode(event); return false;" style="color: var(--tb-accent); text-decoration: underline; font-weight: 500;">Enter your code</a>.'; break;
       case 'auth/too-many-requests':
         errorMessage += 'Too many attempts. Try again later.'; break;
       case 'auth/invalid-email':
@@ -82,6 +96,85 @@ window.login = async function (event) {
   }
 };
 
+function setRegisterMessage(text, type = 'error') {
+  const msg = document.getElementById('register-message');
+  if (!msg) return;
+  msg.textContent = text || '';
+  msg.className = `form-message ${type}`;
+  msg.style.display = text ? 'block' : 'none';
+}
+
+function resetResendButton() {
+  clearInterval(resendTimer);
+  const btn = document.getElementById('register-resend-btn');
+  if (btn) { btn.disabled = false; btn.textContent = 'Send a new code'; }
+}
+
+function startResendCooldown(seconds = 60) {
+  const btn = document.getElementById('register-resend-btn');
+  if (!btn) return;
+  let left = seconds;
+  btn.disabled = true;
+  btn.textContent = `Send a new code (${left}s)`;
+  clearInterval(resendTimer);
+  resendTimer = setInterval(() => {
+    left -= 1;
+    if (left <= 0) {
+      clearInterval(resendTimer);
+      btn.disabled = false;
+      btn.textContent = 'Send a new code';
+    } else {
+      btn.textContent = `Send a new code (${left}s)`;
+    }
+  }, 1000);
+}
+
+function showRegisterCodeStep(email, cooldown = true) {
+  const fields = document.getElementById('register-fields');
+  const step = document.getElementById('register-code-step');
+  const emailEl = document.getElementById('register-code-email');
+  const input = document.getElementById('register-code');
+  if (fields) fields.style.display = 'none';
+  if (step) step.hidden = false;
+  if (emailEl) emailEl.textContent = email;
+  if (input) {
+    input.value = '';
+    setTimeout(() => input.focus(), 60);
+  }
+  if (cooldown) startResendCooldown(60);
+  else resetResendButton();
+}
+window.showRegisterCodeStep = showRegisterCodeStep;
+
+function hideRegisterCodeStep() {
+  const fields = document.getElementById('register-fields');
+  const step = document.getElementById('register-code-step');
+  const input = document.getElementById('register-code');
+  if (fields) fields.style.display = '';
+  if (step) step.hidden = true;
+  if (input) input.value = '';
+  resetResendButton();
+}
+
+async function finishRegistration(user, username, email) {
+  if (!user) throw new Error('The account is not ready yet. Try again.');
+  const clean = String(username || '').trim();
+  if (!clean) return;
+  await updateProfile(user, { displayName: clean });
+  await set(ref(db, `users/${user.uid}`), {
+    username: clean,
+    email,
+    registeredAt: Date.now(),
+    onboarded: true
+  });
+  await setDoc(doc(fs, 'users', user.uid), {
+    username: clean,
+    email: email.toLowerCase(),
+    ranks: [],
+    updatedAt: fsTimestamp()
+  }, { merge: true });
+}
+
 window.register = async function (event) {
   event.preventDefault();
   const username = document.getElementById('register-username').value.trim();
@@ -89,12 +182,11 @@ window.register = async function (event) {
   const password = document.getElementById('register-password').value;
   const confirm = document.getElementById('register-confirm-password').value;
   const btn = document.getElementById('register-btn');
-  const msg = document.getElementById('register-message');
 
-  if (msg) { msg.style.display = 'none'; msg.className = 'form-message'; }
+  setRegisterMessage('');
 
   if (password !== confirm) {
-    if (msg) { msg.textContent = 'Passwords do not match.'; msg.className = 'form-message error'; msg.style.display = 'block'; }
+    setRegisterMessage('Passwords do not match.');
     return;
   }
 
@@ -113,42 +205,124 @@ window.register = async function (event) {
     });
 
     if (usernameTaken) {
-      if (msg) { 
-        msg.innerHTML = 'Username is already taken.<br><span style="font-size: 0.85rem; margin-top: 5px; display: block; color: #dffaff;">If someone stole your account name, please open a ticket on our <a href="https://discord.gg/ExFhgvtFng" style="color: #00eaff; text-decoration: underline;" target="_blank">Discord</a>.</span>'; 
-        msg.className = 'form-message error'; 
-        msg.style.display = 'block'; 
-      }
-      if (btn) { btn.textContent = 'Create Account'; btn.disabled = false; }
+      setRegisterMessage('Username is already taken. If someone stole your name, open a ticket on our Discord.');
       return;
     }
 
     if (btn) { btn.textContent = 'Creating account...'; }
-    const cred = await createUserWithEmailAndPassword(auth, email, password);
-    await updateProfile(cred.user, { displayName: username });
-    const emailKey = email.replace(/\./g, '_');
-    await set(ref(db, `users/${cred.user.uid}`), { username, email, registeredAt: Date.now(), onboarded: true });
+    const cred = await createUserWithEmailAndPassword(auth, email, password, {
+      display_name: username,
+      username
+    });
 
-    // Sync to Firestore for Admin search and Rank Unification
-    await setDoc(doc(fs, "users", cred.user.uid), {
-      username,
-      email: email.toLowerCase(),
-      ranks: [], // Initial empty additional ranks
-      updatedAt: fsTimestamp()
-    }, { merge: true });
-    if (msg) { msg.textContent = 'Account created! Welcome!'; msg.className = 'form-message success'; msg.style.display = 'block'; }
-    setTimeout(() => { window.closeAuthModal(); }, 1500);
+    // With email confirmation on, Supabase hides a known address by returning a
+    // user with no identities and sending no mail. Do not wait for a code.
+    if (Array.isArray(cred.user?.raw?.identities) && cred.user.raw.identities.length === 0) {
+      setRegisterMessage('This email is already registered. Log in instead.');
+      return;
+    }
+
+    if (cred.session) {
+      await finishRegistration(cred.user, username, email);
+      setRegisterMessage('Account created. Welcome to TitanNetwork!', 'success');
+      setTimeout(() => { window.closeAuthModal(); }, 1500);
+      return;
+    }
+
+    // Email confirmation is on. The account cannot log in until the code is right.
+    pendingRegistration = { username, email };
+    showRegisterCodeStep(email);
+    setRegisterMessage('We sent a code to your email. It can take a minute to arrive.', 'success');
   } catch (err) {
     let errorMessage = 'Registration failed. ';
     switch (err.code) {
-      case 'auth/email-already-in-use': errorMessage += 'Email already registered.'; break;
-      case 'auth/invalid-email': errorMessage += 'Invalid email address.'; break;
-      case 'auth/weak-password': errorMessage += 'Password is too weak.'; break;
+      case 'auth/email-already-in-use': errorMessage = 'This email is already registered. Log in instead.'; break;
+      case 'auth/invalid-email': errorMessage = 'Enter a valid email address.'; break;
+      case 'auth/weak-password': errorMessage = 'Use a password with at least 6 characters.'; break;
+      case 'auth/too-many-requests': errorMessage = 'Too many tries. Wait a minute and try again.'; break;
       default: errorMessage += err.message;
     }
-    if (msg) { msg.textContent = errorMessage; msg.className = 'form-message error'; msg.style.display = 'block'; }
+    setRegisterMessage(errorMessage);
   } finally {
-    if (btn) { btn.textContent = 'Create Account'; btn.disabled = false; }
+    if (btn) { btn.textContent = 'Create account'; btn.disabled = false; }
   }
+};
+
+window.verifyRegisterCode = async function (event) {
+  if (event) event.preventDefault();
+  const input = document.getElementById('register-code');
+  const btn = document.getElementById('register-verify-btn');
+  const code = String(input?.value || '').replace(/\D/g, '');
+
+  if (!pendingRegistration?.email) {
+    setRegisterMessage('Enter your email and password again.');
+    hideRegisterCodeStep();
+    return;
+  }
+  if (code.length < 6) {
+    setRegisterMessage('Enter the code from the email.');
+    if (input) input.focus();
+    return;
+  }
+
+  try {
+    if (btn) { btn.textContent = 'Checking code...'; btn.disabled = true; }
+    const cred = await verifySignupCode(pendingRegistration.email, code);
+    if (btn) btn.textContent = 'Finishing...';
+    await finishRegistration(cred.user, pendingRegistration.username, pendingRegistration.email);
+    pendingRegistration = null;
+    hideRegisterCodeStep();
+    setRegisterMessage('Email verified. Welcome to TitanNetwork!', 'success');
+    setTimeout(() => { window.closeAuthModal(); }, 1500);
+  } catch (err) {
+    const messages = {
+      'auth/otp-expired': 'This code is wrong or expired. Send a new code.',
+      'auth/invalid-otp': 'Wrong code. Check the email and try again.',
+      'auth/too-many-requests': 'Too many tries. Wait a minute and try again.'
+    };
+    setRegisterMessage(messages[err.code] || `Could not verify the code. ${err.message}`);
+  } finally {
+    if (btn) { btn.textContent = 'Verify email'; btn.disabled = false; }
+  }
+};
+
+window.resendRegisterCode = async function (event) {
+  if (event) event.preventDefault();
+  if (!pendingRegistration?.email) return;
+  const btn = document.getElementById('register-resend-btn');
+  if (btn?.disabled) return;
+
+  try {
+    if (btn) { btn.disabled = true; btn.textContent = 'Sending...'; }
+    await resendSignupCode(pendingRegistration.email);
+    setRegisterMessage('A new code is on its way.', 'success');
+    startResendCooldown(60);
+  } catch (err) {
+    setRegisterMessage(
+      err.code === 'auth/too-many-requests'
+        ? 'Wait a minute before you ask for another code.'
+        : `Could not send a new code. ${err.message}`
+    );
+    if (btn) { btn.disabled = false; btn.textContent = 'Send a new code'; }
+  }
+};
+
+window.cancelRegisterCode = function (event) {
+  if (event) event.preventDefault();
+  pendingRegistration = null;
+  hideRegisterCodeStep();
+  setRegisterMessage('');
+  const emailInput = document.getElementById('register-email');
+  if (emailInput) emailInput.focus();
+};
+
+window.openEmailCode = function (event) {
+  if (event) event.preventDefault();
+  const email = document.getElementById('login-email')?.value.trim();
+  if (!email) return;
+  pendingRegistration = { username: '', email };
+  window.switchAuthTab('register');
+  setRegisterMessage('Enter the code from your sign-up email. You can ask for a new code below.', 'success');
 };
 
 window.googleLogin = async function (event) {
@@ -524,6 +698,26 @@ export function initNavbar() {
   }
   highlightActiveLink();
 
+  // Auth forms and the code input must bind every call for the same reason.
+  const loginForm = document.getElementById('login-form');
+  const registerForm = document.getElementById('register-form');
+  if (loginForm) loginForm.onsubmit = window.login;
+  if (registerForm) registerForm.onsubmit = window.register;
+
+  const codeInput = document.getElementById('register-code');
+  if (codeInput) {
+    codeInput.oninput = () => {
+      codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 10);
+    };
+  }
+
+  const authModal = document.getElementById('auth-modal');
+  if (authModal) {
+    authModal.onclick = (e) => {
+      if (e.target === authModal) window.closeAuthModal();
+    };
+  }
+
   if (navbarInitialized) return;
   navbarInitialized = true;
 
@@ -548,20 +742,6 @@ export function initNavbar() {
       if (navLinks) navLinks.classList.remove('active');
     }
   });
-
-  // Auth modal form submissions
-  const loginForm = document.getElementById('login-form');
-  const registerForm = document.getElementById('register-form');
-  if (loginForm) loginForm.onsubmit = window.login;
-  if (registerForm) registerForm.onsubmit = window.register;
-
-  // Close auth modal on backdrop click
-  const authModal = document.getElementById('auth-modal');
-  if (authModal) {
-    authModal.addEventListener('click', (e) => {
-      if (e.target === authModal) window.closeAuthModal();
-    });
-  }
 
 }
 
@@ -613,10 +793,13 @@ document.addEventListener('DOMContentLoaded', async () => {
       const response = await fetch('navbar-template.html', { cache: 'no-store' });
       if (response.ok) {
         placeholder.innerHTML = await response.text();
-        // Some pages ship their own login box. Keep one, not two.
+        // Some pages ship their own login box. Keep the shared template one so
+        // every page has the same form, including the email code step.
         const injectedModal = placeholder.querySelector('#auth-modal');
-        if (injectedModal && document.querySelectorAll('#auth-modal').length > 1) {
-          injectedModal.remove();
+        if (injectedModal) {
+          document.querySelectorAll('#auth-modal').forEach((modal) => {
+            if (modal !== injectedModal) modal.remove();
+          });
         }
       }
     } catch (err) {

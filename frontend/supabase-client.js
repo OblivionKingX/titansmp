@@ -38,7 +38,9 @@ const AUTH_ERROR_CODES = {
   invalid_credentials: 'auth/invalid-credential',
   invalid_grant: 'auth/invalid-credential',
   user_not_found: 'auth/user-not-found',
-  email_not_confirmed: 'auth/user-not-found',
+  email_not_confirmed: 'auth/email-not-confirmed',
+  otp_expired: 'auth/otp-expired',
+  invalid_otp: 'auth/invalid-otp',
   weak_password: 'auth/weak-password',
   user_already_exists: 'auth/email-already-in-use',
   email_exists: 'auth/email-already-in-use',
@@ -115,7 +117,9 @@ export const auth = {
   onAuthStateChanged(_a, maybeCb) { return onAuthStateChanged(_a, maybeCb); },
   signOut() { return signOut(); },
   signInWithEmailAndPassword(_a, email, password) { return signInWithEmailAndPassword(_a, email, password); },
-  createUserWithEmailAndPassword(_a, email, password) { return createUserWithEmailAndPassword(_a, email, password); },
+  createUserWithEmailAndPassword(_a, email, password, metadata) { return createUserWithEmailAndPassword(_a, email, password, metadata); },
+  verifySignupCode(email, token) { return verifySignupCode(email, token); },
+  resendSignupCode(email) { return resendSignupCode(email); },
   updateProfile(user, profile) { return updateProfile(user, profile); },
   signInWithPopup(_a, provider) { return signInWithPopup(_a, provider); },
   get currentUserToken() { return currentSession?.access_token || null; }
@@ -138,11 +142,28 @@ export async function signInWithEmailAndPassword(_auth, email, password) {
   return { user: currentUser, credential: data };
 }
 
-export async function createUserWithEmailAndPassword(_auth, email, password) {
-  const { data, error } = await supabase.auth.signUp({ email, password });
+export async function createUserWithEmailAndPassword(_auth, email, password, metadata = {}) {
+  const options = Object.keys(metadata).length ? { data: metadata } : undefined;
+  const { data, error } = await supabase.auth.signUp({ email, password, options });
   if (error) throw authError(error);
   await refreshSession();
   return { user: toUser(data.user), session: data.session };
+}
+
+// Check the code from the "Confirm sign up" email. On success Supabase
+// returns a session, so the new account is signed in and can save its profile.
+export async function verifySignupCode(email, token) {
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'signup' });
+  if (error) throw authError(error);
+  await refreshSession();
+  return { user: toUser(data.user), session: data.session };
+}
+
+// Send the sign-up code again. Supabase limits this to one mail each minute.
+export async function resendSignupCode(email) {
+  const { error } = await supabase.auth.resend({ type: 'signup', email });
+  if (error) throw authError(error);
+  return true;
 }
 
 export async function updateProfile(user, profile) {

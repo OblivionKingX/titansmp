@@ -1101,6 +1101,70 @@ label {
   height: 18px;
 }
 
+/* Sign-up code step */
+.auth-code-step[hidden] {
+  display: none;
+}
+
+.auth-code-lead {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--tb-text-2);
+}
+
+.auth-code-lead strong {
+  color: var(--tb-text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.auth-code-step .btn {
+  width: 100%;
+}
+
+.auth-code-input {
+  text-align: center;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: 10px;
+  padding-left: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.auth-code-hint {
+  display: block;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--tb-text-3);
+}
+
+.auth-link-btn {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 6px;
+  background: none;
+  border: 0;
+  color: var(--tb-text-2);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.auth-link-btn:hover {
+  color: var(--tb-text);
+}
+
+.auth-link-btn:disabled {
+  color: var(--tb-text-3);
+  cursor: default;
+  text-decoration: none;
+}
+
 /* ---------- Store ---------- */
 
 .shop-section-header {

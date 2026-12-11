@@ -25,7 +25,8 @@ Done and tested on the live project:
 - `schema.sql` applied: 25 tables, RLS on all of them, triggers, RPCs,
   18 tables in the Realtime publication, public `avatars` bucket.
 - Auth: site URL `https://titannetwork.eu`, redirect allow list for the live
-  site and local dev, **Confirm email off** (sign-up logs you in).
+  site and local dev. **Confirm email is off** until you finish the free code
+  setup below; without it, sign-up logs the player in directly.
 - Owner rows in `email_roles`, profiles backfilled for accounts made before
   the trigger existed.
 - Browser test on a local copy of the pages: register in the modal, bio and
@@ -50,6 +51,42 @@ Still to do, by hand:
    which is rate limited. Add SMTP for real traffic.
 3. Move the old Firebase data (section 5) and deploy the webhook function
    (section 6).
+
+## 2b. Free email verification code
+
+The sign-up form asks for a code from the email before the new account can log in.
+The site code is ready. The mail service costs $0. Do these steps once:
+
+1. **Verify the sending domain in Resend.** Open
+   <https://resend.com/domains>, add `titannetwork.eu`, then add the SPF and
+   DKIM records it shows at your DNS host. Wait until the status is
+   **Verified**. The free plan sends 3,000 mails a month (100 a day).
+2. **Connect Resend to Supabase.** Open
+   <https://supabase.com/dashboard/project/xlxnmitnwqzvkccodeyd/auth/smtp> and
+   turn on custom SMTP:
+   - Host: `smtp.resend.com`
+   - Port: `465` (SSL)
+   - Username: `resend`
+   - Password: your Resend API key (the `re_...` value)
+   - Sender email: `admin@titannetwork.eu`
+   - Sender name: `TitanNetwork`
+3. **Turn on the code.** Open
+   <https://supabase.com/dashboard/project/xlxnmitnwqzvkccodeyd/auth/providers>
+   and turn on **Confirm email** for the Email provider. Set the OTP expiry to
+   900 seconds (15 minutes). Keep the resend wait at 60 seconds.
+4. **Change the mail text.** Open
+   <https://supabase.com/dashboard/project/xlxnmitnwqzvkccodeyd/auth/templates>
+   and edit **Confirm sign up**. Paste the file
+   `supabase/email-templates/confirm-signup.html`. Use the subject
+   `Your TitanNetwork verification code`.
+5. **Test.** Register with a real address, read the code, enter it in the
+   form, then log in. A wrong or old code shows an error and does not create
+   a usable session.
+
+Until step 3 is done the form keeps the old flow and no code is sent. A
+player cannot log in before the code is correct once confirm email is on.
+The built-in Supabase mailer can test one or two mails before step 2, but it
+is slow and is not for real traffic.
 
 ## 1. Restore the project
 

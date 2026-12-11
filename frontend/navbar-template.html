@@ -94,23 +94,36 @@
     </form>
     <form id="register-form" class="auth-form">
       <div id="register-message" class="form-message"></div>
-      <div class="form-group">
-        <label for="register-username">Your Minecraft Username</label>
-        <input id="register-username" type="text" class="form-control" placeholder="Your Minecraft Username" minlength="3" maxlength="20" required>
+      <div id="register-fields">
+        <div class="form-group">
+          <label for="register-username">Your Minecraft Username</label>
+          <input id="register-username" type="text" class="form-control" placeholder="Your Minecraft Username" minlength="3" maxlength="20" required>
+        </div>
+        <div class="form-group">
+          <label for="register-email">Email</label>
+          <input id="register-email" type="email" class="form-control" placeholder="Enter your email" required>
+        </div>
+        <div class="form-group">
+          <label for="register-password">Password</label>
+          <input id="register-password" type="password" class="form-control" placeholder="Create a password" minlength="6" required>
+        </div>
+        <div class="form-group">
+          <label for="register-confirm-password">Confirm Password</label>
+          <input id="register-confirm-password" type="password" class="form-control" placeholder="Re-enter your password" minlength="6" required>
+        </div>
+        <button id="register-btn" class="btn btn-primary" type="submit">Create account</button>
       </div>
-      <div class="form-group">
-        <label for="register-email">Email</label>
-        <input id="register-email" type="email" class="form-control" placeholder="Enter your email" required>
+      <div id="register-code-step" class="auth-code-step" hidden>
+        <p class="auth-code-lead">Enter the code we sent to <strong id="register-code-email"></strong>.</p>
+        <div class="form-group">
+          <label for="register-code">Verification code</label>
+          <input id="register-code" type="text" class="form-control auth-code-input" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6,10}" maxlength="10" placeholder="000000" aria-describedby="register-code-hint">
+          <span id="register-code-hint" class="auth-code-hint">The code expires in 1 hour. Check your spam folder if you do not see the email.</span>
+        </div>
+        <button id="register-verify-btn" class="btn btn-primary" type="button" onclick="window.verifyRegisterCode(event)">Verify email</button>
+        <button id="register-resend-btn" class="auth-link-btn" type="button" onclick="window.resendRegisterCode(event)">Send a new code</button>
+        <button id="register-back-btn" class="auth-link-btn" type="button" onclick="window.cancelRegisterCode(event)">Use a different email</button>
       </div>
-      <div class="form-group">
-        <label for="register-password">Password</label>
-        <input id="register-password" type="password" class="form-control" placeholder="Create a password" minlength="6" required>
-      </div>
-      <div class="form-group">
-        <label for="register-confirm-password">Confirm Password</label>
-        <input id="register-confirm-password" type="password" class="form-control" placeholder="Re-enter your password" minlength="6" required>
-      </div>
-      <button id="register-btn" class="btn btn-primary" type="submit">Create account</button>
       <div class="auth-or">or</div>
       <button class="btn btn-secondary google-btn" type="button" onclick="window.googleLogin(event)">
         <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="" style="width:20px;">

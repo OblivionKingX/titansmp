@@ -1781,10 +1781,16 @@
       status.style.color = '#aaa';
 
       try {
+        const authToken = window.supabaseApp?.auth?.session?.access_token || '';
+        const sendHeaders = {
+          'Content-Type': 'application/json',
+          ...(authToken ? { Authorization: `Bearer ${authToken}` } : {})
+        };
+
         // Try the standard Netlify path first
         let res = await fetch('/.netlify/functions/send-email', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: sendHeaders,
           body: JSON.stringify({
             to: recipients,
             subject: subject,
@@ -1799,7 +1805,7 @@
           console.log("Standard path failed, trying alternative /functions/ path...");
           res = await fetch('/functions/send-email', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: sendHeaders,
             body: JSON.stringify({
               to: recipients,
               subject: subject,
