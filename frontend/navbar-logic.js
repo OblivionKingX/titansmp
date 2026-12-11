@@ -144,7 +144,6 @@ function showRegisterCodeStep(email, cooldown = true) {
   if (cooldown) startResendCooldown(60);
   else resetResendButton();
 }
-window.showRegisterCodeStep = showRegisterCodeStep;
 
 function hideRegisterCodeStep() {
   const fields = document.getElementById('register-fields');
@@ -271,7 +270,6 @@ window.verifyRegisterCode = async function (event) {
     if (btn) btn.textContent = 'Finishing...';
     await finishRegistration(cred.user, pendingRegistration.username, pendingRegistration.email);
     pendingRegistration = null;
-    hideRegisterCodeStep();
     setRegisterMessage('Email verified. Welcome to TitanNetwork!', 'success');
     setTimeout(() => { window.closeAuthModal(); }, 1500);
   } catch (err) {
@@ -702,12 +700,29 @@ export function initNavbar() {
   const loginForm = document.getElementById('login-form');
   const registerForm = document.getElementById('register-form');
   if (loginForm) loginForm.onsubmit = window.login;
-  if (registerForm) registerForm.onsubmit = window.register;
+  if (registerForm) {
+    // The same form holds the fields and the code step. The submit button is
+    // hidden in code mode, so Enter must check the code, not sign up again.
+    registerForm.onsubmit = (event) => {
+      const step = document.getElementById('register-code-step');
+      if (step && !step.hidden) {
+        window.verifyRegisterCode(event);
+        return;
+      }
+      window.register(event);
+    };
+  }
 
   const codeInput = document.getElementById('register-code');
   if (codeInput) {
     codeInput.oninput = () => {
       codeInput.value = codeInput.value.replace(/\D/g, '').slice(0, 10);
+    };
+    codeInput.onkeydown = (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        window.verifyRegisterCode();
+      }
     };
   }
 

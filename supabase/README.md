@@ -52,7 +52,7 @@ Still to do, by hand:
 3. Move the old Firebase data (section 5) and deploy the webhook function
    (section 6).
 
-## 2b. Free email verification code
+## Free email verification code
 
 The sign-up form asks for a code from the email before the new account can log in.
 The site code is ready. The mail service costs $0. Do these steps once:
@@ -72,21 +72,25 @@ The site code is ready. The mail service costs $0. Do these steps once:
    - Sender name: `TitanNetwork`
 3. **Turn on the code.** Open
    <https://supabase.com/dashboard/project/xlxnmitnwqzvkccodeyd/auth/providers>
-   and turn on **Confirm email** for the Email provider. Set the OTP expiry to
-   900 seconds (15 minutes). Keep the resend wait at 60 seconds.
+   and turn on **Confirm email** for the Email provider. Keep the OTP expiry at
+   3600 seconds (1 hour) and the resend wait at 60 seconds.
 4. **Change the mail text.** Open
    <https://supabase.com/dashboard/project/xlxnmitnwqzvkccodeyd/auth/templates>
    and edit **Confirm sign up**. Paste the file
    `supabase/email-templates/confirm-signup.html`. Use the subject
    `Your TitanNetwork verification code`.
 5. **Test.** Register with a real address, read the code, enter it in the
-   form, then log in. A wrong or old code shows an error and does not create
-   a usable session.
+   form. The form signs you in. A wrong or old code shows an error and does
+   not create a usable session.
 
 Until step 3 is done the form keeps the old flow and no code is sent. A
 player cannot log in before the code is correct once confirm email is on.
 The built-in Supabase mailer can test one or two mails before step 2, but it
 is slow and is not for real traffic.
+
+Supabase makes the account row at sign-up, before the code is typed. The row
+has no session, so the player cannot log in or use the site until the code is
+correct. The profile row waits in the database for that player.
 
 ## 1. Restore the project
 
@@ -135,9 +139,9 @@ Dashboard → **Authentication**:
    with `https://titannetwork.eu/**`, `http://localhost:3000/**`,
    `http://localhost:8888/**` and `http://127.0.0.1:8123/**` allowed.
    Add any other host you deploy to.
-2. **Providers → Email**: turn **Confirm email** off if you want the current
-   "register and you are logged in" flow. Leave it on if you prefer a
-   confirmation mail.
+2. **Providers → Email**: turn **Confirm email** on to use the code step in
+the section above. If it is off, sign-up logs the player in at once and
+sends no code.
 3. **Providers → Google**: add the Google client id and secret, and the
    `https://<project-ref>.supabase.co/auth/v1/callback` redirect URI in Google
    Cloud Console.
