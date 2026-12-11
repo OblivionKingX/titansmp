@@ -931,11 +931,7 @@
         document.getElementById('player-input').value = '';
         document.getElementById('reason-input').value = '';
         document.getElementById('player-info').textContent = '';
-        if (result.threadError) {
-          toast(`Saved as case ${caseId}. The staff forum post failed.`, 'error');
-        } else {
-          toast(`Saved. Case ${caseId} is in the staff forum.`);
-        }
+        toast(`Saved. Case ${caseId} is in the staff forum.`);
         if (caseId && navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(caseId).catch(() => {});
         }

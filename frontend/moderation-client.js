@@ -10,8 +10,6 @@ export const RANK_LEVEL = {
   user: 0, member: 0, player: 0
 };
 
-export const STAFF_FORUM_ID = 'moderate';
-
 // These ranks may read the staff-only forum. It matches public.is_staff().
 export const STAFF_FORUM_ROLES = [
   'owner', 'co-owner', 'coowner', 'admin', 'manager', 'moderator', 'mod',
@@ -60,17 +58,6 @@ function api() {
   return found;
 }
 
-// Read the current user's name once, for the staff forum post.
-export function currentStaffName() {
-  try {
-    const { auth } = api();
-    const user = auth && auth.currentUser;
-    return (user && (user.displayName || user.email)) || 'Staff';
-  } catch (err) {
-    return 'Staff';
-  }
-}
-
 export async function uploadProof(file) {
   const { storage, sRef, uploadBytes, getDownloadURL } = api();
   if (!file) throw new Error('Upload the proof picture first.');
@@ -110,45 +97,7 @@ function compressImage(file, maxSize = 1600, quality = 0.85) {
   });
 }
 
-function caseTitle(input, caseId) {
-  const label = input.type === 'ban' ? 'Ban' : 'Mute';
-  return `[${label}] ${input.player} - case ${caseId}`.slice(0, 140);
-}
-
-function caseBody(input, caseId) {
-  const label = input.type === 'ban' ? 'Ban' : 'Mute';
-  const time = input.permanent ? 'Permanent' : durationText(input.durationMinutes);
-  return [
-    `[b]Case:[/b] ${caseId}`,
-    `[b]Action:[/b] ${label} - ${time}`,
-    `[b]Player:[/b] ${input.player}`,
-    `[b]Rule:[/b] ${input.reason}`,
-    `[b]Proof note:[/b] ${input.proofNote}`,
-    `[b]Staff:[/b] ${input.staffName || currentStaffName()}`,
-    '',
-    `[IMG]${input.proofUrl}[/IMG]`
-  ].join('\n');
-}
-
-// Copy the case into the staff-only forum. A failure here must not undo the
-// punishment, so the caller gets the error text back and shows a warning.
-async function postStaffCase(caseId, input) {
-  const { db, ref, push, auth } = api();
-  const user = auth && auth.currentUser;
-  if (!user) throw new Error('The proof was saved, but you must be signed in to open a staff thread.');
-
-  await push(ref(db, `threads/${STAFF_FORUM_ID}`), {
-    title: caseTitle(input, caseId),
-    content: caseBody(input, caseId),
-    authorUid: user.uid,
-    authorName: input.staffName || currentStaffName(),
-    timestamp: Date.now(),
-    lastActivity: Date.now(),
-    lastAuthorUid: user.uid,
-    status: 'open'
-  });
-}
-
+// The database saves the case and opens the staff forum thread in one call.
 export async function issuePunishment(input) {
   const { supabase } = api();
   if (!input || !input.player) throw new Error('Enter the player name.');
@@ -169,16 +118,7 @@ export async function issuePunishment(input) {
   if (error) throw new Error(error.message || 'The punishment was not saved.');
 
   const caseId = (data && (data.caseId || data.id)) || '';
-  let threadError = '';
-  if (caseId) {
-    try {
-      await postStaffCase(caseId, input);
-    } catch (err) {
-      threadError = err.message || 'The staff forum post failed.';
-    }
-  }
-
-  return { caseId, threadError };
+  return { caseId, threadId: (data && data.threadId) || '' };
 }
 
 export async function liftPunishment(id) {

@@ -338,10 +338,8 @@ async function saveMiniPunishment() {
             const box = document.createElement('div');
             box.className = 'mini-mod-success';
             box.innerHTML = `Case <b>${escapeHtml(result.caseId || 'saved')}</b> is saved. ` +
-                (result.threadError
-                    ? `<span class="mini-mod-warn">The staff forum post failed: ${escapeHtml(result.threadError)}</span>`
-                    : 'The proof is in the staff forum.') +
-                ` <a href="threads.html?forum=moderate">Open the staff forum</a>.`;
+                'The proof is in the staff forum. ' +
+                `<a href="threads.html?forum=moderate">Open the staff forum</a>.`;
             panel.insertBefore(box, panel.children[1] || null);
         }
 

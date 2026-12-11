@@ -1302,6 +1302,7 @@ declare
   v_target     uuid;
   v_target_lvl integer;
   v_case_id    text;
+  v_thread_id  text;
   v_punish     public.punishments%rowtype;
   v_appeal     public.punishment_appeals%rowtype;
   v_decision   text;
@@ -1375,7 +1376,36 @@ begin
     )
     returning id into v_case_id;
 
-    return jsonb_build_object('success', true, 'id', v_case_id, 'caseId', v_case_id);
+    -- The case and its proof thread are one save. If the thread fails, the
+    -- whole call rolls back, so a case never exists without its evidence post.
+    insert into public.threads (
+      forum_id, title, content, author_uid, author_name, status
+    ) values (
+      'moderate',
+      left(format('[%s] %s - case %s',
+        case when v_type = 'ban' then 'Ban' else 'Mute' end,
+        v_name, v_case_id), 140),
+      format(E'[b]Case:[/b] %s\n[b]Action:[/b] %s - %s\n[b]Player:[/b] %s\n[b]Rule:[/b] %s\n[b]Proof note:[/b] %s\n[b]Staff:[/b] %s\n\n[IMG]%s[/IMG]',
+        v_case_id,
+        case when v_type = 'ban' then 'Ban' else 'Mute' end,
+        case
+          when v_permanent then 'Permanent'
+          when v_minutes = 1 then '1 minute'
+          when v_minutes < 60 then v_minutes || ' minutes'
+          when v_minutes < 1440 and round(v_minutes / 60.0) = 1 then '1 hour'
+          when v_minutes < 1440 then round(v_minutes / 60.0) || ' hours'
+          when round(v_minutes / 1440.0) = 1 then '1 day'
+          else round(v_minutes / 1440.0) || ' days'
+        end,
+        v_name, v_reason, v_note, public.my_staff_name(), v_proof
+      ),
+      v_uid, public.my_staff_name(), 'open'
+    )
+    returning id into v_thread_id;
+
+    return jsonb_build_object(
+      'success', true, 'id', v_case_id, 'caseId', v_case_id, 'threadId', v_thread_id
+    );
   end if;
 
   if p_action = 'lift' then
