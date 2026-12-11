@@ -2661,57 +2661,7 @@ footer {
 }
 
 
-/* ---------- How to join ---------- */
-
-.join-band {
-  grid-column: 1 / -1;
-  min-width: 0;
-  padding: 26px;
-  background: linear-gradient(135deg, rgba(233, 185, 73, 0.055), transparent 42%), var(--tb-card);
-  border: 1px solid var(--tb-line);
-  border-radius: 8px;
-}
-
-.join-band__top {
-  display: grid;
-  grid-template-columns: minmax(180px, 220px) minmax(0, 1fr);
-  gap: 20px 32px;
-  align-items: start;
-}
-
-.join-band__title {
-  margin: 2px 0 8px;
-  font-size: 25px;
-  line-height: 1.15;
-  color: var(--tb-text);
-}
-
-.join-band__lead {
-  margin: 0;
-  max-width: 32ch;
-  font-size: 14px;
-  line-height: 1.55;
-  color: var(--tb-text-2);
-}
-
-.join-band__steps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.join-step {
-  display: flex;
-  min-width: 0;
-  gap: 10px;
-  padding: 14px;
-  background: var(--tb-raised);
-  border: 1px solid var(--tb-line);
-  border-radius: 8px;
-}
+/* ---------- Join window ---------- */
 
 .join-step-num {
   display: grid;
@@ -2727,61 +2677,9 @@ footer {
   font-weight: 700;
 }
 
-.join-step h3 {
-  margin: 0 0 4px;
-  font-size: 13px;
-  line-height: 1.25;
-  color: var(--tb-text);
-}
-
-.join-step p {
-  margin: 0;
-  font-size: 12px;
-  line-height: 1.45;
-  color: var(--tb-text-2);
-}
-
-.join-step strong,
 .join-modal__steps strong {
   color: var(--tb-text);
   font-weight: 600;
-}
-
-.join-band__address {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px 14px;
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--tb-line);
-}
-
-.join-address {
-  display: flex;
-  align-items: baseline;
-  flex: 1 1 260px;
-  flex-wrap: wrap;
-  gap: 6px 10px;
-  min-width: 0;
-}
-
-.join-address__label {
-  font-family: var(--tb-mono);
-  font-size: 10px;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--tb-text-3);
-}
-
-.join-address__ip {
-  padding: 6px 10px;
-  background: var(--tb-deep);
-  border: 1px solid var(--tb-line);
-  border-radius: 6px;
-  font-family: var(--tb-mono);
-  font-size: 13px;
-  color: var(--tb-text);
 }
 
 .join-copy-btn {
@@ -2814,27 +2712,6 @@ footer {
   background: var(--tb-ok);
   border-color: var(--tb-ok);
   color: #0d1a09;
-}
-
-.join-band__links {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-left: auto;
-}
-
-.join-band__links a {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--tb-text-2);
-  font-size: 12.5px;
-  text-decoration: none;
-}
-
-.join-band__links a:hover,
-.join-band__links a:focus-visible {
-  color: var(--tb-accent);
 }
 
 /* The join window opens from every Play now button. */
@@ -3046,48 +2923,6 @@ footer {
 .join-modal__links a:hover,
 .join-modal__links a:focus-visible {
   color: var(--tb-text);
-}
-
-@media (max-width: 900px) {
-  .join-band {
-    padding: 22px;
-  }
-
-  .join-band__top {
-    grid-template-columns: 1fr;
-    gap: 14px;
-  }
-
-  .join-band__lead {
-    max-width: none;
-  }
-}
-
-@media (max-width: 720px) {
-  .join-band {
-    padding: 18px;
-  }
-
-  .join-band__steps {
-    grid-template-columns: 1fr;
-  }
-
-  .join-band__address {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .join-address {
-    flex: 0 0 auto;
-  }
-
-  .join-copy-btn {
-    width: 100%;
-  }
-
-  .join-band__links {
-    margin-left: 0;
-  }
 }
 
 @media (max-width: 520px) {
