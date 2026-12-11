@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', () => {
     updateEditButton();
 
     // Inject Navbar
-    fetch('navbar-template.html')
+    fetch('navbar-template.html', { cache: 'no-store' })
         .then(res => res.text())
         .then(html => {
             const placeholder = document.getElementById('navbar-placeholder');

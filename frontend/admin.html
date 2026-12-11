@@ -1544,28 +1544,32 @@
           }
         }
 
+        const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const safeEmail = String(u.email || '').replace(/[^A-Za-z0-9@._+-]/g, '');
+        const safeUid = String(u.uid || '').replace(/[^A-Za-z0-9_-]/g, '');
+
         return `
         <tr style="${isGameOnly ? 'opacity: 0.7; font-style: italic;' : ''}">
           <td style="text-align: center;">
-            ${u.email ? `<input type="checkbox" class="user-select-check" value="${u.email}" onchange="updateSelectedCount()">` : ''}
+            ${u.email ? `<input type="checkbox" class="user-select-check" value="${esc(u.email)}" onchange="updateSelectedCount()">` : ''}
           </td>
-          <td class="uid-cell" title="${u.uid}">${u.uid.startsWith('mc_') ? '—' : u.uid.slice(0, 10) + '...'}</td>
-          <td class="email-cell">${u.email || '<em style="color:#555">not registered</em>'}</td>
-          <td style="color:var(--accent); font-weight:600;">${u.username || '<em style="color:#555">none</em>'}</td>
+          <td class="uid-cell" title="${esc(u.uid)}">${u.uid.startsWith('mc_') ? '—' : esc(u.uid.slice(0, 10)) + '...'}</td>
+          <td class="email-cell">${esc(u.email) || '<em style="color:#555">not registered</em>'}</td>
+          <td style="color:var(--accent); font-weight:600;">${esc(u.username) || '<em style="color:#555">none</em>'}</td>
           <td>${isGameOnly ? '<span class="role-badge" style="opacity:0.5">PLAYER</span>' : getRoleBadge(u)}</td>
           <td><div class="player-rank-badge" style="font-size: 0.8rem;">${formattedMcRank}</div></td>
           <td class="action-cell">
             ${!isMe && !isGameOnly ? `
-              <button class="inline-btn" style="background: #6366f1; color: white;" onclick="openQuickEmail('${u.email}')" title="Email User">
+              <button class="inline-btn" style="background: #6366f1; color: white;" onclick="openQuickEmail('${safeEmail}')" title="Email User">
                 <i class="fas fa-envelope"></i>
               </button>
-              <button class="inline-btn promote" onclick="quickRole('${u.uid}', '${nextUp}')" title="Promote to ${nextUp}">
+              <button class="inline-btn promote" onclick="quickRole('${safeUid}', '${nextUp}')" title="Promote to ${nextUp}">
                 ↑ ${nextUp}
               </button>
-              <button class="inline-btn demote" onclick="quickRole('${u.uid}', 'user')" title="Demote to user">
+              <button class="inline-btn demote" onclick="quickRole('${safeUid}', 'user')" title="Demote to user">
                 ↓ User
               </button>
-              ${u.role !== 'banned' ? `<button class="inline-btn demote" style="background:#ff1744;" onclick="quickRole('${u.uid}', 'banned')" title="Ban user">🚫 Ban</button>` : `<button class="inline-btn promote" onclick="quickRole('${u.uid}', 'user')" title="Unban user">Unban</button>`}
+              ${u.role !== 'banned' ? `<button class="inline-btn demote" style="background:#ff1744;" onclick="quickRole('${safeUid}', 'banned')" title="Ban user">🚫 Ban</button>` : `<button class="inline-btn promote" onclick="quickRole('${safeUid}', 'user')" title="Unban user">Unban</button>`}
             ` : isGameOnly ? '<span style="color:#555;font-size:0.8rem">Register to manage</span>' : '<span style="color:#555;font-size:0.8rem">(you)</span>'}
           </td>
         </tr>

@@ -1,6 +1,6 @@
 import './supabase-global.js?v=20261210b';
 import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261210b";
-import { getUserMetadata, renderBadges, incrementUserMessageCount } from "./user-metadata-logic.js?v=20261210b";
+import { getUserMetadata, renderBadges, incrementUserMessageCount, escapeHtml } from "./user-metadata-logic.js?v=20261210b";
 
 // Access globally initialized Firebase services and functions
 const { 
@@ -121,9 +121,9 @@ function loadForumData() {
         const badgesHtml = renderBadges(meta);
 
         latestEl.innerHTML = `
-          <a href="post.html?forum=${forumId}&thread=${threadId}" class="latest-title">${latestTitle}</a>
+          <a href="post.html?forum=${encodeURIComponent(forumId)}&thread=${encodeURIComponent(threadId)}" class="latest-title">${escapeHtml(latestTitle)}</a>
           <span class="latest-meta" style="display: flex; align-items: center; gap: 5px; flex-wrap: wrap;">
-            Started by <span class="latest-author">${authorName}</span> ${badgesHtml}
+            Started by <span class="latest-author">${escapeHtml(authorName)}</span> ${badgesHtml}
           </span>
           <span class="latest-meta">Last active: ${getTimeAgo(latestTimestamp)}</span>
         `;

@@ -3,7 +3,7 @@ import { getAuth, onAuthStateChanged, signOut } from "./supabase-global.js?v=202
 import { getFirestore, doc, getDoc, setDoc, serverTimestamp as fsTimestamp } from './supabase-global.js?v=20261210b';
 import './supabase-global.js?v=20261210b';
 import { updateUIForUser, initNavbar } from "./navbar-logic.js?v=20261210b";
-import { getUserMetadata, incrementUserMessageCount, renderBadges } from "./user-metadata-logic.js?v=20261210b";
+import { getUserMetadata, incrementUserMessageCount, renderBadges, safeImageUrl } from "./user-metadata-logic.js?v=20261210b";
 import { initProfileCardTriggers } from "./profile-card-logic.js?v=20261210b";
 
 const { auth, db, fs } = window.supabaseApp;
@@ -273,7 +273,8 @@ async function createPostElement(post, postId, isOP, allPosts = {}) {
   wrapper.id = `wrapper-${postId}`;
 
   const meta = await getUserMetadata(post.authorUid);
-  const pfpUrl = meta.pfpUrl;
+  const pfpUrl = safeImageUrl(meta.pfpUrl, 'supreme_logo1.webp');
+  const banner = safeImageUrl(meta.bannerUrl);
   const rank = meta.rank;
   const joined = meta.joined;
   const msgs = meta.messageCount;
@@ -318,7 +319,7 @@ async function createPostElement(post, postId, isOP, allPosts = {}) {
       if (isOP && post.type === 'news_sync' && post.featuredImage) {
           bodyContent = `
             <div class="news-forum-header" style="margin-bottom: 20px;">
-                <img src="${post.featuredImage}" style="width: 100%; max-height: 400px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-color);">
+                <img src="${safeImageUrl(post.featuredImage, 'supreme_logo1.webp')}" style="width: 100%; max-height: 400px; object-fit: cover; border-radius: 8px; border: 1px solid var(--border-color);">
             </div>
             ${bodyContent}
           `;
@@ -329,8 +330,8 @@ async function createPostElement(post, postId, isOP, allPosts = {}) {
 
       postCard.id = `post-${postId}`;
       postCard.innerHTML = `
-        <div class="post-sidebar" data-author-uid="${post.authorUid}">
-          ${meta.bannerUrl ? `<div class="post-author-banner" style="background-image: url('${meta.bannerUrl}')"></div>` : ''}
+        <div class="post-sidebar" data-author-uid="${escapeHtml(post.authorUid || '')}">
+          ${banner ? `<div class="post-author-banner" style="background-image: url('${banner}')"></div>` : ''}
           <img src="${pfpUrl}" class="post-author-pfp" alt="Avatar" tabindex="0" role="button" aria-label="Open profile preview" style="cursor: pointer;">
           <div class="post-author-info">
             <span class="post-author-name" tabindex="0" role="button" style="cursor: pointer;">${escapeHtml(meta.username || post.authorName)}</span>

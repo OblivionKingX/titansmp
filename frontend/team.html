@@ -802,6 +802,14 @@
       }, 4000);
     }
 
+    const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const safeUrl = (v) => {
+      const url = String(v ?? '').trim();
+      if (/^data:image\/(png|jpe?g|gif|webp);base64,[a-z0-9+/=]+$/i.test(url)) return url;
+      if (/^https?:\/\/[^\s"'<>]+$/i.test(url)) return url;
+      return 'supreme_logo1.webp';
+    };
+
     let staffData = [];
     let onlineStaff = new Set();
     let isAdmin = false;
@@ -1030,15 +1038,17 @@
             card.dataset.userUid = m.uid;
           }
 
-          const deleteBtnHtml = isAdmin ? `<div class="btn-delete" title="Remove from Team" onclick="event.stopPropagation(); window.deleteStaff('${m.uid}', '${m.username}')"><i class="fas fa-trash-alt"></i></div>` : '';
+          const safeUid = String(m.uid || '').replace(/[^A-Za-z0-9_-]/g, '');
+          const safeName = String(m.username || '').replace(/[^A-Za-z0-9 _.-]/g, '');
+          const deleteBtnHtml = isAdmin ? `<div class="btn-delete" title="Remove from Team" onclick="event.stopPropagation(); window.deleteStaff('${safeUid}', '${safeName}')"><i class="fas fa-trash-alt"></i></div>` : '';
 
           card.innerHTML = `
             <div class="avatar-wrapper">
-              <img src="${m.pfp}" alt="${m.username}" class="avatar-img" onerror="this.src='supreme_logo1.webp'">
+              <img src="${safeUrl(m.pfp)}" alt="${esc(m.username)}" class="avatar-img" onerror="this.src='supreme_logo1.webp'">
               <span class="status-dot ${isOnline ? 'online' : ''}"></span>
             </div>
             <div class="staff-info">
-              <span class="staff-name">${m.username}</span>
+              <span class="staff-name">${esc(m.username)}</span>
               <span class="staff-role-text">${m.role}</span>
             </div>
             ${deleteBtnHtml}

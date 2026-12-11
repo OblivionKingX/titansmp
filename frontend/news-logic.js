@@ -1,7 +1,7 @@
 import './supabase-global.js?v=20261210b';
 import { initNavbar } from './navbar-logic.js?v=20261210b';
 import { initProfileCardTriggers } from './profile-card-logic.js?v=20261210b';
-import { getUserMetadata, renderBadges, fetchUserPosts, incrementUserMessageCount } from './user-metadata-logic.js?v=20261210b';
+import { getUserMetadata, renderBadges, fetchUserPosts, incrementUserMessageCount, safeImageUrl } from './user-metadata-logic.js?v=20261210b';
 
 const { 
     auth, db, onAuthStateChanged, 
@@ -98,10 +98,10 @@ async function renderComments(replies) {
         const item = document.createElement('div');
         item.className = 'comment-item';
         item.innerHTML = `
-            <img src="${meta.pfpUrl || 'supreme_logo1.webp'}" class="comment-author-pfp" alt="Avatar">
+            <img src="${safeImageUrl(meta.pfpUrl, 'supreme_logo1.webp')}" class="comment-author-pfp" alt="Avatar">
             <div class="comment-content-area">
                 <div class="comment-meta">
-                    <span class="comment-author-name">${reply.authorName} ${renderBadges(meta)}</span>
+                    <span class="comment-author-name">${escapeHtml(reply.authorName)} ${renderBadges(meta)}</span>
                     <span class="comment-date">${getTimeAgo(reply.timestamp)}</span>
                 </div>
                 <div class="comment-text">${window.formatRichText(reply.content)}</div>
@@ -182,7 +182,7 @@ function renderArticle(article) {
     const categoryHtml = `<span class="badge-tag badge-${(article.category || 'announcement').toLowerCase()}">${(article.category || 'Announcement')}</span>`;
 
     const hasImage = article.featuredImage !== 'none';
-    const imageHtml = hasImage ? `<img src="${article.featuredImage || article.image || 'supreme_logo1.webp'}" class="full-article-image" alt="Featured">` : '';
+    const imageHtml = hasImage ? `<img src="${safeImageUrl(article.featuredImage || article.image, 'supreme_logo1.webp')}" class="full-article-image" alt="Featured">` : '';
 
     contentArea.innerHTML = `
         ${imageHtml}
@@ -191,7 +191,7 @@ function renderArticle(article) {
                 ${categoryHtml}
                 <span><i class="far fa-calendar-alt"></i> ${date}</span>
             </div>
-            <h1 class="full-article-title">${article.title}</h1>
+            <h1 class="full-article-title">${escapeHtml(article.title)}</h1>
             <div class="full-article-content">
                 ${formattedContent}
             </div>
@@ -203,15 +203,16 @@ function renderAuthorCard(meta, postCount) {
     const sidebar = document.getElementById('news-sidebar');
     const defaultAvatar = `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect width='64' height='64' rx='32' fill='#0b2a45'/><circle cx='32' cy='24' r='12' fill='#58c8ff'/><path d='M14 54c2-10 10-16 18-16s16 6 18 16' fill='#58c8ff'/></svg>`)}`;
 
-    const bannerCss = meta.bannerUrl ? ` style="background-image: url('${meta.bannerUrl}')"` : '';
+    const banner = safeImageUrl(meta.bannerUrl);
+    const bannerCss = banner ? ` style="background-image: url('${banner}')"` : '';
 
     sidebar.innerHTML = `
         <div class="author-card-label">Article Author</div>
         <div class="news-author-card">
-            <div class="news-author-banner${meta.bannerUrl ? '' : ' is-empty'}"${bannerCss}></div>
+            <div class="news-author-banner${banner ? '' : ' is-empty'}"${bannerCss}></div>
             <div class="news-author-body">
-                <img src="${meta.pfpUrl || defaultAvatar}" class="news-author-pfp" alt="Author" data-user-uid="${meta.uid || ''}" tabindex="0" role="button" aria-label="Open profile preview">
-                <div class="news-author-name" data-user-uid="${meta.uid || ''}" tabindex="0" role="button">${escapeHtml(meta.username || 'Admin')}</div>
+                <img src="${safeImageUrl(meta.pfpUrl, defaultAvatar)}" class="news-author-pfp" alt="Author" data-user-uid="${escapeHtml(meta.uid || '')}" tabindex="0" role="button" aria-label="Open profile preview">
+                <div class="news-author-name" data-user-uid="${escapeHtml(meta.uid || '')}" tabindex="0" role="button">${escapeHtml(meta.username || 'Admin')}</div>
                 <div class="news-author-ranks">${renderBadges(meta)}</div>
                 <div class="news-author-bio">${escapeHtml(meta.bio || 'TitanNetwork Staff Member')}</div>
                 <div class="news-author-stats">

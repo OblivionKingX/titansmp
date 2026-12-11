@@ -1,7 +1,7 @@
 import './supabase-global.js?v=20261210b';
 import { updateUIForUser, initNavbar } from './navbar-logic.js?v=20261210b';
 import { initProfileCardTriggers } from './profile-card-logic.js?v=20261210b';
-import { getUserMetadata } from './user-metadata-logic.js?v=20261210b';
+import { getUserMetadata, escapeHtml, safeImageUrl } from './user-metadata-logic.js?v=20261210b';
 
 // Access globally initialized Firebase services and functions
 const {
@@ -225,7 +225,7 @@ async function displayNews(newsData, isOwnerView = false) {
         year: 'numeric', month: 'short', day: 'numeric'
     });
     const fcategory = farticle.category || 'Announcement';
-    const fbadgeClass = 'badge-tag badge-' + fcategory.toLowerCase();
+    const fbadgeClass = 'badge-tag badge-' + fcategory.toLowerCase().replace(/[^a-z0-9-]/g, '');
     const showBadge = true;
     const fformattedDesc = window.formatRichText(farticle.description || farticle.content || '');
     const fauthorName = farticle.authorName || (farticle.author ? farticle.author.split('@')[0] : 'Admin');
@@ -240,15 +240,15 @@ async function displayNews(newsData, isOwnerView = false) {
                 <div class="news-post-item" data-id="${fid}">
                   <div class="news-card big-news-card">
                     <div class="featured-image-container">
-                      ${showBadge ? `<span class="${fbadgeClass}">${fcategory}</span>` : ''}
-                      <img src="${farticle.featuredImage || farticle.image || defaultPlaceholder}" 
+                      ${showBadge ? `<span class="${fbadgeClass}">${escapeHtml(fcategory)}</span>` : ''}
+                      <img src="${safeImageUrl(farticle.featuredImage || farticle.image, defaultPlaceholder)}" 
                            class="featured-image" 
-                           alt="${farticle.title}"
+                           alt="${escapeHtml(farticle.title)}"
                            onerror="this.src='${defaultPlaceholder}'">
                       ${isOwnerView ? `<button class="news-delete-btn" onclick="const e = arguments[0] || window.event; e.stopPropagation(); deleteNews('${fid}')" title="Delete News"><i class="fas fa-trash"></i></button>` : ''}
                       
                       <div class="news-card-body">
-                        <h3 class="news-title">${farticle.title}</h3>
+                        <h3 class="news-title">${escapeHtml(farticle.title)}</h3>
                         <div class="news-meta-inline">
                             <div class="news-date"><i class="far fa-calendar-alt"></i> ${fdate}</div>
                             <div class="news-comment-count" data-thread-id="${farticle.forumThreadId || ''}"><i class="far fa-comments"></i> <span class="count">0</span> Comments</div>
@@ -264,10 +264,10 @@ async function displayNews(newsData, isOwnerView = false) {
                         Read More <i class="fas fa-chevron-down"></i>
                       </button>` : ''}
                       <div class="news-author-footer">
-                        <img src="${defaultAvatarSvg}" class="news-author-avatar" data-author-uid="${fauthorUid}" alt="${fauthorName}">
+                        <img src="${defaultAvatarSvg}" class="news-author-avatar" data-author-uid="${escapeHtml(fauthorUid)}" alt="${escapeHtml(fauthorName)}">
                         <div class="author-details">
                           <span class="posted-by-label">Posted by</span>
-                          <span class="author-name-text">${fauthorName}</span>
+                          <span class="author-name-text">${escapeHtml(fauthorName)}</span>
                         </div>
                       </div>
                     </div>
@@ -282,13 +282,13 @@ async function displayNews(newsData, isOwnerView = false) {
                 <div class="news-post-item" data-id="${fid}">
                   <div class="news-card big-news-card text-only-mode" style="padding: 40px; background: var(--secondary-bg); border-radius: var(--radius-xl); border-left: 5px solid var(--accent-color);">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 20px;">
-                        ${showBadge ? `<span class="${fbadgeClass}" style="position: static;">${fcategory}</span>` : ''}
+                        ${showBadge ? `<span class="${fbadgeClass}" style="position: static;">${escapeHtml(fcategory)}</span>` : ''}
                         <div class="news-date" style="color: var(--text-secondary); font-size: 0.9rem; font-weight: 700; text-transform: uppercase;"><i class="far fa-calendar-alt"></i> ${fdate}</div>
                     </div>
                     
                     ${isOwnerView ? `<button class="news-delete-btn" style="top: 25px; right: 25px; position: absolute;" onclick="const e = arguments[0] || window.event; e.stopPropagation(); deleteNews('${fid}')" title="Delete News"><i class="fas fa-trash"></i></button>` : ''}
                     
-                    <h3 class="news-title" style="font-size: 2.2rem; color: #fff; margin-bottom: 20px; font-weight: 900; line-height: 1.2; text-shadow: none;">${farticle.title}</h3>
+                    <h3 class="news-title" style="font-size: 2.2rem; color: #fff; margin-bottom: 20px; font-weight: 900; line-height: 1.2; text-shadow: none;">${escapeHtml(farticle.title)}</h3>
                     
                     <div class="news-description-content ${fformattedDesc.length > 750 ? 'collapsed' : ''}" style="font-size: 1.15rem; line-height: 1.8; color: #cbd5e1; margin-bottom: 20px;">${fformattedDesc}</div>
                     
@@ -299,10 +299,10 @@ async function displayNews(newsData, isOwnerView = false) {
                     
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 30px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.05);">
                         <div class="news-author-footer" style="padding: 0; background: transparent; border: none; box-shadow: none;">
-                          <img src="${defaultAvatarSvg}" class="news-author-avatar" data-author-uid="${fauthorUid}" alt="${fauthorName}" style="width: 40px; height: 40px;">
+                          <img src="${defaultAvatarSvg}" class="news-author-avatar" data-author-uid="${escapeHtml(fauthorUid)}" alt="${escapeHtml(fauthorName)}" style="width: 40px; height: 40px;">
                           <div class="author-details">
                             <span class="posted-by-label" style="font-size: 0.65rem;">Posted by</span>
-                            <span class="author-name-text" style="font-size: 0.9rem; color: var(--accent-color);">${fauthorName}</span>
+                            <span class="author-name-text" style="font-size: 0.9rem; color: var(--accent-color);">${escapeHtml(fauthorName)}</span>
                           </div>
                         </div>
                         <div class="news-meta-inline" style="background: rgba(0,0,0,0.3); padding: 8px 16px; border-radius: 8px; font-size: 0.85rem;">
@@ -327,18 +327,18 @@ async function displayNews(newsData, isOwnerView = false) {
             const archiveHasImage = article.featuredImage !== 'none';
             const imgWrapper = archiveHasImage ? `
                     <div class="archive-image-wrapper">
-                        <img src="${article.featuredImage || article.image || defaultPlaceholder}" class="archive-thumbnail">
+                        <img src="${safeImageUrl(article.featuredImage || article.image, defaultPlaceholder)}" class="archive-thumbnail">
                     </div>
             ` : '';
             
             newsHTML += `
-                <div class="news-archive-item" onclick="window.location.href='news.html?id=${id}'">
+                <div class="news-archive-item" onclick="window.location.href='news.html?id=${encodeURIComponent(id)}'">
                     ${imgWrapper}
                     <div class="archive-info" ${archiveHasImage ? '' : 'style="width: 100%"'}>
-                        <span class="archive-title"><span class="badge-tag badge-${(article.category || 'announcement').toLowerCase()}" style="font-size:0.65rem;">${article.category || 'Announcement'}</span>${article.title}</span>
+                        <span class="archive-title"><span class="badge-tag badge-${(article.category || 'announcement').toLowerCase().replace(/[^a-z0-9-]/g, '')}" style="font-size:0.65rem;">${escapeHtml(article.category || 'Announcement')}</span>${escapeHtml(article.title)}</span>
                         <div class="archive-meta">
                             <span class="archive-date">${date}</span>
-                            <span class="archive-comments" data-thread-id="${article.forumThreadId || ''}"><i class="far fa-comments"></i> <span class="count">0</span></span>
+                            <span class="archive-comments" data-thread-id="${escapeHtml(article.forumThreadId || '')}"><i class="far fa-comments"></i> <span class="count">0</span></span>
                         </div>
                         <p class="archive-description">${snippet}</p>
                     </div>

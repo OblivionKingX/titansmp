@@ -12,7 +12,7 @@ let currentPlayersData = [];
 // Function to load the navbar from template
 async function loadNavbar() {
     try {
-        const response = await fetch('navbar-template.html');
+        const response = await fetch('navbar-template.html', { cache: 'no-store' });
         const html = await response.text();
         document.getElementById('navbar-placeholder').innerHTML = html;
         

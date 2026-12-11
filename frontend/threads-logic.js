@@ -234,7 +234,7 @@ function loadThreads() {
   });
 }
 
-import { getUserMetadata, renderBadges } from "./user-metadata-logic.js?v=20261210b";
+import { getUserMetadata, renderBadges, escapeHtml, safeImageUrl } from "./user-metadata-logic.js?v=20261210b";
 import { initProfileCardTriggers } from "./profile-card-logic.js?v=20261210b";
 
 async function renderThreads(threads) {
@@ -244,7 +244,7 @@ async function renderThreads(threads) {
   const threadPromises = threads.map(async (thread) => {
     const replyCount = thread.replies ? Object.keys(thread.replies).length : 0;
     const meta = await getUserMetadata(thread.authorUid);
-    const pfpUrl = meta?.pfpUrl || "https://cdn.pfps.gg/pfps/2331-minecraft-cat.png";
+    const pfpUrl = safeImageUrl(meta?.pfpUrl, "https://cdn.pfps.gg/pfps/2331-minecraft-cat.png");
     const badgesHtml = renderBadges(meta);
 
     const threadRow = document.createElement('a');
@@ -253,12 +253,13 @@ async function renderThreads(threads) {
 
     let statusHtml = '';
     if (thread.status) {
-      statusHtml = `<span style="padding: 2px 8px; border-radius: 4px; font-size:0.7rem; font-weight:800; background: var(--border-color); color: white; margin-left:10px;">${thread.status}</span>`;
+      statusHtml = `<span style="padding: 2px 8px; border-radius: 4px; font-size:0.7rem; font-weight:800; background: var(--border-color); color: white; margin-left:10px;">${escapeHtml(thread.status)}</span>`;
     }
 
     let categoryHtml = '';
     if (thread.category) {
-      categoryHtml = `<span class="badge-tag badge-${thread.category.toLowerCase()}">${thread.category}</span> `;
+      const categoryClass = String(thread.category).toLowerCase().replace(/[^a-z0-9-]/g, '');
+      categoryHtml = `<span class="badge-tag badge-${categoryClass}">${escapeHtml(thread.category)}</span> `;
     }
 
     // The last reply name follows the live profile name when we know the uid.
@@ -269,7 +270,7 @@ async function renderThreads(threads) {
     }
 
     threadRow.innerHTML = `
-      <div class="thread-avatar" data-user-uid="${thread.authorUid || ''}" tabindex="0" role="button" aria-label="Open profile preview">
+      <div class="thread-avatar" data-user-uid="${escapeHtml(thread.authorUid || '')}" tabindex="0" role="button" aria-label="Open profile preview">
         <img src="${pfpUrl}" alt="Avatar">
       </div>
       <div class="thread-info">
@@ -369,13 +370,6 @@ async function publishThread() {
 /**
  * Helpers
  */
-function escapeHtml(text) {
-  if (!text) return '';
-  const div = document.createElement('div');
-  div.textContent = text;
-  return div.innerHTML;
-}
-
 function getTimeAgo(timestamp) {
   if (!timestamp) return 'Just now';
   const now = Date.now();

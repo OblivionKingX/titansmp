@@ -509,10 +509,8 @@ export function initNavbar() {
     };
   });
 
-  if (navbarInitialized) return;
-  navbarInitialized = true;
-
-  // More button logic
+  // The More menu and the active link must bind on every call: the header can
+  // arrive after the first initNavbar().
   const moreBtn = document.getElementById('moreBtn');
   const moreMenu = document.getElementById('moreMenu');
   if (moreBtn && moreMenu) {
@@ -524,6 +522,10 @@ export function initNavbar() {
       closeUserMenu();
     };
   }
+  highlightActiveLink();
+
+  if (navbarInitialized) return;
+  navbarInitialized = true;
 
   // Global click handler to close menus
   document.addEventListener('click', (e) => {
@@ -561,8 +563,6 @@ export function initNavbar() {
     });
   }
 
-  // Highlight active link in the navigation
-  highlightActiveLink();
 }
 
 /**
@@ -610,7 +610,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const placeholder = document.getElementById('navbar-placeholder');
   if (placeholder && !placeholder.innerHTML.trim()) {
     try {
-      const response = await fetch('navbar-template.html');
+      const response = await fetch('navbar-template.html', { cache: 'no-store' });
       if (response.ok) {
         placeholder.innerHTML = await response.text();
         // Some pages ship their own login box. Keep one, not two.

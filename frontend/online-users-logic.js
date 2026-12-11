@@ -37,17 +37,22 @@ export async function initOnlineUsersWidgets() {
     `;
   }
 
-  async function renderList(container, entries, emptyText) {
+  async function renderList(container, entries, emptyText, onlyStaff = false) {
     if (!container) return;
-    if (!entries.length) {
-      container.innerHTML = `<p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">${escapeHtml(emptyText)}</p>`;
-      return;
-    }
     const metas = await Promise.all(
       entries.map((user) => getUserMetadata(user.uid).catch(() => null))
     );
-    container.innerHTML = entries
-      .map((user, index) => createHtmlForItem(user, metas[index]))
+    // A member can write an online-staff row. Only a real staff rank shows here.
+    const rows = entries
+      .map((user, index) => ({ user, meta: metas[index] }))
+      .filter(({ meta }) => !onlyStaff || STAFF_ROLES.includes(String(meta?.rank || '').toLowerCase()));
+
+    if (!rows.length) {
+      container.innerHTML = `<p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center; padding: 10px;">${escapeHtml(emptyText)}</p>`;
+      return;
+    }
+    container.innerHTML = rows
+      .map(({ user, meta }) => createHtmlForItem(user, meta))
       .join('');
   }
 
@@ -58,7 +63,7 @@ export async function initOnlineUsersWidgets() {
       const now = Date.now();
       const entries = Object.values(staffData)
         .filter((staff) => staff.lastSeen && (now - staff.lastSeen) <= 60000);
-      renderList(staffListContainer, entries, 'No staff online');
+      renderList(staffListContainer, entries, 'No staff online', true);
     });
   }
 
