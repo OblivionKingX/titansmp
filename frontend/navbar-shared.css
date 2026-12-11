@@ -347,6 +347,12 @@
   transition: all var(--transition-base);
 }
 
+/* The hidden attribute must win over the display above. A signed-in user
+   gets an inline display from the navbar script, which still wins. */
+.user-dropdown a[hidden] {
+  display: none;
+}
+
 .user-dropdown a:hover,
 .user-dropdown a:focus {
   background: var(--accent-color);

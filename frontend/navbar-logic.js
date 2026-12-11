@@ -862,10 +862,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   initNavbar();
   initCookieConsent();
 
-  // Re-sync UI state if auth is already resolved
-  if (auth.currentUser) {
-    updateUIForUser(auth.currentUser);
-  }
+  // Apply the guest state too. The auth event can fire before this template
+  // arrives, which would leave every account link visible to a guest.
+  updateUIForUser(auth.currentUser || null);
 });
 
 function initCookieConsent() {
