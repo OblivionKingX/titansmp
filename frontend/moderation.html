@@ -553,7 +553,7 @@
     </div>
     <div class="nav-right">
       <span class="nav-user" id="nav-user">Loading...</span>
-      <a href="admin.html" class="btn-nav" id="admin-link"><i class="fas fa-shield-alt"></i> Admin</a>
+      <a href="admin.html" class="btn-nav hidden" id="admin-link" hidden><i class="fas fa-shield-alt"></i> Admin</a>
       <a href="index.html" class="btn-nav"><i class="fas fa-home"></i> Home</a>
       <button class="btn-nav" type="button" id="logout-btn"><i class="fas fa-sign-out-alt"></i> Logout</button>
     </div>
@@ -711,6 +711,12 @@
       const navUser = document.getElementById('nav-user');
       const adminLink = document.getElementById('admin-link');
 
+      // The Admin link stays hidden until the rank check passes.
+      if (adminLink) {
+        adminLink.classList.add('hidden');
+        adminLink.hidden = true;
+      }
+
       if (!user) {
         window.location.href = 'index.html?needLogin=1';
         return;
@@ -755,7 +761,10 @@
         return;
       }
 
-      if (levelOf(role) < 80) adminLink.classList.add('hidden');
+      if (state.me.level >= 80 && adminLink) {
+        adminLink.classList.remove('hidden');
+        adminLink.hidden = false;
+      }
       panel.classList.remove('hidden');
       await Promise.all([loadCases(), loadAppeals()]);
     });
