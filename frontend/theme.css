@@ -1542,6 +1542,7 @@ body {
   color: var(--tb-text-3);
   font-size: 13px;
   line-height: 1.55;
+  text-align: left;
 }
 
 .site-footer__inner {
@@ -1650,12 +1651,18 @@ body {
   color: var(--tb-text);
   font-family: var(--tb-mono);
   font-size: 13px;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 
 .site-footer__domain {
-  margin: 0 !important;
+  margin: 0 0 14px !important;
+  color: var(--tb-text-2);
   font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.site-footer__col--play > :last-child {
+  margin-bottom: 0 !important;
 }
 
 .site-footer__domain a {
@@ -1702,6 +1709,11 @@ body {
 
   .site-footer__brand {
     grid-column: 1 / -1;
+  }
+
+  .site-footer__col a {
+    display: inline-block;
+    padding: 3px 0;
   }
 }
 
