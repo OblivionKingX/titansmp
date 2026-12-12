@@ -674,7 +674,13 @@ function formatPathRank(rank) {
  */
 export function toggleUserMenu() {
   const dropdown = document.getElementById('user-dropdown');
-  if (dropdown) dropdown.classList.toggle('active');
+  if (!dropdown) return;
+  const open = dropdown.classList.toggle('active');
+  // In the mobile panel the dropdown sits below the button. Scroll it into
+  // view so the login link is not left under the fold.
+  if (open && window.matchMedia('(max-width: 1050px)').matches) {
+    dropdown.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 /**
@@ -894,7 +900,8 @@ function initCookieConsent() {
       backdrop-filter: blur(8px);
       border-top: 1px solid rgba(239, 233, 222, 0.09);
       color: #efe9de;
-      z-index: 10000;
+      /* Below the open mobile menu, so the menu stays usable on a first visit */
+      z-index: 990;
       padding: 14px 20px;
       font-family: 'Space Grotesk', system-ui, sans-serif;
       font-size: 14px;

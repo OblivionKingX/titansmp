@@ -3,7 +3,7 @@
    ramp, one accent and one type scale for the whole site.
 
    Direction: a Minecraft server run by its players. Deepslate at night, lit by
-   ember. Signature: a 4-block chunk mark before section eyebrows. */
+   ember. Signature: one short ember rule before section labels. */
 
 :root {
   --tb-deep: #0e0e10;
@@ -112,13 +112,14 @@ img {
   max-width: 100%;
 }
 
-/* Chunk mark: four blocks, the site signature */
+/* Section marker: one short ember rule before the label */
 .blockmark {
-  width: 12px;
-  height: 12px;
-  border-radius: 2px;
+  width: 16px;
+  height: 2px;
+  border-radius: 1px;
   flex: none;
-  background: conic-gradient(var(--tb-accent) 0 25%, rgba(240, 138, 75, 0.25) 0 50%, var(--tb-accent) 0 75%, rgba(240, 138, 75, 0.25) 0);
+  background: var(--tb-accent);
+  opacity: 0.75;
 }
 
 /* ---------- Navigation ---------- */
@@ -216,8 +217,41 @@ img {
 
 @media (max-width: 1050px) {
   .nav-links {
-    top: 66px;
-    height: calc(100vh - 66px);
+    top: 65px;
+    height: calc(100dvh - 65px);
+    align-items: stretch;
+    padding: 8px 0 24px;
+    border-top: 1px solid var(--tb-line);
+    background: var(--tb-deep);
+  }
+
+  .nav-links li {
+    border-bottom: 1px solid var(--tb-line);
+  }
+
+  .nav-links li:last-child {
+    border-bottom: 0;
+  }
+
+  .nav-links a {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 14px 20px;
+    border-radius: 0;
+    font-size: 15px;
+  }
+
+  .nav-links a:hover,
+  .nav-links a:focus,
+  .nav-links a.active {
+    background: var(--tb-raised);
+  }
+
+  .nav-links .user-menu {
+    width: 100%;
+    margin-top: 16px;
+    padding: 0 20px;
+    border-bottom: 0;
   }
 
   .mobile-menu-btn {
@@ -259,6 +293,36 @@ img {
   border: 1px solid var(--tb-line);
   border-radius: 12px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+  text-align: left;
+}
+
+.user-dropdown .user-info {
+  text-align: left;
+}
+
+.user-dropdown .user-name {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.user-dropdown .user-role {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--tb-text-2);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.user-dropdown .user-path-role {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--tb-text-3);
 }
 
 .user-dropdown a {
@@ -592,6 +656,11 @@ img {
   gap: 32px;
 }
 
+.container.main-layout {
+  padding-top: 40px;
+  padding-bottom: 40px;
+}
+
 .news-section {
   padding: 56px 0 32px;
 }
@@ -599,7 +668,7 @@ img {
 .news-section-header {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 24px;
   text-align: left;
 }
@@ -768,13 +837,14 @@ img {
 /* ---------- Features ---------- */
 
 .features {
-  padding: 56px clamp(16px, 4vw, 24px);
+  padding-top: 64px;
+  padding-bottom: 56px;
   background: transparent;
   border-top: 1px solid var(--tb-line);
 }
 
 .features .section-title {
-  margin-bottom: 24px;
+  margin-bottom: 28px;
 }
 
 .features-grid {
@@ -803,14 +873,14 @@ img {
 .feature-icon {
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  margin-bottom: 14px;
+  width: 36px;
+  height: 36px;
+  margin-bottom: 16px;
   border: 1px solid var(--tb-line);
-  border-radius: 10px;
-  background: rgba(88, 200, 255, 0.08);
+  border-radius: 8px;
+  background: var(--tb-raised);
   color: var(--tb-accent);
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .feature-title {
@@ -1917,7 +1987,7 @@ h3 {
 
 .navbar {
   background: #101012;
-  border-bottom: 2px solid #2b2b30;
+  border-bottom: 1px solid var(--tb-line);
   box-shadow: none;
 }
 
@@ -2687,7 +2757,7 @@ footer {
   align-items: flex-start;
   gap: 16px;
   padding: 24px;
-  background: linear-gradient(135deg, rgba(88, 200, 255, 0.07), rgba(255, 255, 255, 0.015));
+  background: var(--tb-card);
   border: 1px solid var(--tb-line);
   border-radius: 8px;
 }
@@ -2708,7 +2778,8 @@ footer {
 .news-empty-body {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  min-width: 0;
 }
 
 .news-empty h3 {
@@ -2727,15 +2798,18 @@ footer {
 
 .news-empty-actions {
   display: flex;
+  flex-direction: row;
   flex-wrap: wrap;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 12px;
 }
 
 .news-empty-btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
+  min-width: 148px;
   padding: 9px 14px;
   border: 1px solid var(--tb-line-strong);
   border-radius: 8px;
@@ -2757,12 +2831,12 @@ footer {
 .news-empty-btn.primary {
   border-color: var(--tb-accent);
   background: var(--tb-accent);
-  color: #071018;
+  color: #161513;
 }
 
 .news-empty-btn.primary:hover,
 .news-empty-btn.primary:focus-visible {
-  color: #071018;
+  color: #161513;
   filter: brightness(1.06);
 }
 
@@ -2795,35 +2869,6 @@ footer {
     grid-row: 1 / span 3;
     align-self: center;
     margin-top: 0;
-  }
-}
-
-/* On desktop, put the two useful actions beside the text. */
-@media (min-width: 768px) {
-  .news-empty-body {
-    display: grid;
-    flex: 1;
-    min-width: 0;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 24px;
-    align-items: center;
-  }
-
-  .news-empty-body h3 {
-    grid-column: 1;
-    grid-row: 1;
-  }
-
-  .news-empty-body p {
-    grid-column: 1;
-    grid-row: 2;
-  }
-
-  .news-empty-actions {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-    margin-top: 0;
-    flex-direction: column;
   }
 }
 
@@ -3153,5 +3198,52 @@ footer {
   .join-modal__links {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+/* ---------- Mobile menu chrome ---------- */
+
+/* These rules sit after the desktop nav styles so the flat menu surface wins.
+   The panel keeps room at the bottom so its last rows clear the cookie banner. */
+@media (max-width: 1050px) {
+  .nav-links {
+    padding-bottom: 96px;
+  }
+
+  .user-btn {
+    width: 100%;
+    margin: 0;
+    justify-content: center;
+    padding: 10px 12px;
+  }
+
+  .user-dropdown {
+    position: static;
+    width: 100%;
+    margin-top: 8px;
+    border-radius: 8px;
+    box-shadow: none;
+  }
+
+  .more-menu {
+    position: static;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .more-menu a {
+    width: 100%;
+    padding: 12px 20px 12px 36px;
+    font-size: 14px;
+  }
+
+  .more-menu a:hover,
+  .more-menu a:focus {
+    padding-left: 36px;
   }
 }
