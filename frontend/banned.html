@@ -22,11 +22,19 @@
       background: var(--bg);
       color: var(--text);
       display: flex;
-      align-items: center;
-      justify-content: center;
+      flex-direction: column;
       min-height: 100vh;
       text-align: center;
-      padding: 20px;
+      padding: 0;
+    }
+    .banned-main {
+      flex: 1 0 auto;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 48px 20px;
+      box-sizing: border-box;
     }
     .banned-container {
       background: var(--card);
@@ -76,22 +84,37 @@
 </head>
 <body>
 
-  <div class="banned-container">
-    <i class="fas fa-gavel banned-icon"></i>
-    <h1 class="banned-title">Account Suspended</h1>
-    <p class="banned-message">
-      Your account has been banned from TitanNetwork for violating our community guidelines or terms of service. You no longer have access to this website.
-    </p>
-    <p class="banned-message" style="font-size: 0.95rem;">
-      If you believe this is a mistake, send an appeal. You can send it without logging in.
-    </p>
-    <a href="appeal.html" class="discord-btn" style="background: var(--danger); margin-bottom: 12px;">
-      <i class="fas fa-file-signature" style="margin-right: 8px;"></i> Send an appeal
-    </a>
-    <a href="https://discord.gg/ExFhgvtFng" target="_blank" class="discord-btn">
-      <i class="fab fa-discord" style="margin-right: 8px;"></i> Join Discord
-    </a>
-  </div>
+  <main class="banned-main">
+    <div class="banned-container">
+      <i class="fas fa-gavel banned-icon"></i>
+      <h1 class="banned-title">Account Suspended</h1>
+      <p class="banned-message">
+        Your account has been banned from TitanNetwork for violating our community guidelines or terms of service. You no longer have access to this website.
+      </p>
+      <p class="banned-message" style="font-size: 0.95rem;">
+        If you believe this is a mistake, send an appeal. You can send it without logging in.
+      </p>
+      <a href="appeal.html" class="discord-btn" style="background: var(--danger); margin-bottom: 12px;">
+        <i class="fas fa-file-signature" style="margin-right: 8px;"></i> Send an appeal
+      </a>
+      <a href="https://discord.gg/ExFhgvtFng" target="_blank" class="discord-btn">
+        <i class="fab fa-discord" style="margin-right: 8px;"></i> Join Discord
+      </a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <p>&copy; 2026 TitanNetwork. All rights reserved.</p>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="index.html" class="footer-link">Home</a>
+        <span class="footer-link">IP: play.titannetwork.eu</span>
+        <a href="https://discord.gg/ExFhgvtFng" class="footer-link">Join Discord</a>
+        <a href="privacy.html" class="footer-link">Privacy Policy</a>
+        <a href="terms.html" class="footer-link">Terms of Service</a>
+      </nav>
+    </div>
+  </footer>
 
 </body>
 </html>

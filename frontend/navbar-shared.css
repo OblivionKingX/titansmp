@@ -103,6 +103,7 @@
   list-style: none;
   gap: var(--space-xs);
   align-items: center;
+  margin: 0;
 }
 
 .nav-links a {

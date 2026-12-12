@@ -399,6 +399,91 @@
       margin-bottom: 10px;
     }
 
+    /* ── current bans and mutes ── */
+    .punish-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .punish-panel {
+      min-width: 0;
+      padding: 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: rgba(0, 0, 0, 0.2);
+    }
+
+    .punish-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .punish-head h3 {
+      flex: 1;
+      min-width: 0;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .punish-count {
+      min-width: 26px;
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 0.75rem;
+      font-weight: 800;
+      text-align: center;
+    }
+
+    .punish-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 340px;
+      padding-right: 4px;
+      overflow-y: auto;
+    }
+
+    .active-punish {
+      padding: 10px 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .active-punish .who {
+      font-size: 0.95rem;
+    }
+
+    .active-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 6px;
+    }
+
+    .active-empty {
+      padding: 20px 8px;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .active-empty i {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 1.3rem;
+      opacity: 0.7;
+    }
+
     /* ── proof dialog ── */
     .overlay {
       position: fixed;
@@ -536,6 +621,14 @@
       .case-actions {
         width: 100%;
       }
+
+      .punish-columns {
+        grid-template-columns: 1fr;
+      }
+
+      .punish-list {
+        max-height: none;
+      }
     }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -573,6 +666,34 @@
       Every case is also posted in the <a href="threads.html?forum=moderate" style="color: var(--accent);">staff forum</a>.
       Run the mute or ban on the game server with your normal tool.
     </p>
+
+    <!-- CURRENT BANS AND MUTES -->
+    <div class="card" id="current-punishments">
+      <div class="card-title"><i class="fas fa-users-viewfinder"></i> Banned players and muted users</div>
+      <p class="lead">Only the newest active case for each player appears here. Lift a case in the list below to remove it.</p>
+      <div class="punish-columns">
+        <section class="punish-panel" aria-labelledby="banned-heading">
+          <div class="punish-head">
+            <span class="pill ban">Ban</span>
+            <h3 id="banned-heading">Banned players</h3>
+            <span class="punish-count" id="banned-count">0</span>
+          </div>
+          <div class="punish-list" id="banned-list">
+            <div class="active-empty"><i class="fas fa-spinner fa-spin"></i>Loading bans...</div>
+          </div>
+        </section>
+        <section class="punish-panel" aria-labelledby="muted-heading">
+          <div class="punish-head">
+            <span class="pill mute">Mute</span>
+            <h3 id="muted-heading">Muted users</h3>
+            <span class="punish-count" id="muted-count">0</span>
+          </div>
+          <div class="punish-list" id="muted-list">
+            <div class="active-empty"><i class="fas fa-spinner fa-spin"></i>Loading mutes...</div>
+          </div>
+        </section>
+      </div>
+    </div>
 
     <!-- NEW PUNISHMENT -->
     <div class="card">
@@ -661,6 +782,19 @@
       </div>
     </div>
   </div>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <p>&copy; 2026 TitanNetwork. All rights reserved.</p>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="index.html" class="footer-link">Home</a>
+        <span class="footer-link">IP: play.titannetwork.eu</span>
+        <a href="https://discord.gg/ExFhgvtFng" class="footer-link">Join Discord</a>
+        <a href="privacy.html" class="footer-link">Privacy Policy</a>
+        <a href="terms.html" class="footer-link">Terms of Service</a>
+      </nav>
+    </div>
+  </footer>
 
   <script type="module">
     import './supabase-global.js?v=20261211c';
@@ -1021,6 +1155,69 @@
       });
     }
 
+    function newestPerPlayer(rows) {
+      const newest = new Map();
+      rows.forEach((item) => {
+        const player = String(item.playerName || 'Unknown player').trim().toLowerCase();
+        const current = newest.get(player);
+        const time = stamp(item.timestamp || item.createdAt);
+        if (!current || time > stamp(current.timestamp || current.createdAt)) newest.set(player, item);
+      });
+      return [...newest.values()];
+    }
+
+    function renderActiveList(hostId, countId, type) {
+      const host = document.getElementById(hostId);
+      if (!host) return;
+      const rows = newestPerPlayer(
+        state.punishments.filter((item) => item.type === type && caseStatus(item).key === 'active')
+      ).sort((a, b) => stamp(b.timestamp || b.createdAt) - stamp(a.timestamp || a.createdAt));
+
+      const count = document.getElementById(countId);
+      if (count) count.textContent = numberText(rows.length);
+
+      if (!rows.length) {
+        const label = type === 'ban' ? 'bans' : 'mutes';
+        host.innerHTML = `<div class="active-empty"><i class="fas fa-${type === 'ban' ? 'lock-open' : 'comment-slash'}"></i>No active ${label}.</div>`;
+        return;
+      }
+
+      host.innerHTML = rows.map((item) => {
+        const id = String(item.id);
+        const player = String(item.playerName || 'Unknown player').trim() || 'Unknown player';
+        const reason = item.reason || 'No rule written';
+        const time = item.permanent || !item.expiresAt ? 'Permanent' : `Ends ${timeText(item.expiresAt)}`;
+        const staff = item.issuedByName || 'Staff';
+        const issued = item.timestamp || item.createdAt;
+        return `
+          <article class="active-punish">
+            <div class="active-head">
+              <span class="who">${esc(player)}</span>
+              <span class="case-id" title="Case number">${esc(id)}</span>
+            </div>
+            <div class="case-sub"><strong>Rule:</strong> ${esc(reason)}</div>
+            <div class="case-sub"><strong>Time:</strong> ${esc(time)}</div>
+            <div class="case-sub">By ${esc(staff)} &middot; ${esc(timeText(issued))}</div>
+          </article>`;
+      }).join('');
+    }
+
+    function renderActivePunishments() {
+      renderActiveList('banned-list', 'banned-count', 'ban');
+      renderActiveList('muted-list', 'muted-count', 'mute');
+    }
+
+    function showActivePunishmentError() {
+      ['banned-list', 'muted-list'].forEach((id) => {
+        const host = document.getElementById(id);
+        if (host) host.innerHTML = '<div class="active-empty"><i class="fas fa-exclamation-triangle"></i>Could not load this list. Refresh to try again.</div>';
+      });
+      ['banned-count', 'muted-count'].forEach((id) => {
+        const count = document.getElementById(id);
+        if (count) count.textContent = '?';
+      });
+    }
+
     async function loadCases() {
       const host = document.getElementById('cases');
       try {
@@ -1030,9 +1227,11 @@
           id, ...(value || {})
         }));
         renderCases();
+        renderActivePunishments();
       } catch (err) {
         console.error(err);
         host.innerHTML = `<div class="empty"><i class="fas fa-exclamation-triangle"></i>Could not load the cases.<br>${esc(err.message || '')}</div>`;
+        showActivePunishmentError();
       }
     }
 
