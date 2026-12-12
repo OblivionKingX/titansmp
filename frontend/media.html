@@ -373,7 +373,7 @@
 
   <script type="module">
     import './supabase-global.js?v=20261211c';
-    const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, getFunctions, httpsCallable } = window.supabaseApp;
+    const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } = window.supabaseApp;
 
     const loginDiv = document.getElementById('login-div');
     const registerDiv = document.getElementById('register-div');
@@ -422,12 +422,16 @@
       else { authContainer.classList.remove('hidden'); reportContainer.classList.add('hidden'); }
     });
 
-    // DISCORD WEBHOOK
-    // FIREBASE DISCORD WEBHOOK
-    const sendWebhook = async (data) => {
-      const func = httpsCallable(getFunctions(), 'sendWebhook');
-      return await func(data);
-    }
+    // DISCORD WEBHOOK (Netlify function)
+    const sendWebhook = async (type, payload) => {
+      const response = await fetch('/.netlify/functions/send-webhook', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, payload })
+      });
+      if (!response.ok) throw new Error(`Webhook returned ${response.status}`);
+      return response.json();
+    };
 
     document.getElementById('reportForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -475,9 +479,9 @@
       };
 
       try {
-        const res = await sendWebhook({ type: "MEDIA_APP", payload });
-        
-        if (res.data.success) {
+        const res = await sendWebhook("MEDIA_APP", payload);
+
+        if (res.success) {
           reportStatus.textContent = "✅ Application submitted successfully!";
           reportStatus.classList.remove('hidden');
           document.getElementById('reportForm').reset();

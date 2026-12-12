@@ -281,12 +281,6 @@
   <script type="module">
     import './supabase-global.js?v=20261211c';
 
-    const { getFunctions, httpsCallable } = window.supabaseApp;
-    const sendWebhook = async (data) => {
-      const func = httpsCallable(getFunctions(), 'sendWebhook');
-      return await func(data);
-    }
-
     document.getElementById("staffForm").addEventListener("submit", async (e) => {
       e.preventDefault();
 
@@ -355,18 +349,7 @@
           if (netlifyData.success) webhookSent = true;
         }
       } catch (netErr) {
-        console.warn("Netlify function failed, trying Firebase...", netErr);
-      }
-
-      if (!webhookSent) {
-        try {
-          const res = await sendWebhook({ type: "STAFF_APPLY", payload });
-          if (res.data && res.data.success) {
-            webhookSent = true;
-          }
-        } catch (fbErr) {
-          console.warn("Firebase function failed:", fbErr);
-        }
+        console.warn("Discord webhook failed:", netErr);
       }
 
       if (dbSaved || webhookSent) {

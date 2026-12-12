@@ -481,7 +481,7 @@
   <!-- Firebase & Webhook Logic -->
   <script type="module">
     import './supabase-global.js?v=20261211c';
-    const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, getFunctions, httpsCallable, GoogleAuthProvider, signInWithPopup, get, ref, db, set, fs, setDoc, doc, fsTimestamp, collection, getDocs, where, fQuery } = window.supabaseApp;
+    const { auth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile, GoogleAuthProvider, signInWithPopup, get, ref, db, set, fs, setDoc, doc, fsTimestamp, collection, getDocs, where, fQuery } = window.supabaseApp;
 
     const loginDiv = document.getElementById('login-div');
     const registerDiv = document.getElementById('register-div');
@@ -654,11 +654,6 @@
     });
 
     // DISCORD WEBHOOK
-    // FIREBASE DISCORD WEBHOOK
-    const sendWebhook = async (data) => {
-      const func = httpsCallable(getFunctions(), 'sendWebhook');
-      return await func(data);
-    }
 
     document.getElementById('reportForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -726,18 +721,7 @@
           if (netlifyData.success) webhookSent = true;
         }
       } catch (netErr) {
-        console.warn("Netlify function failed, trying Firebase...", netErr);
-      }
-
-      if (!webhookSent) {
-        try {
-          const res = await sendWebhook({ type: "REPORT_PLAYER", payload });
-          if (res.data && res.data.success) {
-            webhookSent = true;
-          }
-        } catch (fbErr) {
-          console.warn("Firebase function failed:", fbErr);
-        }
+        console.warn("Discord webhook failed:", netErr);
       }
 
       if (dbSaved || webhookSent) {

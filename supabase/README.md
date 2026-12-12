@@ -15,7 +15,7 @@ frontend/supabase-db.js       Realtime-Database-style API mapped onto tables
 frontend/supabase-global.js   single entry point (window.supabaseApp)
 supabase/schema.sql           tables, RLS, triggers, storage bucket, realtime
 supabase/migrate-firebase.mjs move an old Firebase export into Supabase
-supabase/functions/send-webhook  Discord webhook proxy (replaces a Cloud Function)
+supabase/functions/send-webhook  older Discord webhook proxy, not deployed (see Netlify function)
 ```
 
 ## Status (10 December 2026)
@@ -47,8 +47,7 @@ Done and tested on the live project:
 
 Still to do, by hand:
 
-1. Move the old Firebase data (section 5) and deploy the webhook function
-   (section 6).
+1. Move the old Firebase data (section 5) and check the webhook settings (section 6).
 
 Google sign-in is on. The site uses the Firebase project only for the Google
 account picker. It gets a Google ID token and Supabase verifies it, so the
@@ -206,16 +205,24 @@ set a new one, or sign in with Google using the same address.
 Without the flag only the data is copied; users then sign up again with the same
 username and the script links their profile by e-mail.
 
-## 6. Deploy the webhook function
+## 6. Discord webhooks
 
-```bash
-supabase functions deploy send-webhook
-supabase secrets set \
-  WEBHOOK_MEDIA_APP=... WEBHOOK_REPORT_PLAYER=... \
-  WEBHOOK_STAFF_APPLY=... WEBHOOK_UNBAN_APPEAL=...
+The forms post to the Netlify function `netlify/functions/send-webhook.js`.
+The webhook URLs stay in Netlify environment variables:
+
+```
+WEBHOOK_STAFF_APPLY=...    # channel #staff_apply
+WEBHOOK_MEDIA_APP=...      # channel #staff_apply
+WEBHOOK_REPORT_PLAYER=...  # channel #staff-submission-channel
+WEBHOOK_UNBAN_APPEAL=...   # channel #staff-submission-channel
 ```
 
-The staff apply, report, appeal and media forms call it. Role changes
+Set them with `netlify env:set NAME value`, then deploy again. The function
+accepts only embeds from these four form types, drops any text or name field
+and never pings a role.
+
+`supabase/functions/send-webhook` is an older copy of the same proxy. It is not
+deployed. Use it only after you remove the Netlify one, so one path stays live. Role changes
 (`getUserRole`, `setUserRole`, `listUsers`) run through the `role_admin` SQL
 function and do not need an edge function.
 
