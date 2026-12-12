@@ -26,7 +26,7 @@ function createJoinModal() {
         <img class="join-modal__logo" src="supreme_logo1.webp" alt="" width="52" height="52">
         <div>
           <p class="join-modal__eyebrow">Minecraft: Java Edition</p>
-          <h2 class="join-modal__title" id="join-modal-title">Join TitanNetwork</h2>
+          <h2 class="join-modal__title" id="join-modal-title">Join VireonNetwork</h2>
         </div>
       </div>
 

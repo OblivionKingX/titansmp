@@ -217,7 +217,7 @@ function renderAuthorCard(meta, postCount) {
                 <img src="${safeImageUrl(meta.pfpUrl, defaultAvatar)}" class="news-author-pfp" alt="Author" data-user-uid="${escapeHtml(meta.uid || '')}" tabindex="0" role="button" aria-label="Open profile preview">
                 <div class="news-author-name" data-user-uid="${escapeHtml(meta.uid || '')}" tabindex="0" role="button">${escapeHtml(meta.username || 'Admin')}</div>
                 <div class="news-author-ranks">${renderBadges(meta)}</div>
-                <div class="news-author-bio">${escapeHtml(meta.bio || 'TitanNetwork Staff Member')}</div>
+                <div class="news-author-bio">${escapeHtml(meta.bio || 'VireonNetwork Staff Member')}</div>
                 <div class="news-author-stats">
                     <div class="news-author-stat">
                         <span class="val">${meta.joined || 'Unknown'}</span>

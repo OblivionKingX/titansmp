@@ -106,7 +106,7 @@ const layoutHtml = `<!DOCTYPE html>
   <!-- FOOTER -->
   <footer>
     <div class="container">
-      <p>&copy; 2026 TitanNetwork. All rights reserved.</p>
+      <p>&copy; 2026 VireonNetwork. All rights reserved.</p>
     </div>
   </footer>
 </body>

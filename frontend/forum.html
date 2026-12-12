@@ -10,7 +10,7 @@
   </script>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>TitanNetwork | Forum</title>
+    <title>VireonNetwork | Forum</title>
     <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -1732,9 +1732,9 @@
 <body>
     <nav class="navbar">
         <div class="nav-container">
-            <a class="logo" href="index.html" aria-label="TitanNetwork home">
+            <a class="logo" href="index.html" aria-label="VireonNetwork home">
                 <img src="supreme_logo1.webp" alt="">
-                <h1>TitanNetwork</h1>
+                <h1>VireonNetwork</h1>
             </a>
             <button class="mobile-menu-btn" id="mobileMenuBtn">
                 <i class="fas fa-bars"></i>
@@ -1848,12 +1848,12 @@
             </div>
         </div>
         <div class="menu-footer">
-            TitanNetwork Profile
+            VireonNetwork Profile
         </div>
     </div>
     <!-- Auth container -->
     <div class="container" id="auth-container">
-        <h1>TitanNetwork forum</h1>
+        <h1>VireonNetwork forum</h1>
         <div id="login-div">
             <h2>Login</h2>
             <input type="email" id="loginEmail" placeholder="Email">
@@ -1891,7 +1891,7 @@
             <div class="tab" data-tab="reaction-leaderboard">🏆 Reaction Leaderboard</div>
         </div>
         <div class="tab-content active" id="help-tab">
-            <h1>💬 TitanNetwork Forum</h1>
+            <h1>💬 VireonNetwork Forum</h1>
             <form id="helpForm" style="margin-top:12px">
                 <textarea id="question" rows="4" placeholder="What do you need help with?" required></textarea>
                 <button type="submit"
@@ -2093,18 +2093,65 @@
             <div class="no-notifications">No notifications yet.</div>
         </div>
     </div>
-    <footer class="site-footer">
-        <div class="site-footer__inner">
-            <p>&copy; 2026 TitanNetwork. All rights reserved.</p>
-            <nav class="footer-links" aria-label="Footer">
-                <a href="index.html" class="footer-link">Home</a>
-                <span class="footer-link">IP: play.titannetwork.eu</span>
-                <a href="https://discord.gg/ExFhgvtFng" class="footer-link">Join Discord</a>
-                <a href="privacy.html" class="footer-link">Privacy Policy</a>
-                <a href="terms.html" class="footer-link">Terms of Service</a>
-            </nav>
+<footer class="site-footer">
+      <div class="site-footer__inner">
+        <div class="site-footer__top">
+          <div class="site-footer__brand">
+            <a class="site-footer__logo" href="index.html" aria-label="VireonNetwork home">
+              <img src="supreme_logo1.webp" alt="" width="32" height="32" loading="lazy">
+              <span>VireonNetwork</span>
+            </a>
+            <p class="site-footer__tagline">Survival, PvP and events, run by the players who play here.</p>
+            <a class="site-footer__cta" href="https://discord.gg/ExFhgvtFng" target="_blank" rel="noopener">
+              <i class="fab fa-discord" aria-hidden="true"></i>
+              <span>Join Discord</span>
+            </a>
+          </div>
+          <nav class="site-footer__col" aria-label="Server">
+            <p class="site-footer__heading">Server</p>
+            <ul>
+              <li><a href="index.html">Home</a></li>
+              <li><a href="leaderboard.html">Stats</a></li>
+              <li><a href="vote.html">Vote</a></li>
+              <li><a href="shop.html">Store</a></li>
+              <li><a href="payouts.html">Payouts</a></li>
+            </ul>
+          </nav>
+          <nav class="site-footer__col" aria-label="Community">
+            <p class="site-footer__heading">Community</p>
+            <ul>
+              <li><a href="forums.html">Forums</a></li>
+              <li><a href="news.html">News</a></li>
+              <li><a href="team.html">Team</a></li>
+              <li><a href="apply.html">Apply for staff</a></li>
+              <li><a href="media.html">Media</a></li>
+            </ul>
+          </nav>
+          <nav class="site-footer__col" aria-label="Support">
+            <p class="site-footer__heading">Support</p>
+            <ul>
+              <li><a href="rules.html">Rules</a></li>
+              <li><a href="wiki.html">Wiki</a></li>
+              <li><a href="report.html">Report a player</a></li>
+              <li><a href="appeal.html">Appeal a ban</a></li>
+              <li><a href="privacy.html">Privacy Policy</a></li>
+              <li><a href="terms.html">Terms of Service</a></li>
+            </ul>
+          </nav>
+          <div class="site-footer__col site-footer__col--play">
+            <p class="site-footer__heading">Play now</p>
+            <p class="site-footer__label">Server address</p>
+            <p class="site-footer__ip">play.titannetwork.eu</p>
+            <p class="site-footer__label">Website</p>
+            <p class="site-footer__domain"><a href="https://cubicnetwork.net">cubicnetwork.net</a></p>
+          </div>
         </div>
-    </footer>
+        <div class="site-footer__bottom">
+          <p>&copy; 2026 VireonNetwork. All rights reserved.</p>
+          <p class="site-footer__fine">Not affiliated with Mojang or Microsoft.</p>
+        </div>
+      </div>
+</footer>
     <script type="module">
         import { initializeApp } from "./supabase-global.js?v=20261211c";
         import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, onAuthStateChanged, updateProfile } from "./supabase-global.js?v=20261211c";

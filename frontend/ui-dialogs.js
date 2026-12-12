@@ -1,5 +1,5 @@
 /**
- * TitanNetwork site dialogs.
+ * VireonNetwork site dialogs.
  * Site styled panels for messages, questions and text input.
  * They replace the browser alert, confirm and prompt boxes on every page.
  */

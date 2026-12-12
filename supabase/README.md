@@ -1,4 +1,4 @@
-# TitanNetwork — Supabase setup
+# VireonNetwork — Supabase setup
 
 The site no longer uses Google Firebase for data. Accounts, ranks, profile
 pictures, bios, news, forums, points, coins, shop orders and presence now live
@@ -72,7 +72,7 @@ steps are kept for reference:
    - Username: `resend`
    - Password: your Resend API key (the `re_...` value)
    - Sender email: `admin@titannetwork.eu`
-   - Sender name: `TitanNetwork`
+   - Sender name: `VireonNetwork`
 3. **Turn on the code.** Open
    <https://supabase.com/dashboard/project/xlxnmitnwqzvkccodeyd/auth/providers>
    and turn on **Confirm email** for the Email provider. Keep the OTP expiry at
@@ -81,7 +81,7 @@ steps are kept for reference:
    <https://supabase.com/dashboard/project/xlxnmitnwqzvkccodeyd/auth/templates>
    and edit **Confirm sign up**. Paste the file
    `supabase/email-templates/confirm-signup.html`. Use the subject
-   `Your TitanNetwork verification code`. Keep only `{{ .Token }}` in the
+   `Your VireonNetwork verification code`. Keep only `{{ .Token }}` in the
    body. A `{{ .SiteURL }}` link made Supabase send the default email
    instead of this template.
 5. **Test.** Register with a real address, read the code, enter it in the

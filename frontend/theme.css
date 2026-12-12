@@ -1,4 +1,4 @@
-/* TitanNetwork design system.
+/* VireonNetwork design system.
    Load this file last on every page: it remaps the old variables and sets one
    ramp, one accent and one type scale for the whole site.
 
@@ -1536,12 +1536,12 @@ body {
 
 .site-footer {
   margin: auto 0 0;
-  padding: 40px 0 32px;
+  padding: 48px 0 26px;
   background: var(--tb-deep);
   border-top: 1px solid var(--tb-line);
   color: var(--tb-text-3);
   font-size: 13px;
-  text-align: center;
+  line-height: 1.55;
 }
 
 .site-footer__inner {
@@ -1553,29 +1553,175 @@ body {
   margin: 0;
 }
 
-.site-footer .footer-links {
-  display: flex;
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px 22px;
-  margin: 12px 0 0;
-  padding: 0;
+.site-footer__top {
+  display: grid;
+  grid-template-columns: minmax(210px, 1.7fr) repeat(3, minmax(110px, 1fr)) minmax(160px, 1.2fr);
+  gap: 30px;
+  text-align: left;
 }
 
-.site-footer .footer-link {
-  padding: 0;
-  color: var(--tb-text-2);
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 1.5;
+/* Brand */
+
+.site-footer__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--tb-text);
+  font-size: 15px;
+  font-weight: 600;
   text-decoration: none;
 }
 
-.site-footer .footer-link:hover,
-.site-footer .footer-link:focus-visible {
+.site-footer__logo:hover,
+.site-footer__logo:focus-visible {
   color: var(--tb-text);
+}
+
+.site-footer__logo img {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+
+.site-footer__tagline {
+  max-width: 34ch;
+  margin: 12px 0 0 !important;
+  color: var(--tb-text-3);
+}
+
+.site-footer__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+  padding: 8px 14px;
+  border: 1px solid var(--tb-line-strong);
+  border-radius: 999px;
+  background: var(--tb-raised);
+  color: var(--tb-text);
+  font-size: 12px;
+  font-weight: 500;
+  text-decoration: none;
+  transition: border-color var(--transition-fast), color var(--transition-fast);
+}
+
+.site-footer__cta:hover,
+.site-footer__cta:focus-visible {
+  border-color: var(--tb-accent);
+  color: var(--tb-text);
+}
+
+/* Link columns */
+
+.site-footer__heading {
+  margin: 0 0 12px !important;
+  color: var(--tb-text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.site-footer__col ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-footer__col a {
+  color: var(--tb-text-2);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+.site-footer__col a:hover,
+.site-footer__col a:focus-visible {
+  color: var(--tb-text);
+}
+
+.site-footer__label {
+  margin: 0 0 2px !important;
+  color: var(--tb-text-3);
+  font-size: 12px;
+}
+
+.site-footer__ip {
+  margin: 0 0 14px !important;
+  color: var(--tb-text);
+  font-family: var(--tb-mono);
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.site-footer__domain {
+  margin: 0 !important;
+  font-size: 13px;
+}
+
+.site-footer__domain a {
+  color: var(--tb-accent);
+  text-decoration: none;
+  word-break: break-all;
+}
+
+.site-footer__domain a:hover,
+.site-footer__domain a:focus-visible {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+
+/* Bottom bar */
+
+.site-footer__bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-top: 34px;
+  padding-top: 18px;
+  border-top: 1px solid var(--tb-line);
+  color: var(--tb-text-3);
+  font-size: 12px;
+  text-align: left;
+}
+
+.site-footer__bottom p {
+  text-align: left;
+}
+
+.site-footer__fine {
+  max-width: 52ch;
+}
+
+@media (max-width: 900px) {
+  .site-footer__top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+
+  .site-footer__brand {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 520px) {
+  .site-footer {
+    padding: 32px 0 20px;
+  }
+
+  .site-footer__top {
+    gap: 24px 16px;
+  }
+
+  .site-footer__bottom {
+    margin-top: 26px;
+    font-size: 11px;
+  }
+
+  .site-footer__fine {
+    max-width: none;
+  }
 }
 
 /* ---------- Legacy page surfaces ---------- */

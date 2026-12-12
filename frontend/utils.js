@@ -1,5 +1,5 @@
 /**
- * TitanNetwork Advanced Rich Text Utility
+ * VireonNetwork Advanced Rich Text Utility
  * Supports Minecraft color codes, stacking, hex colors, and font sizes.
  */
 

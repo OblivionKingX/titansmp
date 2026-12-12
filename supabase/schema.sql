@@ -1,5 +1,5 @@
 -- ============================================================================
--- TitanNetwork — Supabase schema
+-- VireonNetwork — Supabase schema
 -- Replaces the old Firebase Realtime Database + Firestore + Storage setup.
 --
 -- Run this whole file once in the Supabase SQL editor

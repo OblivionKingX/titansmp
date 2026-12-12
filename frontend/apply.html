@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TitanNetwork - Staff Application</title>
+  <title>VireonNetwork - Staff Application</title>
   <link rel="icon" href="supreme_logo1.webp" type="image/x-icon">
   <link rel="stylesheet" href="navbar-shared.css?v=20261211c">
   <style>
@@ -168,7 +168,7 @@
 
   <section class="hero">
     <h1>Staff Application</h1>
-    <p>Apply to join the TitanNetwork staff team. Please answer honestly and clearly.</p>
+    <p>Apply to join the VireonNetwork staff team. Please answer honestly and clearly.</p>
   </section>
 
   <div class="apply-container">
@@ -212,22 +212,69 @@
     <div class="discord-box">
       Please make sure you joined our Discord before applying.
       <br>
-      <a href="https://discord.gg/ExFhgvtFng" target="_blank" class="discord-btn">Join TitanNetwork Discord</a>
+      <a href="https://discord.gg/ExFhgvtFng" target="_blank" class="discord-btn">Join VireonNetwork Discord</a>
     </div>
   </div>
 
-  <footer class="site-footer">
+<footer class="site-footer">
     <div class="site-footer__inner">
-      <p>&copy; 2026 TitanNetwork. All rights reserved.</p>
-      <nav class="footer-links" aria-label="Footer">
-        <a href="index.html" class="footer-link">Home</a>
-        <span class="footer-link">IP: play.titannetwork.eu</span>
-        <a href="https://discord.gg/ExFhgvtFng" class="footer-link">Join Discord</a>
-        <a href="privacy.html" class="footer-link">Privacy Policy</a>
-        <a href="terms.html" class="footer-link">Terms of Service</a>
-      </nav>
+      <div class="site-footer__top">
+        <div class="site-footer__brand">
+          <a class="site-footer__logo" href="index.html" aria-label="VireonNetwork home">
+            <img src="supreme_logo1.webp" alt="" width="32" height="32" loading="lazy">
+            <span>VireonNetwork</span>
+          </a>
+          <p class="site-footer__tagline">Survival, PvP and events, run by the players who play here.</p>
+          <a class="site-footer__cta" href="https://discord.gg/ExFhgvtFng" target="_blank" rel="noopener">
+            <i class="fab fa-discord" aria-hidden="true"></i>
+            <span>Join Discord</span>
+          </a>
+        </div>
+        <nav class="site-footer__col" aria-label="Server">
+          <p class="site-footer__heading">Server</p>
+          <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="leaderboard.html">Stats</a></li>
+            <li><a href="vote.html">Vote</a></li>
+            <li><a href="shop.html">Store</a></li>
+            <li><a href="payouts.html">Payouts</a></li>
+          </ul>
+        </nav>
+        <nav class="site-footer__col" aria-label="Community">
+          <p class="site-footer__heading">Community</p>
+          <ul>
+            <li><a href="forums.html">Forums</a></li>
+            <li><a href="news.html">News</a></li>
+            <li><a href="team.html">Team</a></li>
+            <li><a href="apply.html">Apply for staff</a></li>
+            <li><a href="media.html">Media</a></li>
+          </ul>
+        </nav>
+        <nav class="site-footer__col" aria-label="Support">
+          <p class="site-footer__heading">Support</p>
+          <ul>
+            <li><a href="rules.html">Rules</a></li>
+            <li><a href="wiki.html">Wiki</a></li>
+            <li><a href="report.html">Report a player</a></li>
+            <li><a href="appeal.html">Appeal a ban</a></li>
+            <li><a href="privacy.html">Privacy Policy</a></li>
+            <li><a href="terms.html">Terms of Service</a></li>
+          </ul>
+        </nav>
+        <div class="site-footer__col site-footer__col--play">
+          <p class="site-footer__heading">Play now</p>
+          <p class="site-footer__label">Server address</p>
+          <p class="site-footer__ip">play.titannetwork.eu</p>
+          <p class="site-footer__label">Website</p>
+          <p class="site-footer__domain"><a href="https://cubicnetwork.net">cubicnetwork.net</a></p>
+        </div>
+      </div>
+      <div class="site-footer__bottom">
+        <p>&copy; 2026 VireonNetwork. All rights reserved.</p>
+        <p class="site-footer__fine">Not affiliated with Mojang or Microsoft.</p>
+      </div>
     </div>
-  </footer>
+</footer>
 
   <script type="module">
     import './supabase-global.js?v=20261211c';
@@ -253,7 +300,7 @@
 
       const payload = {
         embeds: [{
-          title: "New Staff Application - TitanNetwork",
+          title: "New Staff Application - VireonNetwork",
           color: 3447003,
           fields: [
             { name: "Real Name", value: realname, inline: true },
@@ -266,7 +313,7 @@
             { name: "Activity", value: activity, inline: false },
             { name: "Reason", value: reason, inline: false }
           ],
-          footer: { text: "TitanNetwork Application System" },
+          footer: { text: "VireonNetwork Application System" },
           timestamp: new Date().toISOString()
         }]
       };

@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#ff8c00">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TitanNetwork - Home</title>
+  <title>VireonNetwork - Home</title>
   <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>/* ===== NAVBAR SHARED STYLES ===== */
@@ -3411,8 +3411,8 @@ footer p {
   <nav class="navbar">
     <div class="nav-container">
       <div class="logo" style="display: flex; align-items: center; gap: 10px;">
-        <img src="supreme_logo1.webp" alt="TitanNetwork Logo" style="height: 40px; border-radius: 8px;">
-        <h1 style="color: #0088cc; text-shadow: 0px 0px 10px blue; margin: 0;">TitanNetwork</h1>
+        <img src="supreme_logo1.webp" alt="VireonNetwork Logo" style="height: 40px; border-radius: 8px;">
+        <h1 style="color: #0088cc; text-shadow: 0px 0px 10px blue; margin: 0;">VireonNetwork</h1>
       </div>
       <button class="mobile-menu-btn" onclick="toggleMobileMenu()">
         <i class="fas fa-bars"></i>
@@ -3584,7 +3584,7 @@ footer p {
   </section>
 
   <section class="features container">
-    <h2 class="section-title">Why Choose TitanNetwork?</h2>
+    <h2 class="section-title">Why Choose VireonNetwork?</h2>
     <div class="features-grid">
 
       <div class="feature-card">
@@ -3607,7 +3607,7 @@ footer p {
 
   <footer>
     <div class="container">
-      <p>&copy; 2026 TitanNetwork. All rights reserved.</p>
+      <p>&copy; 2026 VireonNetwork. All rights reserved.</p>
       <div class="footer-links">
         <span class="footer-link" onclick="copyIP()">IP: titannetwork.run.place</span>
         <a href="https://discord.gg/ExFhgvtFng" class="footer-link" onclick="joinDiscord()">Join Discord</a>
@@ -3627,7 +3627,7 @@ import { getDatabase, ref, onValue, get, push, set, update, query, orderByChild,
 import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, where, query as fQuery, limit, orderBy as fOrderBy, serverTimestamp as fsTimestamp } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-firestore.js';
 import { getStorage, ref as sRef, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.0.1/firebase-storage.js";
 import { getFunctions, httpsCallable } from 'https://www.gstatic.com/firebasejs/11.0.1/firebase-functions.js';
-console.log("TitanNetwork Module Loading...");
+console.log("VireonNetwork Module Loading...");
 window.addEventListener("error", function(e) { console.error("Global Module Error:", e.message, "at", e.filename, ":", e.lineno); });
 (function() {
     document.addEventListener("contextmenu", e => e.preventDefault());
@@ -3940,7 +3940,7 @@ window.renderBadges = function(meta) {
 (function(){
 const { app, auth, db, fs, storage, functions, getAuth, getDatabase, getFirestore, getStorage, getFunctions, ref, onValue, get, push, query, orderByChild, limitToLast, serverTimestamp, onDisconnect, set, onAuthStateChanged, update, increment, remove, sRef, uploadBytes, getDownloadURL, doc, getDoc, setDoc, deleteDoc, collection, getDocs, where, fQuery, limit, fOrderBy, fsTimestamp, httpsCallable, signOut, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile } = window.firebaseApp || {};
 /**
- * TitanNetwork Advanced Rich Text Utility
+ * VireonNetwork Advanced Rich Text Utility
  * Supports Minecraft color codes, stacking, hex colors, and font sizes.
  */
 
@@ -4964,7 +4964,7 @@ window.copyToClipboard = function (text) {
 window.copyIP = function () { window.copyToClipboard('titannetwork.run.place'); };
 
 window.joinServer = function () {
-    const instructions = `To join TitanNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: titannetwork.run.place\n5. Click "Done" and join!`;
+    const instructions = `To join VireonNetwork:\n1. Open Minecraft\n2. Click "Multiplayer"\n3. Click "Add Server"\n4. Enter: titannetwork.run.place\n5. Click "Done" and join!`;
     alert(instructions);
     window.copyIP();
 };
@@ -5113,7 +5113,7 @@ async function displayNews(newsData, isOwnerView = false) {
         if (actionsRow) actionsRow.style.display = 'none';
         newsGrid.innerHTML = `
             <div style="text-align: center; grid-column: 1 / -1; padding: 40px;">
-              <h3 style="color: var(--accent-color); margin-bottom: 15px;">Welcome to TitanNetwork</h3>
+              <h3 style="color: var(--accent-color); margin-bottom: 15px;">Welcome to VireonNetwork</h3>
               <p style="color: var(--text-secondary);">Latest updates will appear here.</p>
               ${latestNewsOwnerViewCache ? `<button onclick="createNews()" class="btn btn-primary" style="margin: 20px auto 0; max-width: 200px;"><i class="fas fa-plus"></i> Create News</button>` : ''}
             </div>
@@ -5651,7 +5651,7 @@ window.openColorPicker = function() {
 if(document.readyState === "loading") { document.addEventListener("DOMContentLoaded", _init); } else { _init(); }
 })();
 
-console.log("TitanNetwork Module Execution Finished.");
+console.log("VireonNetwork Module Execution Finished.");
 </script></body>
 
 </html>

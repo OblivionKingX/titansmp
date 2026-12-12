@@ -1,5 +1,5 @@
 /**
- * BBCode Parser for TitanNetwork
+ * BBCode Parser for VireonNetwork
  * Optimized for XenForo/Minecraft community tags.
  */
 

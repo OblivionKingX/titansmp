@@ -1,4 +1,4 @@
-// Supabase project settings for TitanNetwork.
+// Supabase project settings for VireonNetwork.
 // The publishable (anon) key is safe to ship in the browser, exactly like the
 // old Firebase web config was. Never put the secret / service_role key here.
 //

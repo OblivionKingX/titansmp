@@ -68,7 +68,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initNavbar();
   initProfileCardTriggers();
   const displayName = FORUM_NAMES[forumId] || 'Forum';
-  document.title = `TitanNetwork - ${displayName}`;
+  document.title = `VireonNetwork - ${displayName}`;
   if (forumNameBreadcrumb) forumNameBreadcrumb.textContent = displayName;
   if (forumTitleDisplay) forumTitleDisplay.textContent = displayName;
 

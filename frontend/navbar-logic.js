@@ -225,7 +225,7 @@ window.register = async function (event) {
 
     if (cred.session) {
       await finishRegistration(cred.user, username, email);
-      setRegisterMessage('Account created. Welcome to TitanNetwork!', 'success');
+      setRegisterMessage('Account created. Welcome to VireonNetwork!', 'success');
       setTimeout(() => { window.closeAuthModal(); }, 1500);
       return;
     }
@@ -272,7 +272,7 @@ window.verifyRegisterCode = async function (event) {
     if (btn) btn.textContent = 'Finishing...';
     await finishRegistration(cred.user, pendingRegistration.username, pendingRegistration.email);
     pendingRegistration = null;
-    setRegisterMessage('Email verified. Welcome to TitanNetwork!', 'success');
+    setRegisterMessage('Email verified. Welcome to VireonNetwork!', 'success');
     setTimeout(() => { window.closeAuthModal(); }, 1500);
   } catch (err) {
     const messages = {
@@ -411,7 +411,7 @@ window.googleLogin = async function (event) {
       updatedAt: fsTimestamp()
     }, { merge: true });
 
-    toast('Account ready. Welcome to TitanNetwork!');
+    toast('Account ready. Welcome to VireonNetwork!');
     window.closeAuthModal();
 
   } catch (error) {

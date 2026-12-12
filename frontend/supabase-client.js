@@ -15,7 +15,7 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
   realtime: { params: { eventsPerSecond: 20 } }
 });
 
-export const app = { name: 'TitanNetwork', supabase };
+export const app = { name: 'VireonNetwork', supabase };
 export const db = { __type: 'supabase-db', client: supabase };
 export const fs = { __type: 'supabase-firestore', client: supabase };
 export const storage = { __type: 'supabase-storage', bucket: SUPABASE_BUCKET };

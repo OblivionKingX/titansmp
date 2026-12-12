@@ -68,7 +68,7 @@ exports.handler = async (event) => {
     // If sending to multiple people, use BCC to protect privacy.
     // If sending to one person, we can put them in the TO field.
     const payload = {
-      from: `TitanNetwork <${senderEmail}>`,
+      from: `VireonNetwork <${senderEmail}>`,
       to: recipients.length === 1 ? recipients[0] : [senderEmail],
       bcc: recipients.length > 1 ? recipients : undefined,
       subject,
