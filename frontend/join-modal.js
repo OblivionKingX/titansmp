@@ -1,5 +1,5 @@
 const JOIN_IP = 'play.titannetwork.eu';
-const JOIN_DISCORD = 'https://discord.gg/ExFhgvtFng';
+const JOIN_DISCORD = 'https://discord.gg/vpab6qfcba';
 
 let lastFocusedElement = null;
 let closeTimer = null;

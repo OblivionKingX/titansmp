@@ -105,7 +105,7 @@ function toggleAnswer(element) {
 
 // Join Discord function
 function joinDiscord() {
-    window.open('https://discord.gg/ExFhgvtFng', '_blank');
+    window.open('https://discord.gg/vpab6qfcba', '_blank');
 }
 
 // Discord member count simulation

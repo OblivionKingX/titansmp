@@ -59,7 +59,7 @@ window.copyToClipboard = function (text) {
 window.copyIP = function () { window.copyToClipboard('play.titannetwork.eu'); };
 
 window.joinDiscord = function () {
-    window.open('https://discord.gg/ExFhgvtFng', '_blank');
+    window.open('https://discord.gg/vpab6qfcba', '_blank');
 };
 
 // ====================================
@@ -207,7 +207,7 @@ async function displayNews(newsData, isOwnerView = false) {
                 <h3>The next update will land here</h3>
                 <p>Server news, events and staff notes appear on this page. Join the Discord or the forum so you do not miss a payout or event.</p>
                 <div class="news-empty-actions">
-                  <a class="news-empty-btn primary" href="https://discord.gg/ExFhgvtFng" target="_blank" rel="noopener"><i class="fab fa-discord"></i> Join Discord</a>
+                  <a class="news-empty-btn primary" href="https://discord.gg/vpab6qfcba" target="_blank" rel="noopener"><i class="fab fa-discord"></i> Join Discord</a>
                   <a class="news-empty-btn" href="forums.html"><i class="fas fa-comments"></i> Open the forum</a>
                   ${latestNewsOwnerViewCache ? `<button onclick="createNews()" class="news-empty-btn"><i class="fas fa-plus"></i> Create news</button>` : ''}
                 </div>

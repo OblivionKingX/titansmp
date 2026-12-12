@@ -481,7 +481,7 @@ window.copyToClipboard = function (text) {
 window.copyIP = function () { window.copyToClipboard('play.titannetwork.eu'); };
 
 window.joinDiscord = function () {
-  window.open('https://discord.gg/ExFhgvtFng', '_blank');
+  window.open('https://discord.gg/vpab6qfcba', '_blank');
 };
 
 async function updateServerStatus() {
