@@ -309,10 +309,11 @@ Discord did not answer.
 
 Voice: `@everyone` lost Connect, Speak, Stream, Use Voice Activity, Use
 Embedded Activities and Use Soundboard. Verified must get Connect and Speak
-back. The bot cannot add a permission it does not hold, so turn **Connect** and
-**Speak** on for the bot role in **Server Settings → Roles → VireonNetwork**.
-Then the bot adds them to Verified. No voice channel exists yet, so nothing is
-blocked today.
+back. A bot cannot grant a permission it does not hold, and the VireonNetwork
+bot role has no voice permissions, so the bot cannot do this step. A server
+admin turns **Connect**, **Speak** and **Use Voice Activity** on for the
+**Verified** role in **Server Settings → Roles → Verified**, and saves. No
+voice channel exists yet, so nothing is blocked today.
 
 Staff: the **Server Members intent** is on, so the bot can read the member list
 with `GET /guilds/<id>/members`. On 13 Dec 2026 every member with a staff role

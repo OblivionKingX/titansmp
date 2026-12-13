@@ -177,17 +177,19 @@ function setupDiscord() {
             unlink.disabled = true;
             try {
                 // Take the chat role away before the account loses the link.
-                // If that fails, keep the link so the player is not left with
-                // chat access that the site can no longer take back.
+                // A failed revoke must not trap the player in the link: warn
+                // after the unlink, and staff can take the role by hand.
                 const revoked = await syncDiscordRole('revoke');
-                if (!revoked.ok && revoked.reason !== 'not_in_server') {
-                    setDiscordMessage('Discord did not remove your chat access. Try again in a moment.', true);
-                    unlink.disabled = false;
-                    return;
-                }
+                const roleStuck = !revoked.ok
+                    && revoked.reason !== 'not_in_server'
+                    && revoked.reason !== 'role_missing';
+
                 const removed = await unlinkDiscord();
                 if (!removed) {
                     setDiscordMessage('Discord is not linked to this account.', true);
+                } else if (roleStuck) {
+                    toast('Discord unlinked');
+                    setDiscordMessage('Discord is no longer linked. Discord did not remove your chat access; ask staff to take the Verified role.', true);
                 } else {
                     toast('Discord unlinked');
                     setDiscordMessage('Discord is no longer linked.');
