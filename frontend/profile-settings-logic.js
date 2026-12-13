@@ -3,6 +3,8 @@ import './supabase-global.js?v=20261211c';
 import { onAuthStateChanged, signOut } from './supabase-global.js?v=20261211c';
 import { initNavbar, updateUIForUser } from './navbar-logic.js?v=20261211c';
 import { getUserMetadata } from './user-metadata-logic.js?v=20261211c';
+import { showConfirm } from './ui-dialogs.js?v=20261211c';
+import { readDiscord, linkDiscord, unlinkDiscord, syncDiscordRole, clearDiscordParams, readDiscordReturn } from './discord-auth.js?v=20261211c';
 
 const { auth } = window.supabaseApp;
 
@@ -54,9 +56,159 @@ async function fillPage(user) {
 
     document.getElementById('settings-loading').style.display = 'none';
     document.getElementById('settings-content').style.display = 'block';
+
+    await renderDiscord();
+}
+
+function discordEls() {
+    return {
+        val: document.getElementById('discord-val'),
+        tag: document.getElementById('discord-tag'),
+        msg: document.getElementById('discord-msg'),
+        link: document.getElementById('discord-link'),
+        verify: document.getElementById('discord-verify'),
+        unlink: document.getElementById('discord-unlink')
+    };
+}
+
+// Words for the chat role answer.
+function roleMessage(result) {
+    if (result && result.ok) return 'Chat access is on. You can write in the Discord server now.';
+    const texts = {
+        not_in_server: 'Join the Discord server first. Then press the button again.',
+        not_linked: 'Link Discord first.',
+        not_configured: 'The server is not set up for chat access yet.',
+        role_missing: 'The server is not set up for chat access yet. Tell an admin.',
+        offline: 'Could not reach Discord. Try again in a moment.',
+        failed: 'Discord did not answer. Try again in a moment.'
+    };
+    return texts[result?.reason] || texts.failed;
+}
+
+function setDiscordMessage(text, isError = false) {
+    const { msg } = discordEls();
+    if (!msg) return;
+    msg.textContent = text || '';
+    msg.hidden = !text;
+    msg.style.color = isError ? '#e08a8a' : '';
+}
+
+async function renderDiscord() {
+    const { val, tag, link, verify, unlink } = discordEls();
+    if (!val || !link || !unlink) return;
+
+    val.textContent = 'Checking…';
+    let state;
+    try {
+        state = await readDiscord();
+    } catch (err) {
+        console.error('Discord link check failed:', err);
+        val.textContent = 'Could not check';
+        link.hidden = false;
+        return;
+    }
+
+    if (state.linked) {
+        const handle = state.username ? `@${state.username}` : '';
+        const display = state.name || state.username || 'Linked';
+        val.textContent = handle && display !== state.username ? `${display} (${handle})` : display;
+        if (tag) tag.hidden = false;
+        link.hidden = true;
+        if (verify) verify.hidden = false;
+        // Keep one other way to log in, or the player loses the account.
+        unlink.hidden = !(Number(state.methods) > 1);
+        // A member who left and came back lost the role. Put it back quietly.
+        syncDiscordRole('grant').catch(() => {});
+    } else {
+        val.textContent = 'Not linked';
+        if (tag) tag.hidden = true;
+        link.hidden = false;
+        if (verify) verify.hidden = true;
+        unlink.hidden = true;
+    }
+
+    // The session is ready here, so the one-time OAuth values can go.
+    clearDiscordParams();
+}
+
+function setupDiscord() {
+    const { link, verify, unlink } = discordEls();
+
+    const returned = readDiscordReturn();
+    if (returned) {
+        setDiscordMessage(returned.message, true);
+    } else if (new URLSearchParams(window.location.search).get('discord') === 'linked') {
+        setDiscordMessage('Discord is linked.');
+    }
+
+    if (link) {
+        link.onclick = async () => {
+            link.disabled = true;
+            setDiscordMessage('Opening Discord…');
+            try {
+                await linkDiscord();
+            } catch (err) {
+                setDiscordMessage(err?.message || 'Could not open Discord. Try again.', true);
+                link.disabled = false;
+            }
+        };
+    }
+
+    if (verify) {
+        verify.onclick = async () => {
+            verify.disabled = true;
+            setDiscordMessage('Checking your Discord role…');
+            const result = await syncDiscordRole('grant');
+            setDiscordMessage(roleMessage(result), !result.ok);
+            verify.disabled = false;
+        };
+    }
+
+    if (unlink) {
+        unlink.onclick = async () => {
+            const yes = await showConfirm({
+                title: 'Unlink Discord?',
+                message: 'Your Discord name will no longer show on your forms. You can link it again at any time.',
+                confirmText: 'Unlink',
+                danger: true
+            });
+            if (!yes) return;
+
+            unlink.disabled = true;
+            try {
+                // Take the chat role away before the account loses the link.
+                // If that fails, keep the link so the player is not left with
+                // chat access that the site can no longer take back.
+                const revoked = await syncDiscordRole('revoke');
+                if (!revoked.ok && revoked.reason !== 'not_in_server') {
+                    setDiscordMessage('Discord did not remove your chat access. Try again in a moment.', true);
+                    unlink.disabled = false;
+                    return;
+                }
+                const removed = await unlinkDiscord();
+                if (!removed) {
+                    setDiscordMessage('Discord is not linked to this account.', true);
+                } else {
+                    toast('Discord unlinked');
+                    setDiscordMessage('Discord is no longer linked.');
+                }
+                await renderDiscord();
+            } catch (err) {
+                const raw = `${err?.code || ''} ${err?.message || ''}`;
+                const text = /single_identity|last identity/i.test(raw)
+                    ? 'Keep one other way to log in before you unlink Discord. Add a password or Google first.'
+                    : (err?.message || 'Could not unlink Discord. Try again.');
+                setDiscordMessage(text, true);
+            } finally {
+                unlink.disabled = false;
+            }
+        };
+    }
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+    setupDiscord();
+
     fetch('navbar-template.html', { cache: 'no-store' })
         .then(res => res.text())
         .then(html => {

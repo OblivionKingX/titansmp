@@ -2,6 +2,7 @@ import './supabase-global.js?v=20261211c';
 import './join-modal.js?v=20261211c';
 import { showAlert, showPrompt, toast } from './ui-dialogs.js?v=20261211c';
 import { getUserMetadata, renderBadges, ADMIN_CONFIG } from './user-metadata-logic.js?v=20261211c';
+import { signInWithDiscord, consumeDiscordLoginFlag, readDiscordReturn, clearDiscordParams, syncDiscordRole } from './discord-auth.js?v=20261211c';
 
 // Access globally initialized Firebase services and functions
 const {
@@ -367,6 +368,30 @@ async function askForMinecraftUsername() {
   }
 }
 
+// Put a new account through the same steps for every login method: check the
+// profile, ask for the Minecraft name, then save it.
+async function completeAccountSetup(user) {
+  const userDoc = await get(ref(db, `users/${user.uid}`));
+  const existingUser = userDoc.exists() ? userDoc.val() : null;
+  if (existingUser && existingUser.onboarded === true) return 'existing';
+
+  const mcUsername = await askForMinecraftUsername();
+  if (mcUsername === null) {
+    await signOut(auth);
+    return 'cancelled';
+  }
+
+  await updateProfile(user, { displayName: mcUsername });
+  await set(ref(db, `users/${user.uid}`), { username: mcUsername, email: user.email, registeredAt: Date.now(), onboarded: true });
+  await setDoc(doc(fs, 'users', user.uid), {
+    username: mcUsername,
+    email: (user.email || '').toLowerCase(),
+    ranks: [],
+    updatedAt: fsTimestamp()
+  }, { merge: true });
+  return 'created';
+}
+
 window.googleLogin = async function (event) {
   if (event) event.preventDefault();
   const provider = new GoogleAuthProvider();
@@ -381,37 +406,9 @@ window.googleLogin = async function (event) {
 
   try {
     const result = await signInWithPopup(auth, provider);
-    const user = result.user;
-    
-    // Check if user already exists in DB
-    const userDoc = await get(ref(db, `users/${user.uid}`));
-    const existingUser = userDoc.exists() ? userDoc.val() : null;
-    if (existingUser && existingUser.onboarded === true) {
-      // Finished account, login success
-      window.closeAuthModal();
-      return;
-    }
-    
-    // New user: ask for the name in a site dialog.
-    const mcUsername = await askForMinecraftUsername();
-    if (mcUsername === null) {
-      // The user closed the dialog, so sign out and stop.
-      await signOut(auth);
-      return;
-    }
-
-    // Save new user profile
-    await updateProfile(user, { displayName: mcUsername });
-    await set(ref(db, `users/${user.uid}`), { username: mcUsername, email: user.email, registeredAt: Date.now(), onboarded: true });
-    
-    await setDoc(doc(fs, "users", user.uid), {
-      username: mcUsername,
-      email: user.email.toLowerCase(),
-      ranks: [],
-      updatedAt: fsTimestamp()
-    }, { merge: true });
-
-    toast('Account ready. Welcome to VireonNetwork!');
+    const setup = await completeAccountSetup(result.user);
+    if (setup === 'cancelled') return;
+    if (setup === 'created') toast('Account ready. Welcome to VireonNetwork!');
     window.closeAuthModal();
 
   } catch (error) {
@@ -425,6 +422,37 @@ window.googleLogin = async function (event) {
     await showAlert(message, { title: 'Google sign-in failed' });
   }
 };
+
+window.discordLogin = async function (event) {
+  if (event) event.preventDefault();
+  try {
+    await signInWithDiscord();
+  } catch (error) {
+    console.error('Discord sign-in error:', error);
+    await showAlert(error?.message || 'The Discord window did not open. Try again.', { title: 'Discord sign-in failed' });
+  }
+};
+
+function whenBodyReady() {
+  if (document.body) return Promise.resolve();
+  return new Promise((resolve) => document.addEventListener('DOMContentLoaded', resolve, { once: true }));
+}
+
+async function finishDiscordLogin(user) {
+  await whenBodyReady();
+  clearDiscordParams();
+  try {
+    const setup = await completeAccountSetup(user);
+    if (setup === 'cancelled') return;
+    window.closeAuthModal();
+    toast(setup === 'created' ? 'Account ready. Welcome to VireonNetwork!' : 'Signed in with Discord.');
+    // A Discord login always has a linked account, so the chat role can follow.
+    syncDiscordRole('grant').catch(() => {});
+  } catch (error) {
+    console.error('Discord account setup failed:', error);
+    await showAlert('You are signed in with Discord, but the account setup did not finish. Reload the page and try again.', { title: 'Account setup' });
+  }
+}
 
 window.logout = async function () {
   try {
@@ -835,6 +863,11 @@ export function highlightActiveLink() {
 onAuthStateChanged(auth, (user) => {
   updateUIForUser(user);
 
+  // A Discord login comes back with a session. Finish the account setup then.
+  if (user && consumeDiscordLoginFlag()) {
+    finishDiscordLogin(user);
+  }
+
   // Optional: Start presence tracking if user is logged in
   if (user) {
     import('./presence-logic.js?v=20261211c').then(({ setupPresenceTracking, startPresenceHeartbeat }) => {
@@ -867,6 +900,15 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
   
   initNavbar();
+
+  // A cancelled Discord login comes back with an error and keeps the flag,
+  // because no session event follows. A clean login is handled above.
+  const failed = readDiscordReturn();
+  if (failed && consumeDiscordLoginFlag()) {
+    showAlert(failed.message, { title: 'Discord sign-in' });
+    clearDiscordParams();
+  }
+
   initCookieConsent();
 
   // Apply the guest state too. The auth event can fire before this template

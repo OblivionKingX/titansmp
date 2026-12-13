@@ -237,6 +237,89 @@ Google sign-in opens a Firebase popup for the Google account picker. If a
 browser blocks the popup, allow popups for the site and click the button again.
 The first-time "Minecraft username" prompt then runs as usual.
 
+## 7b. Discord sign-in and account linking
+
+The site has a **Continue with Discord** button, and a linked player can attach
+Discord to an existing account in **Account settings → Connections**.
+
+Setup, once:
+
+1. **Discord Developer Portal** → New Application `VireonNetwork`.
+2. **OAuth2 → Redirects** → add
+   `https://xlxnmitnwqzvkccodeyd.supabase.co/auth/v1/callback`.
+3. Copy the **Client ID** and **Client Secret**.
+4. **Supabase → Authentication → Providers → Discord**: turn it on, paste both
+   values.
+5. **Supabase → Authentication → Providers**: turn on **Enable Manual Linking**.
+   Without it the Link button returns an error.
+6. The redirect allow list must hold the site and the local dev host
+   (`http://127.0.0.1:4173/**` for the preview server).
+
+Code:
+
+- `frontend/discord-auth.js` starts the flows. It uses `signInWithOAuth` for
+  login, `linkIdentity` for the link, `unlinkIdentity` for the unlink.
+- `netlify/functions/discord-profile.js` reads the signed-in player's Discord
+  name with the secret key. The browser cannot fake it.
+- A Discord account with the same address as an existing account links to it
+  automatically (Supabase rule). A different address uses the Link button.
+
+A player with no Discord account can still use email and Google. Discord is not
+required for any page.
+
+## 7c. Discord chat access for linked accounts only
+
+A member cannot write or talk in the server until their site account has
+Discord linked. The site gives them the **Verified** role. Every other member
+only reads. There are no voice channels yet; the rule is ready for them.
+
+Setup, once (done on 13 Dec 2026):
+
+1. **Discord Developer Portal → Bot → Reset Token**. Copy the token. Discord
+   asks for your 2-step check first.
+2. Invite the bot to the server with **Manage Roles**, **Manage Channels**,
+   **View Channels** and **Send Messages**, plus Read Message History, Attach
+   Files, Add Reactions and Use External Stickers. The channel rule needs
+   every one of these, because Discord refuses a rule change that names a
+   permission the bot does not have itself. The voice rule also needs
+   **Connect**, **Speak** and **Use Voice Activity** on the bot role, for the
+   same reason.
+3. The **Verified** role sits just above `@everyone`. Its id is
+   `1581463072596299887`.
+4. `@everyone` lost the write permissions (Send Messages, Add Reactions,
+   Attach Files, Embed Links, Use External Emojis, threads). Verified has them.
+5. The three channels that allowed `@everyone` to write inside the channel
+   (#general, #ask-for-team, #media) no longer do. Every channel is now gated.
+6. **Netlify → Environment variables**: `DISCORD_BOT_TOKEN`,
+   `DISCORD_GUILD_ID` and `DISCORD_VERIFIED_ROLE_ID` are set for production.
+
+Code:
+
+- `netlify/functions/discord-verify.js` gives or takes the role. It reads the
+  caller with the secret key, so one player cannot ask for another player's
+  role.
+- The site calls it after a Discord login, after a link, and when the player
+  presses **Get chat access**. Unlink takes the role away first.
+- Opening **Account settings** while linked puts the role back, which covers a
+  member who left the server and joined again.
+
+If the role is missing, the player presses **Get chat access** in Account
+settings. The page says what is wrong: not linked, not in the server, or
+Discord did not answer.
+
+Voice: `@everyone` lost Connect, Speak, Stream, Use Voice Activity, Use
+Embedded Activities and Use Soundboard. Verified must get Connect and Speak
+back. The bot cannot add a permission it does not hold, so turn **Connect** and
+**Speak** on for the bot role in **Server Settings → Roles → VireonNetwork**.
+Then the bot adds them to Verified. No voice channel exists yet, so nothing is
+blocked today.
+
+Staff: the **Server Members intent** is on, so the bot can read the member list
+with `GET /guilds/<id>/members`. On 13 Dec 2026 every member with a staff role
+got Verified: the Owner account `blowiek3008` and the site owner
+`oblivionkingx`. A new staff member gets the role with the **Get chat access**
+button, or by hand.
+
 ## 8. What to check after deploying
 
 - Register, log out, log in, Google login.
