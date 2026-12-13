@@ -5,29 +5,12 @@
 // cannot hold the Discord gateway open. The greeting goes out once per member;
 // the list of greeted members lives in Supabase.
 
-const { createClient } = require('@supabase/supabase-js');
+const { adminClient } = require('./_lib/supabase');
 
 const API = 'https://discord.com/api/v10';
 const SITE = 'https://titannetwork.eu';
 const DEFAULT_CHANNEL = '1581015604813496640'; // 💬・general
 const MAX_GREETS = 10; // keep a wiped table from flooding the channel
-
-let cachedClient = null;
-
-function adminClient() {
-  if (cachedClient) return cachedClient;
-
-  const url = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-  if (!url || !serviceKey) {
-    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
-  }
-
-  cachedClient = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
-  return cachedClient;
-}
 
 async function listMembers(guild, botToken) {
   const members = [];

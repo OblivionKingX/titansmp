@@ -5,26 +5,9 @@
 // id with the secret key, so a visitor can never pick another player.
 // Members without the role cannot write in the server channels.
 
-const { createClient } = require('@supabase/supabase-js');
+const { adminClient } = require('./_lib/supabase');
 
 const API = 'https://discord.com/api/v10';
-
-let cachedClient = null;
-
-function adminClient() {
-  if (cachedClient) return cachedClient;
-
-  const url = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-  if (!url || !serviceKey) {
-    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
-  }
-
-  cachedClient = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
-  return cachedClient;
-}
 
 function json(statusCode, body) {
   return {

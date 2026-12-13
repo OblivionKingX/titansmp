@@ -16,6 +16,7 @@ frontend/supabase-global.js   single entry point (window.supabaseApp)
 supabase/schema.sql           tables, RLS, triggers, storage bucket, realtime
 supabase/migrate-firebase.mjs move an old Firebase export into Supabase
 supabase/functions/send-webhook  older Discord webhook proxy, not deployed (see Netlify function)
+netlify/functions/_lib/supabase.js  one secret-key Supabase client for the functions
 ```
 
 ## Status (10 December 2026)
@@ -342,6 +343,20 @@ Account settings, press **Get chat access**.
   `DISCORD_GENERAL_CHANNEL_ID` in Netlify to use another channel.
 - The table is in `schema.sql` section 15. It has RLS on and no policy, so the
   browser cannot read it.
+
+### Standing how-to message
+
+One message in `💬・general` tells every member the same five steps. It was
+posted on 13 Dec 2026 (message id `1581590261350535180`) and is meant to stay
+at the top of the channel as a pinned message.
+
+The bot cannot pin a message: it has no **Manage Messages**. The server owner
+pins it once, and can edit the text later. The greeting in
+`discord-welcome.js` carries the same steps, so change both when the flow
+changes. The bot can write in `#general` because `@everyone` there has no
+channel-level rule; the read-only channels (#information, #rules, #welcome)
+deny Send Messages to `@everyone` at channel level, and the bot has no rule of
+its own there, so it cannot post in them.
 
 ## 8. What to check after deploying
 
