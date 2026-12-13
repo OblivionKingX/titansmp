@@ -321,6 +321,26 @@ got Verified: the Owner account `blowiek3008` and the site owner
 `oblivionkingx`. A new staff member gets the role with the **Get chat access**
 button, or by hand.
 
+## 7d. Greeting for a new member
+
+A member who joins and has no Verified role gets one message in #general. The
+message pings the member and gives the steps: open the site, log in, open
+Account settings, press **Get chat access**.
+
+- `netlify/functions/discord-welcome.js` runs on a schedule, every minute
+  (`netlify.toml`, `[functions."discord-welcome"] schedule = "* * * * *"`).
+  Discord has no webhook for a join, so the function reads the member list and
+  compares it with the `discord_greets` table.
+- One greeting per member. The table keeps the id. A member who leaves and
+  comes back gets no second message.
+- Members who already have Verified, and bots, are skipped.
+- The first run greets every member who has no Verified role. On 13 Dec 2026
+  that was two members.
+- The channel is `💬・general` (`1581015604813496640`). Set
+  `DISCORD_GENERAL_CHANNEL_ID` in Netlify to use another channel.
+- The table is in `schema.sql` section 15. It has RLS on and no policy, so the
+  browser cannot read it.
+
 ## 8. What to check after deploying
 
 - Register, log out, log in, Google login.

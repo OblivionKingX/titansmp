@@ -1538,3 +1538,15 @@ revoke execute on function public.punish_admin(text, jsonb) from public, anon, a
 grant execute on function public.punish_admin(text, jsonb) to authenticated;
 revoke execute on function public.submit_punishment_appeal(jsonb) from public, anon, authenticated;
 grant execute on function public.submit_punishment_appeal(jsonb) to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 15. Discord join greeting
+-- ---------------------------------------------------------------------------
+
+-- One row per member the welcome function has already greeted in #general.
+-- The site key only; no policy, so the browser cannot read or write it.
+create table if not exists public.discord_greets (
+  discord_id  text primary key,
+  greeted_at  timestamptz not null default now()
+);
+alter table public.discord_greets enable row level security;

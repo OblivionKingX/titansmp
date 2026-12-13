@@ -5,6 +5,11 @@
 [functions]
   node_bundler = "nft"
 
+# Greet a new member in #general every minute. Discord has no webhook for a
+# join, so the bot reads the member list and compares it with Supabase.
+[functions."discord-welcome"]
+  schedule = "* * * * *"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"
