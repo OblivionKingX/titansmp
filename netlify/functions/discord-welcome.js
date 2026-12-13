@@ -55,13 +55,14 @@ function greeting(userId) {
   return [
     `Welcome <@${userId}>!`,
     '',
-    'You can read this server now. To write here and to join voice, connect your Discord to the site:',
+    'You can read this server now. To chat here, connect your Discord to the site:',
     `1. Open ${SITE}`,
     '2. Log in or make an account',
     '3. Open Account settings',
-    '4. Press Get chat access',
+    '4. Press Link Discord',
+    '5. Then press Get chat access',
     '',
-    'The account must be linked to Discord. Then you can chat and talk.'
+    'That gives you the Verified role. Then you can write here, and join voice when it is on.'
   ].join('\n');
 }
 
@@ -107,16 +108,24 @@ exports.handler = async () => {
 
     let sent = 0;
     for (const member of waiting) {
-      const ok = await sendGreeting(channelId, member.user.id, botToken);
-      if (!ok) {
-        console.error(`[Discord welcome] send failed for ${member.user.id}`);
+      // Claim the member first. A unique key makes this atomic, so two runs
+      // cannot both greet, and a member is never greeted twice by a retry.
+      const { data: claim, error: claimError } = await db
+        .from('discord_greets')
+        .upsert({ discord_id: member.user.id }, { onConflict: 'discord_id', ignoreDuplicates: true })
+        .select('discord_id');
+      if (claimError) {
+        console.error(`[Discord welcome] claim failed for ${member.user.id}: ${claimError.message}`);
         continue;
       }
-      const { error: insertError } = await db
-        .from('discord_greets')
-        .insert({ discord_id: member.user.id });
-      if (insertError) {
-        console.error(`[Discord welcome] store failed for ${member.user.id}: ${insertError.message}`);
+      if (!claim || claim.length === 0) continue; // another run took it, or greeted before
+
+      const ok = await sendGreeting(channelId, member.user.id, botToken);
+      if (!ok) {
+        // Give the claim back, so the next run can try again.
+        console.error(`[Discord welcome] send failed for ${member.user.id}`);
+        await db.from('discord_greets').delete().eq('discord_id', member.user.id);
+        continue;
       }
       sent += 1;
     }

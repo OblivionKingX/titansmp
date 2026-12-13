@@ -331,8 +331,10 @@ Account settings, press **Get chat access**.
   (`netlify.toml`, `[functions."discord-welcome"] schedule = "* * * * *"`).
   Discord has no webhook for a join, so the function reads the member list and
   compares it with the `discord_greets` table.
-- One greeting per member. The table keeps the id. A member who leaves and
-  comes back gets no second message.
+- One greeting per member. The function claims the id in the table before it
+  sends, so two runs cannot greet at the same time, and a failed send gives the
+  claim back for the next run. A member who leaves and comes back gets no
+  second message.
 - Members who already have Verified, and bots, are skipped.
 - The first run greets every member who has no Verified role. On 13 Dec 2026
   that was two members.
