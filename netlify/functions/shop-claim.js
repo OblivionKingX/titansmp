@@ -1,25 +1,9 @@
 const Rcon = require('rcon');
-const { createClient } = require('@supabase/supabase-js');
+const { adminClient } = require('./_lib/supabase');
 
 // ── Supabase helpers (service role, server side only) ────────────────────────
-let _supabase = null;
-
-function getSupabase() {
-  if (_supabase) return _supabase;
-
-  const url = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY;
-
-  if (!url || !serviceKey) {
-    throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set');
-  }
-
-  _supabase = createClient(url, serviceKey, {
-    auth: { persistSession: false, autoRefreshToken: false }
-  });
-
-  return _supabase;
-}
+// The client is the one shared by every function, see _lib/supabase.js.
+const getSupabase = adminClient;
 
 /** Verifies the caller's Supabase access token and returns the user id. */
 async function verifyIdToken(idToken) {

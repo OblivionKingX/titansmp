@@ -326,7 +326,7 @@ button, or by hand.
 
 A member who joins and has no Verified role gets one message in #general. The
 message pings the member and gives the steps: open the site, log in, open
-Account settings, press **Get chat access**.
+Account settings, press **Link Discord**, then press **Get chat access**.
 
 - `netlify/functions/discord-welcome.js` runs on a schedule, every minute
   (`netlify.toml`, `[functions."discord-welcome"] schedule = "* * * * *"`).
