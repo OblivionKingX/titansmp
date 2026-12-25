@@ -10,6 +10,9 @@ Local Discord bot for ObsidianNetwork. It keeps the old `/info` command and now 
 | Website player sync | Reads `ob playerinfo` for online players and known rows, writes `players` (Players page and player profiles). | Every 2 minutes |
 | Leaderboard sync | Runs the `rcon-bridge` sync (`player_data`: gold, points, playtime points; forum activity points; island top; pending shop purchases) and writes the player leaderboards (kills, levels, playtime, deaths, mobkills, blocksmined, money) from the `ob playerinfo` numbers, so the leaderboard matches the player profiles. Replaces the failing GitHub Actions schedules. | Every 10 minutes |
 | Anti-nuke | Copied from the SCNX "Anti-Nuke Protection" module: 18 action thresholds, exempt users (owner, Kilian), strip-roles response, log channel, ping roles Owner + Developer. Runs when the bot role can read the audit log. | Audit log read every 10 seconds |
+| Minecraft bridge | `src/mc-bridge.js`: the ObsidianCore plugin posts JSON to `POST /mc/event` (header `X-MC-Secret`). Chat goes to #minecraft-chat, the server console log to #console, punishments (ban, mute, kick, warn, lift; in-game or website) to #server-punishments, online/offline to #server-status, and boss spawns/defeats plus ObsidianCore server events to #events with a ping of only the Events role. All messages are gold-style ObsidianNetwork embeds. | On each event; RCON `list` poll every 30 s |
+| Console commands | Admin, Developer, Owner (or the guild owner) type a command in #console; the bot runs it over RCON and replies with an embed. Other members can read the channel but cannot send. | On message in #console |
+| Events role button | The pinned announcement in #events has an **Events** button. A click adds or removes the Events role. | On button click |
 
 The old Netlify scheduled functions (`discord-welcome`, `discord-role-sync`) and the SCNX bot can stay on. Welcomes use the shared `discord_greets` claim table, so a member gets only one greeting. Turn the SCNX custom bot off when the local bot runs 24/7.
 
@@ -28,7 +31,7 @@ This workspace is already set up. Start the bot with `cd discord-bot && npm star
 Fresh setup:
 
 1. Create the app in the [Discord Developer Portal](https://discord.com/developers/applications), copy the Application ID and bot token.
-2. On the **Bot** page, enable **Server Members Intent** (needed for the welcome greeting, the member sweep and the rank sync).
+2. On the **Bot** page, enable **Server Members Intent** (needed for the welcome greeting, the member sweep and the rank sync) and **Message Content Intent** (needed for console commands typed in #console).
 3. Invite the bot with scopes `bot` and `applications.commands` and at least Send Messages + Embed Links.
 4. Fill `discord-bot/.env` (copy from `.env.example`): token, application ID, RCON. The root `.env` holds the Supabase keys.
 5. `cd discord-bot && npm install && npm start`.
@@ -76,11 +79,13 @@ Notes:
 
 - The uptime monitor is the only thing that keeps the free service awake. If the UptimeRobot monitor is paused or the account is deleted, Render sleeps the bot after 15 minutes. Log in to UptimeRobot with **Login with GitHub** (OblivionKingX); check the monitor after changes.
 - Render can restart or limit free services (for example after heavy outbound traffic). If the bot is offline, open the service URL to wake it (about 1 minute), or start the laptop copy.
-- The web server answers only `GET /` and `HEAD /` with `200 OK`; other paths and methods get `404`.
+- The web server answers `GET /` and `HEAD /` with `200 OK`, and accepts Minecraft bridge events on `POST /mc/event` (only with the correct `X-MC-Secret`); other paths and methods get `404`.
 - A paid Render **background worker** ($7/month, Starter plan) needs no web server and no monitor. To use it, set `type: worker` and `plan: starter` in `render.yaml` and skip the monitor.
 - The old `rcon-bridge` Render web service is not part of this Blueprint and is not used by the bot. If it also uses free instance hours, suspend it in the Render Dashboard.
 
-The bot uses the same Discord app, so the Discord permissions above still apply. Keep **Server Members Intent** on in the Discord Developer Portal.
+The bot uses the same Discord app, so the Discord permissions above still apply. Keep **Server Members Intent** and **Message Content Intent** on in the Discord Developer Portal.
+
+The Minecraft bridge needs one more Render environment variable: `MC_BRIDGE_SECRET` (a long random value). Put the same value in `secret` in `plugins/ObsidianCore/discord.yml` on the Minecraft server. Without the variable the bot still runs, but `POST /mc/event` is off and the log shows `[Minecraft] Event bridge is off`.
 
 ## Environment variables
 
@@ -88,13 +93,16 @@ Required in `discord-bot/.env`: `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `
 
 Required in the project root `.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
 
-Optional (defaults are the live server values): `DISCORD_GUILD_ID`, `DISCORD_GENERAL_CHANNEL_ID` (#general), `DISCORD_VERIFIED_ROLE_ID`, `DISCORD_INFO_CHANNEL_ID` (restrict `/info` to one channel), `PLAYER_SYNC_MINUTES` (2), `BRIDGE_SYNC_MINUTES` (10), `ROLE_SYNC_MINUTES` (2), `WELCOME_SWEEP_MINUTES` (1), `ANTINUKE_POLL_SECONDS` (10).
+Required for the Minecraft bridge (Render environment): `MC_BRIDGE_SECRET` (same value as `secret` in `plugins/ObsidianCore/discord.yml` on the Minecraft server).
+
+Optional (defaults are the live server values): `DISCORD_GUILD_ID`, `DISCORD_GENERAL_CHANNEL_ID` (#general), `DISCORD_VERIFIED_ROLE_ID`, `DISCORD_INFO_CHANNEL_ID` (restrict `/info` to one channel), `PLAYER_SYNC_MINUTES` (2), `BRIDGE_SYNC_MINUTES` (10), `ROLE_SYNC_MINUTES` (2), `WELCOME_SWEEP_MINUTES` (1), `ANTINUKE_POLL_SECONDS` (10), `MC_STATUS_POLL_SECONDS` (30), `DISCORD_EVENTS_CHANNEL_ID`, `DISCORD_EVENTS_ROLE_ID`, `DISCORD_EVENTS_MESSAGE_ID`, `DISCORD_MC_CONSOLE_CHANNEL_ID`, `DISCORD_MC_CHAT_CHANNEL_ID`, `DISCORD_MC_PUNISH_CHANNEL_ID`, `DISCORD_MC_STATUS_CHANNEL_ID`, `DISCORD_MC_CONSOLE_ROLES` (comma-separated role IDs: Admin, Developer, Owner).
 
 ## Checks
 
 ```
 npm run test:stats      # live RCON checks for /info (uses the real Minecraft server)
 npm run test:antinuke   # offline anti-nuke checks
+npm run test:bridge     # offline Minecraft bridge checks
 ```
 
 ## Important

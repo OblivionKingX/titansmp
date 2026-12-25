@@ -1,0 +1,595 @@
+'use strict';
+
+/**
+ * Minecraft <-> Discord bridge for the ObsidianNetwork bot.
+ *
+ * The Minecraft plugin (ObsidianCore DiscordBridge) sends JSON events with
+ * POST /mc/event and the shared secret in the X-MC-Secret header. This module
+ * turns each event into an ObsidianNetwork gold embed and sends it to the right
+ * channel:
+ *   chat               -> #minecraft-chat
+ *   console            -> #console
+ *   punish             -> #server-punishments
+ *   boss_spawn, boss_defeat, event_start, event_end -> #events (role ping for spawns/events)
+ *   server_start, server_stop -> #server-status
+ *
+ * It also runs the other direction: an Admin / Developer / Owner message in
+ * #console is executed on the server over RCON and the output is posted as an
+ * embed. The Events announcement button adds or removes the Events role.
+ *
+ * The status monitor polls RCON `list`; when the server goes away without a
+ * stop event (crash, host outage) it posts the offline embed after two misses.
+ */
+const crypto = require('crypto');
+const { EmbedBuilder, MessageFlags } = require('discord.js');
+const { Rcon } = require('rcon-client');
+
+const GOLD = 0xfeca2d;
+const RED = 0xed4245;
+const GREEN = 0x57f287;
+const LOGO = 'https://titannetwork.eu/obsidiannetwork-logo.png?v=6';
+const FOOTER = { text: 'ObsidianNetwork · titannetwork.eu' };
+const MAX_BODY = 64 * 1024;
+const EVENTS_BUTTON_ID = 'events_role_toggle';
+const ALLOWED_TYPES = new Set([
+  'chat', 'console', 'punish', 'boss_spawn', 'boss_defeat',
+  'event_start', 'event_end', 'server_start', 'server_stop'
+]);
+const KINDS = { ban: 'Ban', mute: 'Mute', kick: 'Kick', warn: 'Warning' };
+
+function clean(value, max) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max);
+}
+
+function cleanLines(value, max) {
+  if (typeof value !== 'string') return '';
+  return value
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, max);
+}
+
+function stripColors(value) {
+  return String(value == null ? '' : value)
+    .replace(/\u00A7x(\u00A7.){6}/g, '')
+    .replace(/\u00A7./g, '');
+}
+
+function int(value) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) ? Math.min(30000000, Math.max(-30000000, n)) : 0;
+}
+
+function sanitizePayload(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
+  const type = typeof input.type === 'string' ? input.type : '';
+  if (!ALLOWED_TYPES.has(type)) return null;
+  const out = { type };
+  switch (type) {
+    case 'chat': {
+      out.player = clean(input.player, 32);
+      out.message = clean(input.message, 600);
+      return out.player && out.message ? out : null;
+    }
+    case 'console': {
+      if (!Array.isArray(input.lines)) return null;
+      out.lines = input.lines.filter((l) => typeof l === 'string').map((l) => clean(l, 450)).filter(Boolean).slice(0, 60);
+      return out.lines.length ? out : null;
+    }
+    case 'punish': {
+      out.action = input.action === 'lift' ? 'lift' : 'issued';
+      out.kind = KINDS[input.kind] ? input.kind : '';
+      out.player = clean(input.player, 40);
+      if (!out.kind || !out.player) return null;
+      out.staff = clean(input.staff, 40);
+      out.reason = clean(input.reason, 400);
+      out.duration = clean(input.duration, 60);
+      out.caseId = clean(input.caseId, 40);
+      out.via = clean(input.via, 20);
+      out.proofs = Array.isArray(input.proofs)
+        ? input.proofs.filter((u) => typeof u === 'string' && /^https?:\/\//i.test(u.trim())).map((u) => clean(u, 300)).slice(0, 3)
+        : [];
+      return out;
+    }
+    case 'boss_spawn': {
+      out.boss = clean(input.boss, 80);
+      if (!out.boss) return null;
+      out.id = clean(input.id, 40);
+      out.arena = clean(input.arena, 80);
+      out.world = clean(input.world, 40);
+      out.x = int(input.x); out.y = int(input.y); out.z = int(input.z);
+      out.difficulty = clean(input.difficulty, 12).toLowerCase() === 'hard' ? 'hard' : 'normal';
+      out.mode = ['open', 'arena', 'totem'].includes(input.mode) ? input.mode : 'arena';
+      return out;
+    }
+    case 'boss_defeat': {
+      out.boss = clean(input.boss, 80);
+      if (!out.boss) return null;
+      out.killer = clean(input.killer, 40);
+      return out;
+    }
+    case 'event_start': {
+      out.name = clean(input.name, 80);
+      if (!out.name) return null;
+      out.minutes = Math.min(1440, Math.max(1, int(input.minutes)));
+      return out;
+    }
+    case 'event_end': {
+      out.name = clean(input.name, 80);
+      return out.name ? out : null;
+    }
+    case 'server_start': {
+      out.version = clean(input.version, 80);
+      return out;
+    }
+    case 'server_stop':
+      return out;
+    default:
+      return null;
+  }
+}
+
+function embed(color, title, description) {
+  const e = new EmbedBuilder().setColor(color).setAuthor({ name: 'ObsidianNetwork', iconURL: LOGO }).setFooter(FOOTER).setTimestamp();
+  if (title) e.setTitle(title);
+  if (description) e.setDescription(description);
+  return e;
+}
+
+function codeBlock(text, max) {
+  const safe = String(text || '').replace(/```/g, "'''").replace(/\u0000/g, '').trim();
+  const cut = safe.length > max ? safe.slice(0, max - 24) + '\n... (output cut)' : safe;
+  return '```\n' + cut + '\n```';
+}
+
+/** Build the event message (embed + target channel + ping flag). No side effects. */
+function buildEventMessage(p) {
+  switch (p.type) {
+    case 'chat': {
+      const e = embed(GOLD, null, `**${p.player}** » ${p.message}`);
+      return { target: 'chatChannelId', ping: false, embed: e };
+    }
+    case 'console': {
+      const e = embed(GOLD, 'Server Console', codeBlock(p.lines.join('\n'), 3600));
+      return { target: 'consoleChannelId', ping: false, embed: e };
+    }
+    case 'punish': {
+      const kind = KINDS[p.kind] || 'Punishment';
+      const lifted = p.action === 'lift';
+      const e = embed(lifted ? GREEN : RED, lifted ? `Punishment Lifted · ${kind}` : `Punishment · ${kind}`);
+      e.setDescription(lifted ? `The ${kind.toLowerCase()} for **${p.player}** was lifted.` : `**${p.player}** received a ${kind.toLowerCase()}.`);
+      e.addFields({ name: 'Player', value: `**${p.player}**`, inline: true });
+      e.addFields({ name: lifted ? 'Lifted by' : 'Staff', value: p.staff || 'Server console', inline: true });
+      if (!lifted && p.duration && (p.kind === 'ban' || p.kind === 'mute')) e.addFields({ name: 'Duration', value: p.duration, inline: true });
+      if (p.caseId) e.addFields({ name: 'Case', value: `#${p.caseId}`, inline: true });
+      if (p.via === 'website') e.addFields({ name: 'Source', value: 'Website moderation', inline: true });
+      if (p.reason) e.addFields({ name: 'Reason', value: p.reason, inline: false });
+      if (p.proofs && p.proofs.length) e.addFields({ name: 'Proof', value: p.proofs[0] + (p.proofs.length > 1 ? ` (+${p.proofs.length - 1} more)` : ''), inline: false });
+      return { target: 'punishChannelId', ping: false, embed: e };
+    }
+    case 'boss_spawn': {
+      const where = p.mode === 'open' ? 'in the open world' : p.mode === 'totem' ? 'from a Boss Totem' : 'in the arena';
+      const e = embed(GOLD, 'Boss Spawned', `**${p.boss}** has awakened ${where}!`);
+      e.addFields({ name: 'Arena', value: p.arena || '—', inline: true });
+      e.addFields({ name: 'Difficulty', value: p.difficulty === 'hard' ? 'Hard' : 'Normal', inline: true });
+      e.addFields({ name: 'Mode', value: p.mode === 'open' ? 'Open world' : p.mode === 'totem' ? 'Boss Totem' : 'Arena fight', inline: true });
+      e.addFields({ name: 'Location', value: `${p.x}, ${p.y}, ${p.z} · ${p.world || '—'}`, inline: true });
+      if (p.id) e.addFields({ name: 'Join the fight', value: '`/boss join ' + p.id + '`', inline: true });
+      return { target: 'eventsChannelId', ping: true, embed: e };
+    }
+    case 'boss_defeat': {
+      const e = embed(GOLD, 'Boss Defeated', `**${p.boss}** was defeated${p.killer ? ` by **${p.killer}**` : ''}.`);
+      return { target: 'eventsChannelId', ping: false, embed: e };
+    }
+    case 'event_start': {
+      const e = embed(GOLD, 'Server Event Started', `**${p.name}** is live for the next ${p.minutes} minute${p.minutes === 1 ? '' : 's'}!\nJoin in game with **/ob event status** and **/ob event top**.`);
+      e.addFields({ name: 'Event', value: p.name, inline: true });
+      e.addFields({ name: 'Duration', value: `${p.minutes} minute${p.minutes === 1 ? '' : 's'}`, inline: true });
+      return { target: 'eventsChannelId', ping: true, embed: e };
+    }
+    case 'event_end': {
+      const e = embed(GOLD, 'Server Event Ended', `**${p.name}** has ended.`);
+      return { target: 'eventsChannelId', ping: false, embed: e };
+    }
+    default:
+      return null;
+  }
+}
+
+function onlineEmbed(players, version) {
+  const e = embed(GREEN, 'Server Online', 'The Minecraft server is online.');
+  if (version) e.addFields({ name: 'Version', value: version, inline: true });
+  if (players != null) e.addFields({ name: 'Players online', value: String(players), inline: true });
+  return e;
+}
+
+function offlineEmbed(description) {
+  return embed(RED, 'Server Offline', description || 'The Minecraft server is offline.');
+}
+
+function parsePlayerCount(text) {
+  const plain = stripColors(text);
+  const m = plain.match(/There are (\d+)(?: of a max of \d+| out of maximum \d+)? players online/i);
+  return m ? Number(m[1]) : null;
+}
+
+function secretMatches(provided, expected) {
+  if (!expected) return false;
+  const a = Buffer.from(String(provided == null ? '' : provided), 'utf8');
+  const b = Buffer.from(String(expected), 'utf8');
+  if (a.length === 0 || a.length !== b.length) return false;
+  try {
+    return crypto.timingSafeEqual(a, b);
+  } catch (_) {
+    return false;
+  }
+}
+
+function json(res, status, body) {
+  const text = JSON.stringify(body);
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(text) });
+  res.end(text);
+}
+
+function createRconSender() {
+  let client = null;
+  let chain = Promise.resolve();
+  async function connect() {
+    if (client && client.socket && !client.socket.destroyed) return client;
+    const c = new Rcon({
+      host: process.env.RCON_HOST,
+      port: Number(process.env.RCON_PORT),
+      password: process.env.RCON_PASSWORD,
+      timeout: 12000
+    });
+    c.on('error', () => {});
+    await c.connect();
+    client = c;
+    return c;
+  }
+  function send(command) {
+    const run = chain.then(async () => {
+      const c = await connect();
+      try {
+        return await c.send(command);
+      } catch (e) {
+        try { await c.end(); } catch (_) { /* ignore */ }
+        client = null;
+        throw e;
+      }
+    });
+    chain = run.then(() => {}, () => {});
+    return run;
+  }
+  async function close() {
+    if (!client) return;
+    const c = client;
+    client = null;
+    try { await c.end(); } catch (_) { /* ignore */ }
+  }
+  return { send, close };
+}
+
+function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
+  const logger = log || console;
+  const ownRcon = sendRcon ? null : createRconSender();
+  const rconSend = sendRcon || ownRcon.send;
+  const rconClose = closeRcon || (ownRcon ? ownRcon.close : async () => {});
+  let chain = Promise.resolve();
+  let serverOnline = null;
+  let statusFails = 0;
+  let statusBusy = false;
+  let statusTimer = null;
+  let initialTimer = null;
+  const lastCommandAt = new Map();
+
+  function log(msg) {
+    const fn = logger.info || logger.log;
+    if (typeof fn === 'function') fn.call(logger, msg);
+  }
+  function warn(msg) {
+    const fn = logger.warn || logger.error || logger.log;
+    if (typeof fn === 'function') fn.call(logger, msg);
+  }
+  function error(msg) {
+    const fn = logger.error || logger.warn || logger.log;
+    if (typeof fn === 'function') fn.call(logger, msg);
+  }
+
+  async function getChannel(id) {
+    if (!id) return null;
+    const cached = client.channels.cache.get(id);
+    if (cached && typeof cached.isTextBased === 'function' && cached.isTextBased()) return cached;
+    try {
+      const ch = await client.channels.fetch(id);
+      return ch && typeof ch.isTextBased === 'function' && ch.isTextBased() ? ch : null;
+    } catch (e) {
+      warn(`[Minecraft] Channel ${id} not found: ${e.message}`);
+      return null;
+    }
+  }
+
+  async function sendPayload(targetKey, options, label) {
+    const ch = await getChannel(settings[targetKey]);
+    if (!ch) return null;
+    try {
+      return await ch.send(options);
+    } catch (e) {
+      error(`[Minecraft] Could not post ${label} in ${targetKey}: ${e.message}`);
+      return null;
+    }
+  }
+
+  async function sendStatus(embedObj, label) {
+    return sendPayload('statusChannelId', { embeds: [embedObj], allowedMentions: { parse: [] } }, label);
+  }
+
+  async function dispatch(targetKey, ping, embedObj, label) {
+    const options = { embeds: [embedObj], allowedMentions: { parse: [], roles: [], users: [] } };
+    if (targetKey === 'eventsChannelId') {
+      if (ping && settings.eventsRoleId) {
+        options.content = `<@&${settings.eventsRoleId}>`;
+        options.allowedMentions.roles = [settings.eventsRoleId];
+      } else {
+        options.content = '';
+      }
+    }
+    return sendPayload(targetKey, options, label);
+  }
+
+  async function processEvent(p) {
+    if (p.type === 'server_start') {
+      const was = serverOnline;
+      serverOnline = true;
+      statusFails = 0;
+      if (was !== true) {
+        await sendStatus(onlineEmbed(null, p.version), 'server online');
+        log('[Minecraft] Server started (status posted).');
+      }
+      return;
+    }
+    if (p.type === 'server_stop') {
+      const was = serverOnline;
+      serverOnline = false;
+      statusFails = 0;
+      if (was !== false) {
+        await sendStatus(offlineEmbed('The Minecraft server is stopping or restarting.'), 'server offline');
+        log('[Minecraft] Server stopping (status posted).');
+      }
+      return;
+    }
+    const built = buildEventMessage(p);
+    if (!built) return;
+    const sent = await dispatch(built.target, built.ping, built.embed, p.type);
+    if (sent && (p.type === 'chat' || p.type === 'punish' || p.type === 'boss_spawn' || p.type === 'event_start')) {
+      log(`[Minecraft] ${p.type} posted${p.type === 'chat' ? ` (${p.player})` : p.player ? ` (${p.player})` : ''}.`);
+    }
+  }
+
+  function enqueue(p) {
+    chain = chain.then(() => processEvent(p)).catch((e) => error('[Minecraft] Event failed: ' + (e && e.message ? e.message : e)));
+    return chain;
+  }
+
+  function handleHttp(req, res) {
+    if (!settings.bridgeSecret) {
+      json(res, 503, { ok: false, error: 'bridge_disabled' });
+      return;
+    }
+    if (!secretMatches(req.headers['x-mc-secret'], settings.bridgeSecret)) {
+      warn('[Minecraft] Rejected a bridge request with a bad secret.');
+      json(res, 401, { ok: false, error: 'unauthorized' });
+      return;
+    }
+    let size = 0;
+    let tooLarge = false;
+    const chunks = [];
+    req.on('data', (chunk) => {
+      if (tooLarge) return;
+      size += chunk.length;
+      if (size > MAX_BODY) {
+        tooLarge = true;
+        chunks.length = 0;
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('error', () => {
+      try { res.destroy(); } catch (_) { /* ignore */ }
+    });
+    req.on('end', () => {
+      if (tooLarge) {
+        json(res, 413, { ok: false, error: 'body_too_large' });
+        return;
+      }
+      let parsed;
+      try {
+        parsed = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      } catch (_) {
+        json(res, 400, { ok: false, error: 'invalid_json' });
+        return;
+      }
+      const payload = sanitizePayload(parsed);
+      if (!payload) {
+        json(res, 400, { ok: false, error: 'invalid_event' });
+        return;
+      }
+      enqueue(payload);
+      json(res, 202, { ok: true });
+    });
+  }
+
+  async function pollStatus(initial) {
+    if (statusBusy) return null;
+    statusBusy = true;
+    try {
+      let ok = false;
+      let count = null;
+      try {
+        const out = await rconSend('list');
+        count = parsePlayerCount(out);
+        ok = count !== null || /players online/i.test(stripColors(out)) || (typeof out === 'string' && out.trim().length > 0);
+      } catch (_) {
+        ok = false;
+      }
+      if (ok) {
+        const was = serverOnline;
+        serverOnline = true;
+        statusFails = 0;
+        if (was === false && !initial) {
+          await sendStatus(onlineEmbed(count), 'server online');
+          log(`[Minecraft] Server is back online (players=${count == null ? '?' : count}).`);
+        }
+      } else {
+        statusFails += 1;
+        if (serverOnline === true && statusFails >= 2) {
+          serverOnline = false;
+          await sendStatus(offlineEmbed('The Minecraft server is not responding. It may be offline or restarting.'), 'server offline');
+          log('[Minecraft] Server is not responding (offline alert posted).');
+        } else if (serverOnline === null) {
+          serverOnline = false;
+        }
+      }
+      return { online: ok, players: count };
+    } finally {
+      statusBusy = false;
+    }
+  }
+
+  function startStatusMonitor({ initialDelayMs = 4000, intervalMs } = {}) {
+    const every = Math.max(10, Number(intervalMs || settings.statusPollSeconds * 1000 || 30000));
+    initialTimer = setTimeout(() => {
+      pollStatus(true).catch((e) => warn('[Minecraft] Status check failed: ' + e.message));
+    }, initialDelayMs);
+    statusTimer = setInterval(() => {
+      pollStatus(false).catch((e) => warn('[Minecraft] Status check failed: ' + e.message));
+    }, every);
+    return { stop() { clearTimeout(initialTimer); clearInterval(statusTimer); } };
+  }
+
+  async function handleMessage(message) {
+    if (!message || !message.author || message.author.bot) return false;
+    if (!message.inGuild || !message.guild || message.guild.id !== settings.guildId) return false;
+    if (message.channelId !== settings.consoleChannelId) return false;
+    if (message.webhookId) return false;
+
+    const member = message.member;
+    const authorId = message.author.id;
+    const allowed = Boolean(member) && (authorId === message.guild.ownerId || settings.consoleRoleIds.some((id) => member.roles.cache.has(id)));
+    if (!allowed) {
+      const deny = embed(RED, 'Console Access', 'Only **Admin** and **Developer** roles can run console commands.');
+      try { await message.reply({ embeds: [deny], allowedMentions: { parse: [], users: [], roles: [] } }); } catch (_) { /* ignore */ }
+      return true;
+    }
+
+    const raw = String(message.content || '').trim();
+    let cmd = raw.replace(/^\//, '').trim();
+    if (!cmd) return true;
+    const invalid = cmd.length > 500 || /[\u0000-\u001F\u007F]/.test(cmd);
+    if (invalid) {
+      const bad = embed(RED, 'Console Command', 'The command is empty, too long (max 500) or has more than one line.');
+      try { await message.reply({ embeds: [bad], allowedMentions: { parse: [], users: [], roles: [] } }); } catch (_) { /* ignore */ }
+      return true;
+    }
+    const now = Date.now();
+    const last = lastCommandAt.get(authorId) || 0;
+    if (now - last < 1000) return true; // one command per second per user
+    lastCommandAt.set(authorId, now);
+    if (lastCommandAt.size > 200) lastCommandAt.clear();
+
+    let output = '';
+    try {
+      output = stripColors(await rconSend(cmd));
+    } catch (e) {
+      const err = embed(RED, 'Console Command', 'Could not run the command: ' + clean(e && e.message ? e.message : String(e), 300));
+      err.addFields({ name: 'Staff', value: `<@${authorId}>`, inline: true }, { name: 'Command', value: '`' + cmd.replace(/`/g, '') + '`', inline: false });
+      try { await message.reply({ embeds: [err], allowedMentions: { parse: [], users: [], roles: [] } }); } catch (_) { /* ignore */ }
+      warn(`[Minecraft] Console command failed for ${message.author.tag || authorId}: ${e.message}`);
+      return true;
+    }
+    const outText = cleanLines(output, 4000);
+    const e = embed(GOLD, 'Console Command', outText ? codeBlock(outText, 3600) : 'The command was sent. The console returned no output.');
+    e.addFields(
+      { name: 'Staff', value: `<@${authorId}>`, inline: true },
+      { name: 'Command', value: '`' + cmd.replace(/`/g, '').slice(0, 500) + '`', inline: false }
+    );
+    try {
+      await message.reply({ embeds: [e], allowedMentions: { parse: [], users: [], roles: [] } });
+      log(`[Minecraft] Console command by ${message.author.tag || authorId}: ${cmd.slice(0, 120)}`);
+    } catch (err) {
+      error('[Minecraft] Could not post the console result: ' + err.message);
+    }
+    return true;
+  }
+
+  async function handleButton(interaction) {
+    if (!interaction || typeof interaction.isButton !== 'function' || !interaction.isButton()) return false;
+    if (interaction.customId !== EVENTS_BUTTON_ID) return false;
+    try {
+      if (!interaction.inGuild || !interaction.guild || !settings.eventsRoleId) {
+        const bad = embed(RED, 'Events Role', 'Use the button inside the server.');
+        await interaction.reply({ embeds: [bad], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+        return true;
+      }
+      const member = interaction.member;
+      const roleId = settings.eventsRoleId;
+      const hasRole = member.roles.cache.has(roleId);
+      let added;
+      if (hasRole) {
+        await member.roles.remove(roleId, 'Events role button');
+        added = false;
+      } else {
+        await member.roles.add(roleId, 'Events role button');
+        added = true;
+      }
+      const e = added
+        ? embed(GOLD, 'Events Role Added', 'You now have the **Events** role. You will be pinged when a boss spawns or a server event starts.')
+        : embed(GOLD, 'Events Role Removed', 'The **Events** role was removed. Click the button again to get it back.');
+      await interaction.reply({ embeds: [e], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+      log(`[Minecraft] Events role ${added ? 'given to' : 'removed from'} ${interaction.user ? interaction.user.tag : interaction.userId}.`);
+    } catch (e) {
+      error('[Minecraft] Events role button failed: ' + (e && e.message ? e.message : e));
+      try {
+        const err = embed(RED, 'Events Role', 'Could not change the Events role. Ask an admin to check the bot role position.');
+        if (interaction.deferred || interaction.replied) await interaction.editReply({ embeds: [err] });
+        else await interaction.reply({ embeds: [err], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
+      } catch (_) { /* ignore */ }
+    }
+    return true;
+  }
+
+  async function close() {
+    if (initialTimer) clearTimeout(initialTimer);
+    if (statusTimer) clearInterval(statusTimer);
+    await rconClose();
+  }
+
+  return {
+    handleHttp,
+    handleMessage,
+    handleButton,
+    startStatusMonitor,
+    pollStatus,
+    close,
+    processEvent,
+    get serverOnline() { return serverOnline; }
+  };
+}
+
+module.exports = {
+  createMcBridge,
+  buildEventMessage,
+  sanitizePayload,
+  parsePlayerCount,
+  secretMatches,
+  stripColors,
+  EVENTS_BUTTON_ID,
+  COLORS: { GOLD, RED, GREEN }
+};

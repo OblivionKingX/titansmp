@@ -11,15 +11,21 @@
  *   - website sync: players table (ob playerinfo) and leaderboards (rcon-bridge)
  *   - anti-nuke protection with the SCNX thresholds (on when the bot role can
  *     read the audit log; rank sync job on when it has Manage Roles)
+ *   - Minecraft <-> Discord bridge (mc-bridge.js): Minecraft chat, console,
+ *     punishments, server status and boss/server events as embeds, console
+ *     commands from #console, the Events role button and the offline monitor
  *
  * Required environment variables (discord-bot/.env):
  *   DISCORD_BOT_TOKEN, DISCORD_APPLICATION_ID, RCON_HOST, RCON_PORT, RCON_PASSWORD
  * Root .env:
  *   SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+ * Required for the Minecraft bridge (Render env / dashboard):
+ *   MC_BRIDGE_SECRET (same secret as plugins/ObsidianCore/discord.yml)
  * Optional (see .env.example):
  *   DISCORD_GUILD_ID, DISCORD_GENERAL_CHANNEL_ID, DISCORD_VERIFIED_ROLE_ID,
  *   DISCORD_INFO_CHANNEL_ID, PLAYER_SYNC_MINUTES, BRIDGE_SYNC_MINUTES,
- *   ROLE_SYNC_MINUTES, WELCOME_SWEEP_MINUTES, ANTINUKE_POLL_SECONDS
+ *   ROLE_SYNC_MINUTES, WELCOME_SWEEP_MINUTES, ANTINUKE_POLL_SECONDS,
+ *   MC_STATUS_POLL_SECONDS, DISCORD_MC_*_CHANNEL_ID, DISCORD_EVENTS_ROLE_ID
  */
 const config = require('./config');
 const http = require('http');
@@ -37,6 +43,7 @@ const { fetchPlayerStats, buildEmbedPayload } = require('./stats');
 const { createAntiNuke } = require('./antinuke');
 const siteSync = require('./site-sync');
 const messages = require('../../netlify/functions/_lib/discord-messages.js');
+const { createMcBridge } = require('./mc-bridge');
 
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const APP_ID = process.env.DISCORD_APPLICATION_ID;
@@ -72,13 +79,18 @@ function getDb() {
 }
 
 // GuildMembers (Server Members intent): welcome greeting + rank sync member list.
+// GuildMessages + MessageContent: console commands typed in #console.
 // Anti-nuke reads the audit log with REST, so it needs no extra intent.
 const client = new Client({
   intents: [
     GatewayIntentBits.Guilds,
-    GatewayIntentBits.GuildMembers
+    GatewayIntentBits.GuildMembers,
+    GatewayIntentBits.GuildMessages,
+    GatewayIntentBits.MessageContent
   ]
 });
+
+const mcBridge = createMcBridge({ client, settings: config.MC });
 
 const infoCommand = new SlashCommandBuilder()
   .setName('info')
@@ -263,6 +275,12 @@ client.once(Events.ClientReady, async (c) => {
   console.log(`[Bot] Logged in as ${c.user.tag}. Serving ${c.guilds.cache.size} guild(s).`);
   await registerCommands(c);
   await reportPermissions(c);
+  mcBridge.startStatusMonitor({ initialDelayMs: 4000, intervalMs: config.MC.statusPollSeconds * 1000 });
+  if (config.MC.bridgeSecret) {
+    console.log(`[Minecraft] Event bridge ready on POST /mc/event; server status check every ${config.MC.statusPollSeconds}s.`);
+  } else {
+    console.warn('[Minecraft] Event bridge is off: set MC_BRIDGE_SECRET (Render env, same value as plugins/ObsidianCore/discord.yml).');
+  }
 
   if (HAS_SUPABASE) {
     schedule('welcome sweep', config.WELCOME_SWEEP_MINUTES * 60000, runWelcomeSweep, 5000);
@@ -308,6 +326,10 @@ client.on(Events.GuildMemberAdd, (member) => {
   greetMember(member).catch((e) => console.error('[Welcome] error:', e && e.message ? e.message : e));
 });
 
+client.on(Events.MessageCreate, (message) => {
+  mcBridge.handleMessage(message).catch((e) => console.error('[Minecraft] Console message error:', e && e.message ? e.message : e));
+});
+
 async function replyWithError(interaction, content, ephemeral) {
   try {
     if (interaction.deferred || interaction.replied) {
@@ -321,6 +343,10 @@ async function replyWithError(interaction, content, ephemeral) {
 }
 
 client.on(Events.InteractionCreate, async (interaction) => {
+  if (interaction.isButton()) {
+    await mcBridge.handleButton(interaction);
+    return;
+  }
   if (!interaction.isChatInputCommand()) return;
   if (interaction.commandName !== 'info') return;
   try {
@@ -354,6 +380,10 @@ function startKeepAliveServer() {
   if (!port) return;
   keepAliveServer = http.createServer((req, res) => {
     const path = String(req.url || '/').split('?')[0];
+    if (req.method === 'POST' && path === '/mc/event') {
+      mcBridge.handleHttp(req, res);
+      return;
+    }
     if ((req.method === 'GET' || req.method === 'HEAD') && path === '/') {
       res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
       res.end(`ObsidianNetwork bot ${client.user ? 'is online' : 'is starting'}\n`);
@@ -380,6 +410,7 @@ function shutdown() {
   for (const t of timers) clearInterval(t);
   timers.length = 0;
   if (antiNuke) antiNuke.stop();
+  try { mcBridge.close(); } catch (_) { /* ignore */ }
   if (keepAliveServer) keepAliveServer.close();
   try {
     require('../../rcon-bridge/src/rcon.js').disconnect();
