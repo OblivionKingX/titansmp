@@ -12,7 +12,7 @@ Local Discord bot for ObsidianNetwork. It keeps the old `/info` command and now 
 | Anti-nuke | Copied from the SCNX "Anti-Nuke Protection" module: 18 action thresholds, exempt users (owner, Kilian), strip-roles response, log channel, ping roles Owner + Developer. Runs when the bot role can read the audit log. | Audit log read every 10 seconds |
 | Minecraft bridge | `src/mc-bridge.js`: the ObsidianCore plugin posts JSON to `POST /mc/event` (header `X-MC-Secret`). Chat goes to #minecraft-chat, the server console log to #console, punishments (ban, mute, kick, warn, lift; in-game or website) to #server-punishments, online/offline to #server-status, and boss spawns/defeats plus ObsidianCore server events to #events with a ping of only the Events role. All messages are gold-style ObsidianNetwork embeds. | On each event; RCON `list` poll every 30 s |
 | Console commands | Admin, Developer, Owner (or the guild owner) type a command in #console; the bot runs it over RCON and replies with an embed. Other members can read the channel but cannot send. | On message in #console |
-| Events role button | The pinned announcement in #events has an **Events** button. A click adds or removes the Events role. | On button click |
+| Events role button | The pinned announcement in #events pings @everyone and has an **Events** button. A click adds or removes the Events role. | On button click |
 
 The old Netlify scheduled functions (`discord-welcome`, `discord-role-sync`) and the SCNX bot can stay on. Welcomes use the shared `discord_greets` claim table, so a member gets only one greeting. Turn the SCNX custom bot off when the local bot runs 24/7.
 
