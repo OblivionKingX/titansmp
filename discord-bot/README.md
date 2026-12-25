@@ -42,13 +42,13 @@ Fresh setup:
 
 ## Run 24/7 on Render (free plan + uptime monitor)
 
-Live setup (25 Dec 2026): Render web service `obsidiannetwork-discord-bot` at https://obsidiannetwork-discord-bot.onrender.com (Blueprint `obsidiannetwork-bot`, free plan, Frankfurt), built from the branch `bot-render`. UptimeRobot monitor `obsidiannetwork-discord-bot.onrender.com/` (HTTP(s), every 5 minutes) keeps it awake; the UptimeRobot account uses **Login with GitHub** (OblivionKingX). The laptop copy is off.
+Live setup (25 Dec 2026): Render web service `obsidiannetwork-discord-bot` at https://obsidiannetwork-discord-bot.onrender.com (Blueprint `obsidiannetwork-bot`, free plan, Frankfurt), built from the branch `bot-render`. The GitHub repo `OblivionKingX/titansmp` is connected in Render, so a push to `bot-render` starts a deploy. UptimeRobot monitor `obsidiannetwork-discord-bot.onrender.com/` (HTTP(s), every 5 minutes) keeps it awake; the UptimeRobot account uses **Login with GitHub** (OblivionKingX). The laptop copy is off.
 
 To update the deployed bot:
 
 1. Put the changed bot files on the branch `bot-render` and push it (`git push origin bot-render`). Render deploys only from this branch; the local `main` branch is not used.
-2. Open [dashboard.render.com](https://dashboard.render.com) → `obsidiannetwork-discord-bot` → **Manual Deploy → Deploy latest commit**.
-3. Wait for **Live**, then look at **Logs** for `[Bot] Logged in as ObsidianNetwork#2015.`.
+2. Render starts the deploy automatically (Auto-Deploy: On Commit). Wait for **Live** in the Deploys tab, then look at **Logs** for `[Bot] Logged in as ObsidianNetwork#2015.`.
+3. If no deploy starts, open [dashboard.render.com](https://dashboard.render.com) → `obsidiannetwork-discord-bot` → **Manual Deploy → Deploy latest commit**.
 
 The repository has a Render Blueprint (`render.yaml`). It runs the bot as a Render **web service** on the free plan:
 
