@@ -353,8 +353,14 @@ function startKeepAliveServer() {
   const port = Number(process.env.PORT || 0);
   if (!port) return;
   keepAliveServer = http.createServer((req, res) => {
-    res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
-    res.end(`ObsidianNetwork bot ${client.user ? 'is online as ' + client.user.tag : 'is starting'}\n`);
+    const path = String(req.url || '/').split('?')[0];
+    if ((req.method === 'GET' || req.method === 'HEAD') && path === '/') {
+      res.writeHead(200, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(`ObsidianNetwork bot ${client.user ? 'is online' : 'is starting'}\n`);
+      return;
+    }
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not found\n');
   });
   keepAliveServer.on('error', (e) => console.error('[Web] HTTP server error:', e.message));
   keepAliveServer.listen(port, '0.0.0.0', () => console.log(`[Web] Keep-alive server listening on port ${port}.`));

@@ -42,6 +42,14 @@ Fresh setup:
 
 ## Run 24/7 on Render (free plan + uptime monitor)
 
+Live setup (25 Dec 2026): Render web service `obsidiannetwork-discord-bot` at https://obsidiannetwork-discord-bot.onrender.com (Blueprint `obsidiannetwork-bot`, free plan, Frankfurt), built from the branch `bot-render`. UptimeRobot monitor `obsidiannetwork-discord-bot.onrender.com/` (HTTP(s), every 5 minutes) keeps it awake; the UptimeRobot account uses **Login with GitHub** (OblivionKingX). The laptop copy is off.
+
+To update the deployed bot:
+
+1. Put the changed bot files on the branch `bot-render` and push it (`git push origin bot-render`). Render deploys only from this branch; the local `main` branch is not used.
+2. Open [dashboard.render.com](https://dashboard.render.com) → `obsidiannetwork-discord-bot` → **Manual Deploy → Deploy latest commit**.
+3. Wait for **Live**, then look at **Logs** for `[Bot] Logged in as ObsidianNetwork#2015.`.
+
 The repository has a Render Blueprint (`render.yaml`). It runs the bot as a Render **web service** on the free plan:
 
 - Render free web services sleep after 15 minutes without incoming web traffic.
@@ -60,13 +68,15 @@ Steps:
 2. Make a Render account at [dashboard.render.com](https://dashboard.render.com) (sign in with GitHub).
 3. Click **New → Blueprint**, connect the repository, pick the branch `bot-render`, then click **Deploy Blueprint** (or **Apply**).
 4. Render asks for the 7 secret values (`sync: false` in `render.yaml`). Copy them from `discord-bot/.env` and the root `.env`: `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `RCON_HOST`, `RCON_PORT`, `RCON_PASSWORD`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
-5. Wait for the deploy. Open `https://<service-name>.onrender.com/` in a browser: it must show `ObsidianNetwork bot is online as ObsidianNetwork#2015`. The log shows `[Web] Keep-alive server listening on port ...` and `[Bot] Logged in as ObsidianNetwork#2015.`
+5. Wait for the deploy. Open `https://<service-name>.onrender.com/` in a browser: it must show `ObsidianNetwork bot is online`. The log shows `[Web] Keep-alive server listening on port ...` and `[Bot] Logged in as ObsidianNetwork#2015.`
 6. Set up the uptime monitor: UptimeRobot (free account) → **Add New Monitor** → **HTTP(s)** → URL = the service URL from step 5 → interval **5 minutes**.
 7. Stop the copy on your laptop, so only one bot runs.
 
 Notes:
 
-- If the service sleeps (monitor off, or Render restarts it), the bot is offline until the next request wakes it (about 1 minute).
+- The uptime monitor is the only thing that keeps the free service awake. If the UptimeRobot monitor is paused or the account is deleted, Render sleeps the bot after 15 minutes. Log in to UptimeRobot with **Login with GitHub** (OblivionKingX); check the monitor after changes.
+- Render can restart or limit free services (for example after heavy outbound traffic). If the bot is offline, open the service URL to wake it (about 1 minute), or start the laptop copy.
+- The web server answers only `GET /` and `HEAD /` with `200 OK`; other paths and methods get `404`.
 - A paid Render **background worker** ($7/month, Starter plan) needs no web server and no monitor. To use it, set `type: worker` and `plan: starter` in `render.yaml` and skip the monitor.
 - The old `rcon-bridge` Render web service is not part of this Blueprint and is not used by the bot. If it also uses free instance hours, suspend it in the Render Dashboard.
 
