@@ -79,7 +79,7 @@ function getDb() {
 }
 
 // GuildMembers (Server Members intent): welcome greeting + rank sync member list.
-// GuildMessages + MessageContent: console commands typed in #console.
+// GuildMessages + MessageContent: console commands in #console and chat in #minecraft-chat.
 // Anti-nuke reads the audit log with REST, so it needs no extra intent.
 const client = new Client({
   intents: [
@@ -338,7 +338,7 @@ client.on(Events.GuildMemberAdd, (member) => {
 });
 
 client.on(Events.MessageCreate, (message) => {
-  mcBridge.handleMessage(message).catch((e) => console.error('[Minecraft] Console message error:', e && e.message ? e.message : e));
+  mcBridge.handleMessage(message).catch((e) => console.error('[Minecraft] Message error:', e && e.message ? e.message : e));
 });
 
 async function replyWithError(interaction, content, ephemeral) {

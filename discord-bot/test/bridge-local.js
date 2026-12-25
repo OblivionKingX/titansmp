@@ -45,6 +45,10 @@ async function main() {
   check('reject non object', sanitizePayload(null) === null && sanitizePayload([]) === null);
   const chat = sanitizePayload({ type: 'chat', player: 'Steve', message: 'hello\nworld' });
   check('chat clean', chat && chat.player === 'Steve' && chat.message === 'hello world', chat);
+  const fullChat = sanitizePayload({ type: 'chat', player: 'kHOLYk', message: 'tt', line: 'kOwnerk OblivionKingX kHOLYk [4] » tt' });
+  check('chat keeps whole line', fullChat && fullChat.line === 'kOwnerk OblivionKingX kHOLYk [4] » tt', fullChat);
+  check('chat line only accepted', (sanitizePayload({ type: 'chat', line: 'Whole line' }) || {}).line === 'Whole line');
+  check('chat empty rejected', sanitizePayload({ type: 'chat', player: 'A', message: '' }) === null);
   check('console lines', (sanitizePayload({ type: 'console', lines: ['one', '', 5, 'two'] }) || {}).lines.length === 2);
   const punish = sanitizePayload({ type: 'punish', action: 'issued', kind: 'ban', player: 'Steve', staff: 'Admin', reason: 'Griefing', duration: '7 days', caseId: 'abc123', proofs: ['https://imgur.com/x.png', 'javascript:alert(1)'] });
   check('punish proofs filtered', punish && punish.proofs.length === 1 && punish.caseId === 'abc123', punish);
@@ -58,6 +62,9 @@ async function main() {
   check('chat target + gold', chatMsg.target === 'chatChannelId' && chatMsg.embed.data.color === COLORS.GOLD && !chatMsg.ping, chatMsg.embed.data);
   const chatJson = chatMsg.embed.toJSON();
   check('chat footer/author', chatJson.footer.text.includes('ObsidianNetwork') && chatJson.author.name === 'ObsidianNetwork');
+  check('chat fallback shows bold player and message', chatJson.description === '**Steve** » hello world', chatJson.description);
+  const fullChatMsg = buildEventMessage(fullChat);
+  check('chat embed shows whole line', fullChatMsg.embed.data.description === 'kOwnerk OblivionKingX kHOLYk [4] » tt' && fullChatMsg.target === 'chatChannelId', fullChatMsg.embed.data);
   const bossMsg = buildEventMessage(boss);
   check('boss event ping in events', bossMsg.target === 'eventsChannelId' && bossMsg.ping === true && bossMsg.embed.data.title === 'Boss Spawned');
   check('boss difficulty label', JSON.stringify(bossMsg.embed.data.fields).includes('Hard'));
@@ -172,8 +179,51 @@ async function main() {
   const deniedMsg = fakeMessage(['r-other'], 'list');
   await bridge.handleMessage(deniedMsg);
   check('console denies non-admin role', deniedMsg.out.replies.length === 1 && deniedMsg.out.replies[0].embeds[0].data.title === 'Console Access');
-  check('console ignores other channels', (await bridge.handleMessage(Object.assign(fakeMessage(['r-admin'], 'list'), { channelId: 'c-chat' }))) === false);
+  check('console ignores other channels', (await bridge.handleMessage(Object.assign(fakeMessage(['r-admin'], 'list'), { channelId: 'c-other' }))) === false);
   check('console ignores bots', (await bridge.handleMessage(Object.assign(fakeMessage(['r-admin'], 'list'), { author: { id: 'b', bot: true } }))) === false);
+
+  // ---- chat from Discord -> Minecraft chat (tellraw over RCON)
+  function fakeChatMessage(content, extra) {
+    return Object.assign({
+      author: { id: 'u2', bot: false, username: 'tester', globalName: 'Tester', tag: 'tester#2' },
+      inGuild: true, guild: { id: 'g1', ownerId: 'owner1' }, channelId: 'c-chat',
+      webhookId: null, system: false,
+      member: { nickname: 'Tester', displayName: 'Tester', roles: { cache: { has: () => true } } },
+      mentions: { users: { get: () => null }, channels: { get: () => null }, roles: { get: () => null } },
+      content,
+      reply: async () => ({ id: 'r' })
+    }, extra || {});
+  }
+  function tellrawParts(command) {
+    if (typeof command !== 'string' || !command.startsWith('tellraw @a ')) return null;
+    try { return JSON.parse(command.slice('tellraw @a '.length)); } catch (_) { return null; }
+  }
+  rconCalls.length = 0;
+  check('chat relay handled', (await bridge.handleMessage(fakeChatMessage('Hello Minecraft'))) === true);
+  const relayParts = tellrawParts(rconCalls[rconCalls.length - 1]);
+  check('chat relay runs one tellraw @a', rconCalls.length === 1 && Array.isArray(relayParts) && relayParts.length === 4, rconCalls);
+  check('chat relay shows [Discord] name and text', relayParts && relayParts[0].text === '[Discord] ' && relayParts[0].color === 'aqua' && relayParts[1].text === 'Tester' && relayParts[2].text === ' » ' && relayParts[3].text === 'Hello Minecraft' && relayParts[3].color === 'white', relayParts);
+  await bridge.handleMessage(fakeChatMessage('Hi <@123> in <#456> with <@&789> <:party:111>', {
+    mentions: {
+      users: { get: (id) => (id === '123' ? { username: 'mate', globalName: 'Mate' } : null) },
+      channels: { get: (id) => (id === '456' ? { name: 'general' } : null) },
+      roles: { get: (id) => (id === '789' ? { name: 'Events' } : null) }
+    }
+  }));
+  check('chat relay cleans mentions and emoji', (tellrawParts(rconCalls[rconCalls.length - 1]) || [])[3].text === 'Hi @Mate in #general with @Events :party:', rconCalls[rconCalls.length - 1]);
+  await bridge.handleMessage(fakeChatMessage('§cRED §kX \nnext line'));
+  check('chat relay strips color codes and newlines', (tellrawParts(rconCalls[rconCalls.length - 1]) || [])[3].text === 'RED X next line', rconCalls[rconCalls.length - 1]);
+  await bridge.handleMessage(fakeChatMessage('x'.repeat(400)));
+  const longParts = tellrawParts(rconCalls[rconCalls.length - 1]);
+  check('chat relay cuts long text', longParts && longParts[3].text.length === 240, longParts && longParts[3].text.length);
+  rconCalls.length = 0;
+  check('chat relay ignores empty text', (await bridge.handleMessage(fakeChatMessage('   '))) === true && rconCalls.length === 0);
+  check('chat relay ignores bots', (await bridge.handleMessage(fakeChatMessage('bot text', { author: { id: 'b', bot: true, username: 'bot' } }))) === false && rconCalls.length === 0);
+  check('chat relay ignores webhooks', (await bridge.handleMessage(fakeChatMessage('hook text', { webhookId: 'wh1' }))) === false && rconCalls.length === 0);
+  check('chat relay ignores system messages', (await bridge.handleMessage(fakeChatMessage('pinned', { system: true }))) === false && rconCalls.length === 0);
+  rconOnline = false;
+  check('chat relay survives RCON error', (await bridge.handleMessage(fakeChatMessage('no server'))) === true);
+  rconOnline = true;
 
   // ---- Events role button
   const roleState = { has: true, added: 0, removed: 0 };

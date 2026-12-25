@@ -7,7 +7,7 @@
  * POST /mc/event and the shared secret in the X-MC-Secret header. This module
  * turns each event into an ObsidianNetwork gold embed and sends it to the right
  * channel:
- *   chat               -> #minecraft-chat
+ *   chat               -> #minecraft-chat (the whole in-game chat line)
  *   console            -> #console
  *   punish             -> #server-punishments
  *   boss_spawn, boss_defeat, event_start, event_end -> #events (every message pings the Events role)
@@ -15,7 +15,9 @@
  *
  * It also runs the other direction: an Admin / Developer / Owner message in
  * #console is executed on the server over RCON and the output is posted as an
- * embed. The Events announcement button adds or removes the Events role.
+ * embed. A message typed in #minecraft-chat is relayed to the game chat as
+ * [Discord] Name » message with an RCON tellraw command. The Events
+ * announcement button adds or removes the Events role.
  *
  * The status monitor polls RCON `list`; when the server goes away without a
  * stop event (crash, host outage) it posts the offline embed after two misses.
@@ -76,7 +78,9 @@ function sanitizePayload(input) {
     case 'chat': {
       out.player = clean(input.player, 32);
       out.message = clean(input.message, 600);
-      return out.player && out.message ? out : null;
+      out.line = clean(stripColors(input.line), 600);
+      // line = the whole chat line (rank, name, tag, level, text); older plugins send only player + message.
+      return out.line || (out.player && out.message) ? out : null;
     }
     case 'console': {
       if (!Array.isArray(input.lines)) return null;
@@ -153,7 +157,8 @@ function codeBlock(text, max) {
 function buildEventMessage(p) {
   switch (p.type) {
     case 'chat': {
-      const e = embed(GOLD, null, `**${p.player}** » ${p.message}`);
+      const text = p.line || `**${p.player}** » ${p.message}`;
+      const e = embed(GOLD, null, text);
       return { target: 'chatChannelId', ping: false, embed: e };
     }
     case 'console': {
@@ -230,6 +235,37 @@ function secretMatches(provided, expected) {
   } catch (_) {
     return false;
   }
+}
+
+/** Turn a Discord message into one plain chat line for Minecraft (no mentions, no color codes). */
+function discordChatText(message) {
+  let text = String(message.content || '');
+  const m = message.mentions || {};
+  text = text.replace(/<@!?(\d+)>/g, (match, id) => {
+    const u = m.users && typeof m.users.get === 'function' ? m.users.get(id) : null;
+    return u ? '@' + (u.globalName || u.username || 'user') : '@user';
+  });
+  text = text.replace(/<#(\d+)>/g, (match, id) => {
+    const ch = m.channels && typeof m.channels.get === 'function' ? m.channels.get(id) : null;
+    return ch && ch.name ? '#' + ch.name : '#channel';
+  });
+  text = text.replace(/<@&(\d+)>/g, (match, id) => {
+    const r = m.roles && typeof m.roles.get === 'function' ? m.roles.get(id) : null;
+    return r && r.name ? '@' + r.name : '@role';
+  });
+  text = text.replace(/<a?:([A-Za-z0-9_]+):\d+>/g, ':$1:');
+  return clean(stripColors(text), 240);
+}
+
+/** RCON command that shows a Discord message in the chat of every online player. */
+function buildDiscordTellraw(author, text) {
+  const parts = [
+    { text: '[Discord] ', color: 'aqua' },
+    { text: author, color: 'white' },
+    { text: ' » ', color: 'gray' },
+    { text: text, color: 'white' }
+  ];
+  return 'tellraw @a ' + JSON.stringify(parts);
 }
 
 function json(res, status, body) {
@@ -471,11 +507,29 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
     return { stop() { clearTimeout(initialTimer); clearInterval(statusTimer); } };
   }
 
+  async function relayChatMessage(message) {
+    if (message.webhookId || message.system) return false;
+    const text = discordChatText(message);
+    if (!text) return true; // attachment or sticker only
+    const member = message.member;
+    const author = clean(stripColors(
+      (member && (member.nickname || member.displayName)) ||
+      (message.author && (message.author.globalName || message.author.username)) || 'Discord'), 32) || 'Discord';
+    try {
+      await rconSend(buildDiscordTellraw(author, text));
+      log(`[Minecraft] Discord chat relayed (${message.author.username || author}).`);
+    } catch (e) {
+      warn(`[Minecraft] Could not relay Discord chat (${message.author.username || author}): ${e && e.message ? e.message : e}`);
+    }
+    return true;
+  }
+
   async function handleMessage(message) {
     if (!message || !message.author || message.author.bot) return false;
     if (!message.inGuild || !message.guild || message.guild.id !== settings.guildId) return false;
-    if (message.channelId !== settings.consoleChannelId) return false;
     if (message.webhookId) return false;
+    if (message.channelId === settings.chatChannelId) return relayChatMessage(message);
+    if (message.channelId !== settings.consoleChannelId) return false;
 
     const member = message.member;
     const authorId = message.author.id;
@@ -587,6 +641,8 @@ module.exports = {
   parsePlayerCount,
   secretMatches,
   stripColors,
+  discordChatText,
+  buildDiscordTellraw,
   EVENTS_BUTTON_ID,
   COLORS: { GOLD, RED, GREEN }
 };
