@@ -1,0 +1,85 @@
+'use strict';
+
+/**
+ * Shared configuration for the ObsidianNetwork Discord bot.
+ *
+ * Env files, in order (a later file never replaces a value that is already set):
+ *   1. discord-bot/.env  - Discord token, application id, RCON (existing file)
+ *   2. .env (project root) - Supabase service key for the website tables
+ *
+ * The channel, role and user IDs below are the live ObsidianNetwork server
+ * values. Set the matching environment variable to change one without a code
+ * change.
+ */
+const path = require('path');
+const dotenv = require('dotenv');
+
+const BOT_DIR = path.join(__dirname, '..');
+const ROOT_DIR = path.join(BOT_DIR, '..');
+
+dotenv.config({ path: path.join(BOT_DIR, '.env') });
+dotenv.config({ path: path.join(ROOT_DIR, '.env') });
+
+const GUILD_ID = process.env.DISCORD_GUILD_ID || '1581013228098683022';
+const GENERAL_CHANNEL_ID = process.env.DISCORD_GENERAL_CHANNEL_ID || '1581015604813496640'; // #general
+const VERIFIED_ROLE_ID = process.env.DISCORD_VERIFIED_ROLE_ID || '1581463072596299887'; // Verified
+const INFO_CHANNEL_ID = process.env.DISCORD_INFO_CHANNEL_ID || ''; // empty = /info works in every channel
+
+// The two Netlify functions in netlify/functions/ read these names directly.
+process.env.DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || GUILD_ID;
+process.env.DISCORD_GENERAL_CHANNEL_ID = process.env.DISCORD_GENERAL_CHANNEL_ID || GENERAL_CHANNEL_ID;
+process.env.DISCORD_VERIFIED_ROLE_ID = process.env.DISCORD_VERIFIED_ROLE_ID || VERIFIED_ROLE_ID;
+
+// Sync schedule, in minutes / seconds.
+const PLAYER_SYNC_MINUTES = Math.max(1, Number(process.env.PLAYER_SYNC_MINUTES || 2));
+const BRIDGE_SYNC_MINUTES = Math.max(1, Number(process.env.BRIDGE_SYNC_MINUTES || 10));
+const ROLE_SYNC_MINUTES = Math.max(1, Number(process.env.ROLE_SYNC_MINUTES || 2));
+const WELCOME_SWEEP_MINUTES = Math.max(1, Number(process.env.WELCOME_SWEEP_MINUTES || 1));
+const ANTINUKE_POLL_SECONDS = Math.max(5, Number(process.env.ANTINUKE_POLL_SECONDS || 10));
+
+// Anti-nuke settings, copied from the SCNX "Anti-Nuke Protection" module of the
+// old ObsidianNetwork custom bot (25 Dec 2026): alert ping roles Owner +
+// Developer, response "strip all roles", exemptions owner + Kilian, log channel
+// 1584980905615827148. The SCNX "webhookSpam" rule is not copied: it needs the
+// Message Content intent, which this bot does not request.
+const ANTI_NUKE = {
+  logChannelId: process.env.ANTINUKE_LOG_CHANNEL_ID || '1584980905615827148',
+  alertPingRoles: ['1581015525142560881', '1581015534424686642'],
+  exemptUsers: ['1294364510647353410', '1551631872545660958'],
+  responseAction: 'strip-roles',
+  thresholds: {
+    channelDelete: { maxActions: 3, timeframeSeconds: 10 },
+    channelCreate: { maxActions: 5, timeframeSeconds: 60 },
+    roleDelete: { maxActions: 3, timeframeSeconds: 60 },
+    roleCreate: { maxActions: 5, timeframeSeconds: 60 },
+    memberBan: { maxActions: 5, timeframeSeconds: 120 },
+    memberKick: { maxActions: 5, timeframeSeconds: 120 },
+    webhookCreate: { maxActions: 3, timeframeSeconds: 60 },
+    webhookDelete: { maxActions: 3, timeframeSeconds: 60 },
+    emojiDelete: { maxActions: 5, timeframeSeconds: 60 },
+    stickerDelete: { maxActions: 3, timeframeSeconds: 60 },
+    permissionEscalation: { maxActions: 2, timeframeSeconds: 120 },
+    massRoleRemoval: { maxActions: 5, timeframeSeconds: 120 },
+    botAdd: { maxActions: 3, timeframeSeconds: 120 },
+    guildUpdate: { maxActions: 3, timeframeSeconds: 60 },
+    channelPermissionOverwrite: { maxActions: 5, timeframeSeconds: 60 },
+    memberPrune: { maxActions: 1, timeframeSeconds: 120 },
+    threadDelete: { maxActions: 5, timeframeSeconds: 60 },
+    integrationCreate: { maxActions: 2, timeframeSeconds: 120 }
+  }
+};
+
+module.exports = {
+  BOT_DIR,
+  ROOT_DIR,
+  GUILD_ID,
+  GENERAL_CHANNEL_ID,
+  VERIFIED_ROLE_ID,
+  INFO_CHANNEL_ID,
+  PLAYER_SYNC_MINUTES,
+  BRIDGE_SYNC_MINUTES,
+  ROLE_SYNC_MINUTES,
+  WELCOME_SWEEP_MINUTES,
+  ANTINUKE_POLL_SECONDS,
+  ANTI_NUKE
+};

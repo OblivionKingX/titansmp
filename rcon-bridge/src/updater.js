@@ -8,7 +8,7 @@ class SyncManager {
   constructor() {
     this.interval = parseInt(process.env.UPDATE_INTERVAL) || 60000;
     this.isRunning = false;
-    this.objectives = (process.env.STATS_OBJECTIVES || 'kills,deaths,playtime,money,gold').split(',');
+    this.objectives = (process.env.STATS_OBJECTIVES || 'kills,levels,playtime,deaths,mobkills,blocksmined,money,gold').split(',');
     this.knownPlayers = new Set(); // Keep track of all players ever seen
   }
 
@@ -97,7 +97,7 @@ class SyncManager {
   async sync() {
     if (this.isRunning) {
       console.warn('[Sync] Previous sync still running, skipping...');
-      return;
+      return -1;
     }
 
     this.isRunning = true;
@@ -146,7 +146,7 @@ class SyncManager {
       if (players.length === 0) {
         console.log('[Sync] No players found to sync.');
         this.isRunning = false;
-        return;
+        return 0;
       }
 
       console.log(`[Sync] Fetching and updating real-time stats for ${players.length} players...`);
@@ -161,7 +161,7 @@ class SyncManager {
         try {
           // Combined placeholder string:
           // money (%vault_eco_balance_fixed%) | gold (%coinsengine_balance_coins%) | kills (%statistic_player_kills%) | deaths (%statistic_deaths%) | playtime (%statistic_seconds_played%) | rank (%luckperms_primary_group_name%)
-          const papiQuery = `%vault_eco_balance_fixed%|%coinsengine_balance_coins%|%statistic_player_kills%|%statistic_deaths%|%statistic_seconds_played%|%luckperms_primary_group_name%`;
+          const papiQuery = `%vault_eco_balance_fixed%|%coinsengine_balance_coins%|%statistic_player_kills%|%statistic_deaths%|%statistic_seconds_played%|%luckperms_primary_group_name%|%obs_level%|%obs_stat_mob_kills%|%obs_stat_blocks_mined%|%obs_clan%`;
           const papiResponse = await rcon.sendCommand(`papi parse ${playerName} ${papiQuery}`);
 
           if (!papiResponse || papiResponse.toLowerCase().includes('failed to find player') || papiResponse.toLowerCase().includes('invalid player')) {
@@ -191,6 +191,10 @@ class SyncManager {
           const deaths = parseInt(cleanNumStr(parts[3]));
           const playtime = parseInt(cleanNumStr(parts[4]));
           const rawRank = parts.length > 5 ? parts[5] : '';
+          const levels = parts.length > 6 ? parseInt(cleanNumStr(parts[6])) : 0;
+          const mobkills = parts.length > 7 ? parseInt(cleanNumStr(parts[7])) : 0;
+          const blocksmined = parts.length > 8 ? parseInt(cleanNumStr(parts[8])) : 0;
+          const rawClan = parts.length > 9 ? String(parts[9] || '').trim() : '';
 
           // Save standard stats to our local accumulator
           allStats.players[playerName] = {
@@ -198,7 +202,10 @@ class SyncManager {
             gold: !isNaN(gold) ? gold : 0,
             kills: !isNaN(kills) ? kills : 0,
             deaths: !isNaN(deaths) ? deaths : 0,
-            playtime: !isNaN(playtime) ? playtime : 0
+            playtime: !isNaN(playtime) ? playtime : 0,
+            levels: !isNaN(levels) ? levels : 0,
+            mobkills: !isNaN(mobkills) ? mobkills : 0,
+            blocksmined: !isNaN(blocksmined) ? blocksmined : 0
           };
 
           // Retrieve current points and lastPlaytime from Supabase to calculate playtime rewards
@@ -247,6 +254,9 @@ class SyncManager {
             if (cleanRank) metaUpdates.rank = cleanRank;
           }
           
+          if (rawClan) {
+            metaUpdates.clan = rawClan === 'None' ? '' : rawClan;
+          }
           if (newLastPlaytime !== lastPlaytimeVal) {
             metaUpdates.lastPlaytime = newLastPlaytime;
           }
@@ -306,9 +316,12 @@ class SyncManager {
         console.error('[Sync] Forum synchronization failed:', forumErr.message);
       }
 
-      console.log(`[Sync] Successfully finished real-time synchronization for ${Object.keys(allStats.players).length} active players.`);
+      const syncedCount = Object.keys(allStats.players).length;
+      console.log(`[Sync] Successfully finished real-time synchronization for ${syncedCount} active players.`);
+      return syncedCount;
     } catch (error) {
       console.error('[Sync] Synchronization failed:', error.message);
+      return -1;
     } finally {
       this.isRunning = false;
     }
@@ -356,19 +369,22 @@ class SyncManager {
       } else {
         console.log('[Sync] No valid islands found to sync.');
       }
+      return Object.keys(islandData).length;
     } catch (err) {
       console.error('[Sync] Island Top sync failed:', err.message);
+      return -1;
     }
   }
   /**
    * Checks Supabase for pending (offline) purchases and delivers them if the player is now online.
    */
   async deliverPendingPurchases() {
+    let delivered = 0;
     try {
-      if (!store.ready) return;
+      if (!store.ready) return 0;
 
       const pending = await store.getPendingPurchases();
-      if (!pending.length) return;
+      if (!pending.length) return 0;
 
       console.log(`[PendingShop] Found ${pending.length} undelivered purchase(s). Checking online players...`);
 
@@ -382,9 +398,9 @@ class SyncManager {
             onlinePlayers = parts[parts.length - 1].split(',').map(p => p.trim().toLowerCase()).filter(p => p.length > 0);
           }
         }
-      } catch (listErr) {
+              } catch (listErr) {
         console.warn('[PendingShop] Could not fetch online player list:', listErr.message);
-        return;
+        return 0;
       }
 
       for (const purchase of pending) {
@@ -406,13 +422,16 @@ class SyncManager {
 
           // Mark as delivered in Supabase
           await store.markPendingPurchaseDelivered(key);
+          delivered++;
           console.log(`[PendingShop] Marked purchase ${key} as delivered.`);
         } catch (deliverErr) {
           console.error(`[PendingShop] Failed to deliver "${itemId}" to ${ign}:`, deliverErr.message);
         }
       }
+      return delivered;
     } catch (err) {
       console.error('[PendingShop] Failed to process pending purchases:', err.message);
+      return -1;
     }
   }
 }

@@ -1,0 +1,17 @@
+{
+  "name": "obsidiannetwork-discord-bot",
+  "version": "2.2.0",
+  "description": "ObsidianNetwork Discord bot: /info, welcome messages, rank sync, website player/leaderboard sync and anti-nuke.",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test:stats": "node test/stats-local.js",
+    "test:antinuke": "node test/antinuke-local.js"
+  },
+  "dependencies": {
+    "discord.js": "^14.16.3",
+    "dotenv": "^16.4.5",
+    "rcon-client": "^4.2.5"
+  },
+  "engines": { "node": ">=18.0.0" }
+}

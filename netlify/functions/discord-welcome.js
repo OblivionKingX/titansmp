@@ -3,12 +3,13 @@
 // Greet a member who has no Verified role yet, in #general, with the steps to
 // connect Discord on the site. Runs on a schedule, because a Netlify function
 // cannot hold the Discord gateway open. The greeting goes out once per member;
-// the list of greeted members lives in Supabase.
+// the list of greeted members lives in Supabase. The text and the embed live in
+// _lib/discord-messages.js, together with the standing how-to message.
 
 const { adminClient } = require('./_lib/supabase');
+const { greeting, greetingText } = require('./_lib/discord-messages');
 
 const API = 'https://discord.com/api/v10';
-const SITE = 'https://titannetwork.eu';
 const DEFAULT_CHANNEL = '1581015604813496640'; // 💬・general
 const MAX_GREETS = 10; // keep a wiped table from flooding the channel
 
@@ -34,34 +35,47 @@ async function listMembers(guild, botToken) {
   return members;
 }
 
-function greeting(userId) {
-  return [
-    `Welcome <@${userId}>!`,
-    '',
-    'You can read this server now. To chat here, connect your Discord to the site:',
-    `1. Open ${SITE}`,
-    '2. Log in or make an account',
-    '3. Open Account settings',
-    '4. Press Link Discord',
-    '5. Then press Get chat access',
-    '',
-    'That gives you the Verified role. Then you can write here, and join voice when it is on.'
-  ].join('\n');
+function displayName(member) {
+  return member.nick || member.user?.global_name || member.user?.username || '';
 }
 
-async function sendGreeting(channelId, userId, botToken) {
-  const response = await fetch(`${API}/channels/${channelId}/messages`, {
+function post(channelId, botToken, body) {
+  return fetch(`${API}/channels/${channelId}/messages`, {
     method: 'POST',
     headers: {
       Authorization: `Bot ${botToken}`,
       'Content-Type': 'application/json'
     },
-    body: JSON.stringify({
-      content: greeting(userId),
-      allowed_mentions: { parse: [], users: [userId] }
-    })
+    body: JSON.stringify(body)
   });
-  return response.ok;
+}
+
+async function sendGreeting(channelId, member, botToken) {
+  const userId = member.user.id;
+  const name = displayName(member);
+
+  try {
+    let response = await post(channelId, botToken, greeting(userId, name));
+    if (response.ok) return true;
+
+    const status = response.status;
+    await response.text();
+    if (status !== 403) {
+      // A timeout or a server error may have sent the message. Do not send it
+      // again. The claim goes back, and the next run tries once more.
+      console.error(`[Discord welcome] send failed (${status}) for ${userId}`);
+      return false;
+    }
+
+    // 403 means no Embed Links. Send the same steps as text then.
+    console.warn(`[Discord welcome] embed refused (403) for ${userId}, trying text`);
+    response = await post(channelId, botToken, greetingText(userId, name));
+    if (!response.ok) console.error(`[Discord welcome] text refused (${response.status}) for ${userId}`);
+    return response.ok;
+  } catch (error) {
+    console.error(`[Discord welcome] send error for ${userId}: ${error.message}`);
+    return false;
+  }
 }
 
 exports.handler = async () => {
@@ -103,7 +117,7 @@ exports.handler = async () => {
       }
       if (!claim || claim.length === 0) continue; // another run took it, or greeted before
 
-      const ok = await sendGreeting(channelId, member.user.id, botToken);
+      const ok = await sendGreeting(channelId, member, botToken);
       if (!ok) {
         // Give the claim back, so the next run can try again.
         console.error(`[Discord welcome] send failed for ${member.user.id}`);

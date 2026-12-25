@@ -1,0 +1,39 @@
+# Render Blueprint: runs the ObsidianNetwork Discord bot on a Render free web
+# service. The bot opens a small HTTP port ($PORT) that answers GET / with 200,
+# and an uptime monitor (UptimeRobot) requests it every 5 minutes. That web
+# traffic stops Render from sleeping the free service after 15 idle minutes.
+#
+# Use: Render Dashboard -> New -> Blueprint -> pick this repository and the
+# branch below -> enter the secret values -> Apply.
+# The secret values are not stored here (sync: false).
+# Docs: https://render.com/docs/blueprint-spec and https://render.com/docs/free
+
+services:
+  - type: web
+    name: obsidiannetwork-discord-bot
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: bot-render
+    autoDeployTrigger: commit
+    healthCheckPath: /
+    # Root install gives @supabase/supabase-js, rcon-client and dotenv to the
+    # reused rcon-bridge/src and netlify/functions/_lib files; discord-bot has
+    # its own package.json.
+    buildCommand: npm install --omit=dev && cd discord-bot && npm install --omit=dev
+    startCommand: node discord-bot/src/index.js
+    envVars:
+      - key: DISCORD_BOT_TOKEN
+        sync: false
+      - key: DISCORD_APPLICATION_ID
+        sync: false
+      - key: RCON_HOST
+        sync: false
+      - key: RCON_PORT
+        sync: false
+      - key: RCON_PASSWORD
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_ROLE_KEY
+        sync: false

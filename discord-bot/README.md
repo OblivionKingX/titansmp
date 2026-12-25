@@ -1,0 +1,92 @@
+# ObsidianNetwork Discord Bot
+
+Local Discord bot for ObsidianNetwork. It keeps the old `/info` command and now also runs the work that the old bots and cloud jobs did.
+
+| Feature | What it does | When |
+| --- | --- | --- |
+| `/info player:<name>` | Live player embed over RCON (`ob playerinfo`): status, title, clan, level, rank, balance, first join, playtime, kills/deaths, K/D, blocks, mob/boss kills. | On command |
+| Welcome message | Pings the new member and posts the welcome embed (steps 1–4, buttons, footer `ObsidianNetwork · titannetwork.eu`) in #general. Uses the same copy as the site (`netlify/functions/_lib/discord-messages.js`). | On join, plus a sweep every minute for members who joined while the bot was off |
+| Rank sync | Calls the same handler as `netlify/functions/discord-role-sync.js`: linked accounts get their Discord rank roles. Runs when the bot role has Manage Roles. | Every 2 minutes |
+| Website player sync | Reads `ob playerinfo` for online players and known rows, writes `players` (Players page and player profiles). | Every 2 minutes |
+| Leaderboard sync | Runs the `rcon-bridge` sync (`player_data`: gold, points, playtime points; forum activity points; island top; pending shop purchases) and writes the player leaderboards (kills, levels, playtime, deaths, mobkills, blocksmined, money) from the `ob playerinfo` numbers, so the leaderboard matches the player profiles. Replaces the failing GitHub Actions schedules. | Every 10 minutes |
+| Anti-nuke | Copied from the SCNX "Anti-Nuke Protection" module: 18 action thresholds, exempt users (owner, Kilian), strip-roles response, log channel, ping roles Owner + Developer. Runs when the bot role can read the audit log. | Audit log read every 10 seconds |
+
+The old Netlify scheduled functions (`discord-welcome`, `discord-role-sync`) and the SCNX bot can stay on. Welcomes use the shared `discord_greets` claim table, so a member gets only one greeting. Turn the SCNX custom bot off when the local bot runs 24/7.
+
+## Data sources
+
+The bot reuses files from this repository: `netlify/functions/_lib/discord-messages.js` (welcome copy), `netlify/functions/discord-welcome.js` and `discord-role-sync.js` (scheduled handlers), `rcon-bridge/src/*` (RCON + leaderboard sync) and two `node_modules` folders: `discord-bot/node_modules` and the root `node_modules`. The root install provides `@supabase/supabase-js`, `rcon-client` and `dotenv` for the reused `netlify/functions/_lib` and `rcon-bridge/src` files. Keep `discord-bot/` inside the repository and run `npm install` at the repository root too.
+
+- Discord: the `ObsidianNetwork` bot (token in `discord-bot/.env`).
+- Minecraft: RCON (`ob playerinfo`, `papi parse`, `list`) with the values in `discord-bot/.env`.
+- Website: Supabase with `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from the project root `.env`.
+
+## Setup
+
+This workspace is already set up. Start the bot with `cd discord-bot && npm start`, or on Windows double-click `discord-bot/start-bot.bat`. Keep the bot window open while the bot should run.
+
+Fresh setup:
+
+1. Create the app in the [Discord Developer Portal](https://discord.com/developers/applications), copy the Application ID and bot token.
+2. On the **Bot** page, enable **Server Members Intent** (needed for the welcome greeting, the member sweep and the rank sync).
+3. Invite the bot with scopes `bot` and `applications.commands` and at least Send Messages + Embed Links.
+4. Fill `discord-bot/.env` (copy from `.env.example`): token, application ID, RCON. The root `.env` holds the Supabase keys.
+5. `cd discord-bot && npm install && npm start`.
+
+## Discord permissions
+
+- `/info`, the welcome message and the log in #general work with View Channel, Send Messages and Embed Links.
+- The rank sync job starts only when the bot role has **Manage Roles**, and the bot role must be above the roles it gives.
+- Anti-nuke starts only when the bot role has **View Audit Log** (or Administrator). To take roles it also needs **Manage Roles** and a position above the member roles: the bot can remove only roles below its own role.
+- The bot checks these permissions at startup and prints `off` messages for the jobs it cannot run. Restart the bot after a role change. Give the `ObsidianNetwork` bot role **Administrator** and move it above the staff roles (above Admin / Management; the old SCNX bot role was in the top area) to turn everything on.
+
+## Run 24/7 on Render (free plan + uptime monitor)
+
+The repository has a Render Blueprint (`render.yaml`). It runs the bot as a Render **web service** on the free plan:
+
+- Render free web services sleep after 15 minutes without incoming web traffic.
+- When Render runs the bot, it sets a `PORT` value. The bot then opens a small web server on that port and answers `GET /` with `200 OK`.
+- An uptime monitor (UptimeRobot, free plan) requests the service URL every 5 minutes. That request is incoming web traffic, so Render does not put the service to sleep.
+- The free plan gives 750 instance hours per workspace each month. One service that runs all the time uses about 730–744 hours, so the bot fits. Do not keep a second free service awake at the same time (see the old `rcon-bridge` service below).
+
+Steps:
+
+1. Push the code to GitHub. The Blueprint deploys from the branch `bot-render` (`branch: bot-render` in `render.yaml`). That branch needs these paths:
+   - `render.yaml`, `package.json` and `package-lock.json` at the root (the root install gives `@supabase/supabase-js`, `rcon-client` and `dotenv` to the reused code)
+   - `discord-bot/` without `.env` and `node_modules/` (`.gitignore` keeps them out)
+   - `rcon-bridge/src/`
+   - `netlify/functions/_lib/supabase.js`, `netlify/functions/_lib/discord-messages.js`, `netlify/functions/_lib/discord-ranks.js`
+   - `netlify/functions/discord-welcome.js`, `netlify/functions/discord-role-sync.js`
+2. Make a Render account at [dashboard.render.com](https://dashboard.render.com) (sign in with GitHub).
+3. Click **New → Blueprint**, connect the repository, pick the branch `bot-render`, then click **Deploy Blueprint** (or **Apply**).
+4. Render asks for the 7 secret values (`sync: false` in `render.yaml`). Copy them from `discord-bot/.env` and the root `.env`: `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `RCON_HOST`, `RCON_PORT`, `RCON_PASSWORD`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+5. Wait for the deploy. Open `https://<service-name>.onrender.com/` in a browser: it must show `ObsidianNetwork bot is online as ObsidianNetwork#2015`. The log shows `[Web] Keep-alive server listening on port ...` and `[Bot] Logged in as ObsidianNetwork#2015.`
+6. Set up the uptime monitor: UptimeRobot (free account) → **Add New Monitor** → **HTTP(s)** → URL = the service URL from step 5 → interval **5 minutes**.
+7. Stop the copy on your laptop, so only one bot runs.
+
+Notes:
+
+- If the service sleeps (monitor off, or Render restarts it), the bot is offline until the next request wakes it (about 1 minute).
+- A paid Render **background worker** ($7/month, Starter plan) needs no web server and no monitor. To use it, set `type: worker` and `plan: starter` in `render.yaml` and skip the monitor.
+- The old `rcon-bridge` Render web service is not part of this Blueprint and is not used by the bot. If it also uses free instance hours, suspend it in the Render Dashboard.
+
+The bot uses the same Discord app, so the Discord permissions above still apply. Keep **Server Members Intent** on in the Discord Developer Portal.
+
+## Environment variables
+
+Required in `discord-bot/.env`: `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `RCON_HOST`, `RCON_PORT`, `RCON_PASSWORD`.
+
+Required in the project root `.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+
+Optional (defaults are the live server values): `DISCORD_GUILD_ID`, `DISCORD_GENERAL_CHANNEL_ID` (#general), `DISCORD_VERIFIED_ROLE_ID`, `DISCORD_INFO_CHANNEL_ID` (restrict `/info` to one channel), `PLAYER_SYNC_MINUTES` (2), `BRIDGE_SYNC_MINUTES` (10), `ROLE_SYNC_MINUTES` (2), `WELCOME_SWEEP_MINUTES` (1), `ANTINUKE_POLL_SECONDS` (10).
+
+## Checks
+
+```
+npm run test:stats      # live RCON checks for /info (uses the real Minecraft server)
+npm run test:antinuke   # offline anti-nuke checks
+```
+
+## Important
+
+The Discord Developer Portal does not host the bot. It only stores the bot account. The bot process must run on a computer or server that stays on (your PC while it is on, or a Render web service with an uptime monitor for 24/7, see above). If the bot process stops, `/info`, the welcome messages and the syncs stop.
