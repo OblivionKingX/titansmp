@@ -183,9 +183,10 @@ async function main() {
   check('console ignores bots', (await bridge.handleMessage(Object.assign(fakeMessage(['r-admin'], 'list'), { author: { id: 'b', bot: true } }))) === false);
 
   // ---- chat from Discord -> Minecraft chat (tellraw over RCON)
+  let chatSeq = 0;
   function fakeChatMessage(content, extra) {
     return Object.assign({
-      author: { id: 'u2', bot: false, username: 'tester', globalName: 'Tester', tag: 'tester#2' },
+      author: { id: 'u2-' + (++chatSeq), bot: false, username: 'tester', globalName: 'Tester', tag: 'tester#2' },
       inGuild: true, guild: { id: 'g1', ownerId: 'owner1' }, channelId: 'c-chat',
       webhookId: null, system: false,
       member: { nickname: 'Tester', displayName: 'Tester', roles: { cache: { has: () => true } } },
@@ -216,6 +217,12 @@ async function main() {
   await bridge.handleMessage(fakeChatMessage('x'.repeat(400)));
   const longParts = tellrawParts(rconCalls[rconCalls.length - 1]);
   check('chat relay cuts long text', longParts && longParts[3].text.length === 240, longParts && longParts[3].text.length);
+  const firstChat = fakeChatMessage('first quick line');
+  const secondChat = fakeChatMessage('second quick line', { author: firstChat.author });
+  rconCalls.length = 0;
+  await bridge.handleMessage(firstChat);
+  await bridge.handleMessage(secondChat);
+  check('chat relay allows one line per second per user', rconCalls.length === 1 && (tellrawParts(rconCalls[0]) || [])[3].text === 'first quick line', rconCalls);
   rconCalls.length = 0;
   check('chat relay ignores empty text', (await bridge.handleMessage(fakeChatMessage('   '))) === true && rconCalls.length === 0);
   check('chat relay ignores bots', (await bridge.handleMessage(fakeChatMessage('bot text', { author: { id: 'b', bot: true, username: 'bot' } }))) === false && rconCalls.length === 0);

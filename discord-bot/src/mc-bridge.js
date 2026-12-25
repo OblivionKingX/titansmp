@@ -325,6 +325,7 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
   let statusTimer = null;
   let initialTimer = null;
   const lastCommandAt = new Map();
+  const lastChatAt = new Map();
 
   function log(msg) {
     const fn = logger.info || logger.log;
@@ -515,6 +516,11 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
     const author = clean(stripColors(
       (member && (member.nickname || member.displayName)) ||
       (message.author && (message.author.globalName || message.author.username)) || 'Discord'), 32) || 'Discord';
+    const userId = message.author.id || author;
+    const now = Date.now();
+    if (now - (lastChatAt.get(userId) || 0) < 1000) return true; // one line per second per user
+    lastChatAt.set(userId, now);
+    if (lastChatAt.size > 200) lastChatAt.clear();
     try {
       await rconSend(buildDiscordTellraw(author, text));
       log(`[Minecraft] Discord chat relayed (${message.author.username || author}).`);
