@@ -123,9 +123,20 @@ function inAllowedChannel(channelId) {
   return !INFO_CHANNEL_ID || channelId === INFO_CHANNEL_ID;
 }
 
+// Short bot replies (command hints and errors) use the same ObsidianNetwork style as the other embeds.
+function brandEmbed(title, description, color = 0xfeca2d) {
+  return new EmbedBuilder()
+    .setColor(color)
+    .setAuthor({ name: 'ObsidianNetwork', iconURL: 'https://titannetwork.eu/obsidiannetwork-logo.png?v=6' })
+    .setTitle(title)
+    .setDescription(description)
+    .setFooter({ text: 'ObsidianNetwork · titannetwork.eu' })
+    .setTimestamp();
+}
+
 async function makeReply(playerName) {
   const result = await fetchPlayerStats(playerName);
-  if (!result.found) return { content: result.error || 'Player data is unavailable right now.' };
+  if (!result.found) return { embeds: [brandEmbed('Player Info', result.error || 'Player data is unavailable right now.', 0xed4245)] };
   return { embeds: [new EmbedBuilder(buildEmbedPayload(result.stats))] };
 }
 
@@ -331,11 +342,12 @@ client.on(Events.MessageCreate, (message) => {
 });
 
 async function replyWithError(interaction, content, ephemeral) {
+  const embeds = [brandEmbed('Player Info', content, 0xed4245)];
   try {
     if (interaction.deferred || interaction.replied) {
-      await interaction.editReply({ content });
+      await interaction.editReply({ embeds });
     } else {
-      await interaction.reply({ content, ephemeral });
+      await interaction.reply({ embeds, ephemeral });
     }
   } catch (e) {
     console.error('[Bot] Could not send error reply:', e.message);
@@ -352,7 +364,7 @@ client.on(Events.InteractionCreate, async (interaction) => {
   try {
     if (!inAllowedChannel(interaction.channelId)) {
       const hint = INFO_CHANNEL_ID ? `Please use <#${INFO_CHANNEL_ID}> for player statistics.` : 'This command is not enabled here.';
-      await interaction.reply({ content: hint, ephemeral: true });
+      await interaction.reply({ embeds: [brandEmbed('Player Info', hint)], ephemeral: true });
       return;
     }
     const playerName = interaction.options.getString('player', true);

@@ -70,7 +70,7 @@ Steps:
    - `netlify/functions/discord-welcome.js`, `netlify/functions/discord-role-sync.js`
 2. Make a Render account at [dashboard.render.com](https://dashboard.render.com) (sign in with GitHub).
 3. Click **New → Blueprint**, connect the repository, pick the branch `bot-render`, then click **Deploy Blueprint** (or **Apply**).
-4. Render asks for the 7 secret values (`sync: false` in `render.yaml`). Copy them from `discord-bot/.env` and the root `.env`: `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `RCON_HOST`, `RCON_PORT`, `RCON_PASSWORD`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
+4. Render asks for the 8 secret values (`sync: false` in `render.yaml`). Copy them from `discord-bot/.env` and the root `.env`: `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `RCON_HOST`, `RCON_PORT`, `RCON_PASSWORD`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, and `MC_BRIDGE_SECRET` (any long random value; put the same value in `secret` in `plugins/ObsidianCore/discord.yml` on the Minecraft server).
 5. Wait for the deploy. Open `https://<service-name>.onrender.com/` in a browser: it must show `ObsidianNetwork bot is online`. The log shows `[Web] Keep-alive server listening on port ...` and `[Bot] Logged in as ObsidianNetwork#2015.`
 6. Set up the uptime monitor: UptimeRobot (free account) → **Add New Monitor** → **HTTP(s)** → URL = the service URL from step 5 → interval **5 minutes**.
 7. Stop the copy on your laptop, so only one bot runs.
@@ -95,7 +95,7 @@ Required in the project root `.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
 
 Required for the Minecraft bridge (Render environment): `MC_BRIDGE_SECRET` (same value as `secret` in `plugins/ObsidianCore/discord.yml` on the Minecraft server).
 
-Optional (defaults are the live server values): `DISCORD_GUILD_ID`, `DISCORD_GENERAL_CHANNEL_ID` (#general), `DISCORD_VERIFIED_ROLE_ID`, `DISCORD_INFO_CHANNEL_ID` (restrict `/info` to one channel), `PLAYER_SYNC_MINUTES` (2), `BRIDGE_SYNC_MINUTES` (10), `ROLE_SYNC_MINUTES` (2), `WELCOME_SWEEP_MINUTES` (1), `ANTINUKE_POLL_SECONDS` (10), `MC_STATUS_POLL_SECONDS` (30), `DISCORD_EVENTS_CHANNEL_ID`, `DISCORD_EVENTS_ROLE_ID`, `DISCORD_EVENTS_MESSAGE_ID`, `DISCORD_MC_CONSOLE_CHANNEL_ID`, `DISCORD_MC_CHAT_CHANNEL_ID`, `DISCORD_MC_PUNISH_CHANNEL_ID`, `DISCORD_MC_STATUS_CHANNEL_ID`, `DISCORD_MC_CONSOLE_ROLES` (comma-separated role IDs: Admin, Developer, Owner).
+Optional (defaults are the live server values): `DISCORD_GUILD_ID`, `DISCORD_GENERAL_CHANNEL_ID` (#general), `DISCORD_VERIFIED_ROLE_ID`, `DISCORD_INFO_CHANNEL_ID` (restrict `/info` to one channel), `PLAYER_SYNC_MINUTES` (2), `BRIDGE_SYNC_MINUTES` (10), `ROLE_SYNC_MINUTES` (2), `WELCOME_SWEEP_MINUTES` (1), `ANTINUKE_POLL_SECONDS` (10), `MC_STATUS_POLL_SECONDS` (30), `DISCORD_EVENTS_CHANNEL_ID`, `DISCORD_EVENTS_ROLE_ID`, `DISCORD_MC_CONSOLE_CHANNEL_ID`, `DISCORD_MC_CHAT_CHANNEL_ID`, `DISCORD_MC_PUNISH_CHANNEL_ID`, `DISCORD_MC_STATUS_CHANNEL_ID`, `DISCORD_MC_CONSOLE_ROLES` (comma-separated role IDs: Admin, Developer, Owner).
 
 ## Checks
 

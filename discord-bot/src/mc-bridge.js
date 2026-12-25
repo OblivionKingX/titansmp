@@ -484,7 +484,7 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
     const authorId = message.author.id;
     const allowed = Boolean(member) && (authorId === message.guild.ownerId || settings.consoleRoleIds.some((id) => member.roles.cache.has(id)));
     if (!allowed) {
-      const deny = embed(RED, 'Console Access', 'Only **Admin** and **Developer** roles can run console commands.');
+      const deny = embed(RED, 'Console Access', 'Only **Admin**, **Developer** and **Owner** roles can run console commands.');
       try { await message.reply({ embeds: [deny], allowedMentions: { parse: [], users: [], roles: [] } }); } catch (_) { /* ignore */ }
       return true;
     }

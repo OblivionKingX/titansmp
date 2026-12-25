@@ -70,19 +70,17 @@ const ANTI_NUKE = {
 
 // Minecraft <-> Discord bridge (Phase 69, 25 Dec 2026). The Minecraft plugin
 // ObsidianCore (DiscordBridge) posts JSON events to POST /mc/event with the
-// shared MC_BRIDGE_SECRET. The IDs below are the live "Minecraft Server"
-// category, its four channels, the Events role and the pinned events
-// announcement in #events. Set the matching env name to override one.
+// shared MC_BRIDGE_SECRET. The IDs below are the live #console, #minecraft-chat,
+// #server-punishments, #server-status and #events channels plus the Events role.
+// Set the matching env name to override one.
 const MC = {
   guildId: GUILD_ID,
-  categoryId: process.env.DISCORD_MC_CATEGORY_ID || '1586023098694639866',
   consoleChannelId: process.env.DISCORD_MC_CONSOLE_CHANNEL_ID || '1586023105183228014',
   chatChannelId: process.env.DISCORD_MC_CHAT_CHANNEL_ID || '1586023107028844716',
   punishChannelId: process.env.DISCORD_MC_PUNISH_CHANNEL_ID || '1586023108853375129',
   statusChannelId: process.env.DISCORD_MC_STATUS_CHANNEL_ID || '1586023110690218096',
   eventsChannelId: process.env.DISCORD_EVENTS_CHANNEL_ID || '1581015600426258515', // #events in NEWS
   eventsRoleId: process.env.DISCORD_EVENTS_ROLE_ID || '1586023094252863568', // Events
-  eventsMessageId: process.env.DISCORD_EVENTS_MESSAGE_ID || '1586023114251444369',
   consoleRoleIds: (process.env.DISCORD_MC_CONSOLE_ROLES || '1584685102636601344,1581015534424686642,1581015525142560881')
     .split(',').map((s) => s.trim()).filter(Boolean), // Admin, Developer, Owner
   statusPollSeconds: Math.max(10, Number(process.env.MC_STATUS_POLL_SECONDS || 30)),
