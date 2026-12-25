@@ -71,7 +71,8 @@ async function main() {
   check('console code block', conMsg.target === 'consoleChannelId' && conMsg.embed.data.description.startsWith('```') && conMsg.embed.data.title === 'Server Console');
   const evMsg = buildEventMessage(sanitizePayload({ type: 'event_start', name: 'Mining Event', minutes: 30 }));
   check('event_start ping', evMsg.ping === true && evMsg.target === 'eventsChannelId');
-  check('event_end no ping', buildEventMessage(sanitizePayload({ type: 'event_end', name: 'Mining Event' })).ping === false);
+  check('event_end ping', buildEventMessage(sanitizePayload({ type: 'event_end', name: 'Mining Event' })).ping === true);
+  check('boss_defeat ping', buildEventMessage(sanitizePayload({ type: 'boss_defeat', boss: 'Obsidian King', killer: 'Steve' })).ping === true);
   check('parse player count (colored)', parsePlayerCount('§6There are §c3§6 out of maximum §c20§6 players online.') === 3);
   check('secret compare', secretMatches('test-secret', 'test-secret') && !secretMatches('bad', 'test-secret') && !secretMatches('', 'test-secret'));
 
@@ -109,6 +110,14 @@ async function main() {
   await wait(80);
   const evOut = client.sent['c-events'][0];
   check('events message pings only Events role', evOut && evOut.content === '<@&r-events>' && evOut.allowedMentions.roles.length === 1 && evOut.allowedMentions.roles[0] === 'r-events' && evOut.allowedMentions.parse.length === 0 && evOut.embeds.length === 1, evOut);
+  check('http boss defeat 202', (await post({ type: 'boss_defeat', boss: 'Obsidian King', killer: 'Steve' })).status === 202);
+  check('http event start 202', (await post({ type: 'event_start', name: 'Mining Event', minutes: 30 })).status === 202);
+  check('http event end 202', (await post({ type: 'event_end', name: 'Mining Event' })).status === 202);
+  await wait(80);
+  for (const key of ['boss_defeat', 'event_start', 'event_end']) {
+    const out = client.sent['c-events'].find((m) => m.embeds[0].data.title === { boss_defeat: 'Boss Defeated', event_start: 'Server Event Started', event_end: 'Server Event Ended' }[key]);
+    check(`${key} pings only Events role`, out && out.content === '<@&r-events>' && out.allowedMentions.roles.length === 1 && out.allowedMentions.roles[0] === 'r-events' && out.allowedMentions.parse.length === 0 && out.embeds.length === 1, out);
+  }
   check('http punish 202', (await post(punish)).status === 202);
   await wait(80);
   check('punish posted as embed', client.sent['c-punish'].length === 1 && client.sent['c-punish'][0].embeds.length === 1);
