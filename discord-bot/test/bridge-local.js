@@ -20,6 +20,7 @@ const SETTINGS = {
   punishChannelId: 'c-punish',
   statusChannelId: 'c-status',
   eventsChannelId: 'c-events',
+  bossChannelId: 'c-boss',
   eventsRoleId: 'r-events',
   consoleRoleIds: ['r-admin'],
   statusPollSeconds: 30,
@@ -29,7 +30,7 @@ const SETTINGS = {
 function makeClient() {
   const sent = {};
   const channels = new Map();
-  for (const id of ['c-console', 'c-chat', 'c-punish', 'c-status', 'c-events']) {
+  for (const id of ['c-console', 'c-chat', 'c-punish', 'c-status', 'c-events', 'c-boss']) {
     sent[id] = [];
     channels.set(id, {
       isTextBased: () => true,
@@ -66,7 +67,7 @@ async function main() {
   const fullChatMsg = buildEventMessage(fullChat);
   check('chat embed shows whole line', fullChatMsg.embed.data.description === 'kOwnerk OblivionKingX kHOLYk [4] » tt' && fullChatMsg.target === 'chatChannelId', fullChatMsg.embed.data);
   const bossMsg = buildEventMessage(boss);
-  check('boss event ping in events', bossMsg.target === 'eventsChannelId' && bossMsg.ping === true && bossMsg.embed.data.title === 'Boss Spawned');
+  check('boss spawn goes to bosses channel with ping', bossMsg.target === 'bossChannelId' && bossMsg.ping === true && bossMsg.embed.data.title === 'Boss Spawned');
   check('boss difficulty label', JSON.stringify(bossMsg.embed.data.fields).includes('Hard'));
   const bossName = sanitizePayload({ type: 'boss_spawn', boss: 'Obsidian King', id: 'obsidian_king', arena: 'Fortress', world: 'world', x: 0, y: 0, z: 0, difficulty: 'normal', mode: 'arena' });
   check('boss normal label', JSON.stringify(buildEventMessage(bossName).embed.data.fields).includes('Normal'));
@@ -79,7 +80,8 @@ async function main() {
   const evMsg = buildEventMessage(sanitizePayload({ type: 'event_start', name: 'Mining Event', minutes: 30 }));
   check('event_start ping', evMsg.ping === true && evMsg.target === 'eventsChannelId');
   check('event_end ping', buildEventMessage(sanitizePayload({ type: 'event_end', name: 'Mining Event' })).ping === true);
-  check('boss_defeat ping', buildEventMessage(sanitizePayload({ type: 'boss_defeat', boss: 'Obsidian King', killer: 'Steve' })).ping === true);
+  const bossDefeatMsg = buildEventMessage(sanitizePayload({ type: 'boss_defeat', boss: 'Obsidian King', killer: 'Steve' }));
+  check('boss_defeat goes to bosses channel with ping', bossDefeatMsg.ping === true && bossDefeatMsg.target === 'bossChannelId');
   check('parse player count (colored)', parsePlayerCount('§6There are §c3§6 out of maximum §c20§6 players online.') === 3);
   check('secret compare', secretMatches('test-secret', 'test-secret') && !secretMatches('bad', 'test-secret') && !secretMatches('', 'test-secret'));
 
@@ -115,16 +117,21 @@ async function main() {
   check('chat posted as embed', chatOut && chatOut.embeds && chatOut.embeds.length === 1 && chatOut.allowedMentions.parse.length === 0, chatOut);
   check('http boss spawn 202', (await post(bossName)).status === 202);
   await wait(80);
-  const evOut = client.sent['c-events'][0];
-  check('events message pings only Events role', evOut && evOut.content === '<@&r-events>' && evOut.allowedMentions.roles.length === 1 && evOut.allowedMentions.roles[0] === 'r-events' && evOut.allowedMentions.parse.length === 0 && evOut.embeds.length === 1, evOut);
+  const bossOut = client.sent['c-boss'][0];
+  check('boss spawn goes to bosses channel and pings only Events role', bossOut && bossOut.content === '<@&r-events>' && bossOut.allowedMentions.roles.length === 1 && bossOut.allowedMentions.roles[0] === 'r-events' && bossOut.allowedMentions.parse.length === 0 && bossOut.embeds.length === 1 && bossOut.embeds[0].data.title === 'Boss Spawned', bossOut);
+  check('boss spawn not posted in events', client.sent['c-events'].length === 0, client.sent['c-events']);
   check('http boss defeat 202', (await post({ type: 'boss_defeat', boss: 'Obsidian King', killer: 'Steve' })).status === 202);
   check('http event start 202', (await post({ type: 'event_start', name: 'Mining Event', minutes: 30 })).status === 202);
   check('http event end 202', (await post({ type: 'event_end', name: 'Mining Event' })).status === 202);
   await wait(80);
+  const TITLES = { boss_defeat: 'Boss Defeated', event_start: 'Server Event Started', event_end: 'Server Event Ended' };
   for (const key of ['boss_defeat', 'event_start', 'event_end']) {
-    const out = client.sent['c-events'].find((m) => m.embeds[0].data.title === { boss_defeat: 'Boss Defeated', event_start: 'Server Event Started', event_end: 'Server Event Ended' }[key]);
-    check(`${key} pings only Events role`, out && out.content === '<@&r-events>' && out.allowedMentions.roles.length === 1 && out.allowedMentions.roles[0] === 'r-events' && out.allowedMentions.parse.length === 0 && out.embeds.length === 1, out);
+    const channelKey = key === 'boss_defeat' ? 'c-boss' : 'c-events';
+    const out = client.sent[channelKey].find((m) => m.embeds[0].data.title === TITLES[key]);
+    check(`${key} goes to ${channelKey} and pings only Events role`, out && out.content === '<@&r-events>' && out.allowedMentions.roles.length === 1 && out.allowedMentions.roles[0] === 'r-events' && out.allowedMentions.parse.length === 0 && out.embeds.length === 1, out);
   }
+  check('events channel has only big events', client.sent['c-events'].length === 2 && client.sent['c-events'].every((m) => ['Server Event Started', 'Server Event Ended'].includes(m.embeds[0].data.title)), client.sent['c-events'].map((m) => m.embeds[0].data.title));
+  check('bosses channel has spawn and defeat', client.sent['c-boss'].length === 2 && client.sent['c-boss'].some((m) => m.embeds[0].data.title === 'Boss Spawned') && client.sent['c-boss'].some((m) => m.embeds[0].data.title === 'Boss Defeated'), client.sent['c-boss'].map((m) => m.embeds[0].data.title));
   check('http punish 202', (await post(punish)).status === 202);
   await wait(80);
   check('punish posted as embed', client.sent['c-punish'].length === 1 && client.sent['c-punish'][0].embeds.length === 1);

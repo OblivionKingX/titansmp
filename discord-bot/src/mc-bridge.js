@@ -10,7 +10,8 @@
  *   chat               -> #minecraft-chat (the whole in-game chat line)
  *   console            -> #console
  *   punish             -> #server-punishments
- *   boss_spawn, boss_defeat, event_start, event_end -> #events (every message pings the Events role)
+ *   boss_spawn, boss_defeat -> #boss (every message pings the Events role)
+ *   event_start, event_end -> #events (every message pings the Events role)
  *   server_start, server_stop -> #server-status
  *
  * It also runs the other direction: an Admin / Developer / Owner message in
@@ -187,11 +188,11 @@ function buildEventMessage(p) {
       e.addFields({ name: 'Mode', value: p.mode === 'open' ? 'Open world' : p.mode === 'totem' ? 'Boss Totem' : 'Arena fight', inline: true });
       e.addFields({ name: 'Location', value: `${p.x}, ${p.y}, ${p.z} · ${p.world || '—'}`, inline: true });
       if (p.id) e.addFields({ name: 'Join the fight', value: '`/boss join ' + p.id + '`', inline: true });
-      return { target: 'eventsChannelId', ping: true, embed: e };
+      return { target: 'bossChannelId', ping: true, embed: e };
     }
     case 'boss_defeat': {
       const e = embed(GOLD, 'Boss Defeated', `**${p.boss}** was defeated${p.killer ? ` by **${p.killer}**` : ''}.`);
-      return { target: 'eventsChannelId', ping: true, embed: e };
+      return { target: 'bossChannelId', ping: true, embed: e };
     }
     case 'event_start': {
       const e = embed(GOLD, 'Server Event Started', `**${p.name}** is live for the next ${p.minutes} minute${p.minutes === 1 ? '' : 's'}!\nJoin in game with **/ob event status** and **/ob event top**.`);
@@ -370,8 +371,8 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
 
   async function dispatch(targetKey, embedObj, label) {
     const options = { embeds: [embedObj], allowedMentions: { parse: [], roles: [], users: [] } };
-    // Every message in the events channel pings the Events role, and nothing else.
-    if (targetKey === 'eventsChannelId' && settings.eventsRoleId) {
+    // Every message in the events and boss channels pings the Events role, and nothing else.
+    if ((targetKey === 'eventsChannelId' || targetKey === 'bossChannelId') && settings.eventsRoleId) {
       options.content = `<@&${settings.eventsRoleId}>`;
       options.allowedMentions.roles = [settings.eventsRoleId];
     }
@@ -607,7 +608,7 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
         added = true;
       }
       const e = added
-        ? embed(GOLD, 'Events Role Added', 'You now have the **Events** role. You will be pinged for every event in the server events channel.')
+        ? embed(GOLD, 'Events Role Added', 'You now have the **Events** role. You will be pinged for every big event in the events channel and every boss spawn in the bosses channel.')
         : embed(GOLD, 'Events Role Removed', 'The **Events** role was removed. Click the button again to get it back.');
       await interaction.reply({ embeds: [e], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
       log(`[Minecraft] Events role ${added ? 'given to' : 'removed from'} ${interaction.user ? interaction.user.tag : interaction.userId}.`);
