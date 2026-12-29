@@ -20,6 +20,14 @@ const ROOT_DIR = path.join(BOT_DIR, '..');
 dotenv.config({ path: path.join(BOT_DIR, '.env') });
 dotenv.config({ path: path.join(ROOT_DIR, '.env') });
 
+// The Minecraft server RCON port moved from 21033 to 27298 in the Phase 89
+// reset. Ignore the old closed port (Render still stores it) and use the new one.
+const LEGACY_RCON_PORTS = new Set(['21033']);
+if (process.env.RCON_PORT && LEGACY_RCON_PORTS.has(String(process.env.RCON_PORT).trim())) {
+  console.warn(`[Config] RCON_PORT ${process.env.RCON_PORT} is closed; using 27298 instead.`);
+  process.env.RCON_PORT = '27298';
+}
+
 const GUILD_ID = process.env.DISCORD_GUILD_ID || '1581013228098683022';
 const GENERAL_CHANNEL_ID = process.env.DISCORD_GENERAL_CHANNEL_ID || '1581015604813496640'; // #general
 const VERIFIED_ROLE_ID = process.env.DISCORD_VERIFIED_ROLE_ID || '1581463072596299887'; // Verified

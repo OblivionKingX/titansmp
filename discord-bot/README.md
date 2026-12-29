@@ -91,6 +91,8 @@ The Minecraft bridge needs one more Render environment variable: `MC_BRIDGE_SECR
 
 Required in `discord-bot/.env`: `DISCORD_BOT_TOKEN`, `DISCORD_APPLICATION_ID`, `RCON_HOST`, `RCON_PORT`, `RCON_PASSWORD`.
 
+The live Minecraft RCON port is `27298`. The Phase 89 reset moved it from `21033`; the bot ignores the old closed port `21033` and uses `27298` (`src/config.js`). Set `RCON_PORT=27298` in the Render environment.
+
 Required in the project root `.env`: `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`.
 
 Required for the Minecraft bridge (Render environment): `MC_BRIDGE_SECRET` (same value as `secret` in `plugins/ObsidianCore/discord.yml` on the Minecraft server).
