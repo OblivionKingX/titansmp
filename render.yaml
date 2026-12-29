@@ -15,8 +15,8 @@ services:
     region: frankfurt
     plan: free
     branch: bot-render
-    # Created from the public repo URL, so Render has no push auto-deploy:
-    # after a push to bot-render use Manual Deploy in the Render Dashboard.
+    # The GitHub repo is connected in Render with auto-deploy on commit, so a
+    # push to bot-render starts a deploy. Manual Deploy is the fallback.
     healthCheckPath: /
     # Root install gives @supabase/supabase-js, rcon-client and dotenv to the
     # reused rcon-bridge/src and netlify/functions/_lib files; discord-bot has
