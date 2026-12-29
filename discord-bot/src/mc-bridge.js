@@ -10,7 +10,7 @@
  *   chat               -> #minecraft-chat (the whole in-game chat line)
  *   console            -> #console
  *   punish             -> #server-punishments
- *   boss_spawn, boss_defeat -> #boss (every message pings the Events role)
+ *   boss_spawn, boss_defeat -> #bosses (every message pings the Events role)
  *   event_start, event_end -> #events (every message pings the Events role)
  *   server_start, server_stop -> #server-status
  *
@@ -369,10 +369,10 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
     return sendPayload('statusChannelId', { embeds: [embedObj], allowedMentions: { parse: [] } }, label);
   }
 
-  async function dispatch(targetKey, embedObj, label) {
+  async function dispatch(targetKey, embedObj, label, ping) {
     const options = { embeds: [embedObj], allowedMentions: { parse: [], roles: [], users: [] } };
-    // Every message in the events and boss channels pings the Events role, and nothing else.
-    if ((targetKey === 'eventsChannelId' || targetKey === 'bossChannelId') && settings.eventsRoleId) {
+    // buildEventMessage marks boss and big-event embeds with ping: true; only they ping the Events role.
+    if (ping && settings.eventsRoleId) {
       options.content = `<@&${settings.eventsRoleId}>`;
       options.allowedMentions.roles = [settings.eventsRoleId];
     }
@@ -402,7 +402,7 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
     }
     const built = buildEventMessage(p);
     if (!built) return;
-    const sent = await dispatch(built.target, built.embed, p.type);
+    const sent = await dispatch(built.target, built.embed, p.type, built.ping);
     if (sent && (p.type === 'chat' || p.type === 'punish' || p.type === 'boss_spawn' || p.type === 'boss_defeat' || p.type === 'event_start' || p.type === 'event_end')) {
       log(`[Minecraft] ${p.type} posted${p.type === 'chat' ? ` (${p.player})` : p.player ? ` (${p.player})` : ''}.`);
     }
@@ -608,7 +608,7 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
         added = true;
       }
       const e = added
-        ? embed(GOLD, 'Events Role Added', 'You now have the **Events** role. You will be pinged for every big event in the events channel and every boss spawn in the bosses channel.')
+        ? embed(GOLD, 'Events Role Added', 'You now have the **Events** role. You will be pinged for every big event in the events channel and every boss spawn and defeat in the bosses channel.')
         : embed(GOLD, 'Events Role Removed', 'The **Events** role was removed. Click the button again to get it back.');
       await interaction.reply({ embeds: [e], flags: MessageFlags.Ephemeral, allowedMentions: { parse: [] } });
       log(`[Minecraft] Events role ${added ? 'given to' : 'removed from'} ${interaction.user ? interaction.user.tag : interaction.userId}.`);

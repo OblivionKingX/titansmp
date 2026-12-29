@@ -253,6 +253,7 @@ async function main() {
   check('button removes role when present', roleState.removed === 1 && replies[0].flags && replies[0].embeds[0].data.title === 'Events Role Removed', replies[0]);
   await bridge.handleButton(fakeInteraction);
   check('button adds role when missing', roleState.added === 1 && replies[1].embeds[0].data.title === 'Events Role Added');
+  check('role added reply mentions events and bosses channels', replies[1].embeds[0].data.description.includes('big event in the events channel') && replies[1].embeds[0].data.description.includes('boss spawn and defeat in the bosses channel'), replies[1].embeds[0].data.description);
   check('button ignores other ids', (await bridge.handleButton({ isButton: () => true, customId: 'other' })) === false);
 
   await bridge.close();
