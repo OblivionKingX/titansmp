@@ -5,7 +5,7 @@ Local Discord bot for ObsidianNetwork. It keeps the old `/info` command and now 
 | Feature | What it does | When |
 | --- | --- | --- |
 | `/info player:<name>` | Live player embed over RCON (`ob playerinfo`): status, title, clan, level, rank, balance, first join, playtime, kills/deaths, K/D, blocks, mob/boss kills. | On command |
-| Welcome message | Pings the new member and posts the welcome embed (steps 1–4, buttons, footer `ObsidianNetwork · titannetwork.eu`) in #general. Uses the same copy as the site (`netlify/functions/_lib/discord-messages.js`). | On join, plus a sweep every minute for members who joined while the bot was off |
+| Welcome message | Pings the new member and posts the welcome embed (steps 1–4, buttons, footer `ObsidianNetwork · obsidiannetwork.sryze.cc`) in #general. Uses the same copy as the site (`netlify/functions/_lib/discord-messages.js`). | On join, plus a sweep every minute for members who joined while the bot was off |
 | Rank sync | Calls the same handler as `netlify/functions/discord-role-sync.js`: linked accounts get their Discord rank roles. Runs when the bot role has Manage Roles. | Every 2 minutes |
 | Website player sync | Reads `ob playerinfo` for online players and known rows, writes `players` (Players page and player profiles). | Every 2 minutes |
 | Leaderboard sync | Runs the `rcon-bridge` sync (`player_data`: gold, points, playtime points; forum activity points; island top; pending shop purchases) and writes the player leaderboards (kills, levels, playtime, deaths, mobkills, blocksmined, money) from the `ob playerinfo` numbers, so the leaderboard matches the player profiles. Replaces the failing GitHub Actions schedules. | Every 10 minutes |

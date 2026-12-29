@@ -29,8 +29,8 @@ const { Rcon } = require('rcon-client');
 const GOLD = 0xfeca2d;
 const RED = 0xed4245;
 const GREEN = 0x57f287;
-const LOGO = 'https://titannetwork.eu/obsidiannetwork-logo.png?v=6';
-const FOOTER = { text: 'ObsidianNetwork · titannetwork.eu' };
+const LOGO = 'https://obsidiannetwork.sryze.cc/obsidiannetwork-logo.png?v=6';
+const FOOTER = { text: 'ObsidianNetwork · obsidiannetwork.sryze.cc' };
 const MAX_BODY = 64 * 1024;
 const EVENTS_BUTTON_ID = 'events_role_toggle';
 const ALLOWED_TYPES = new Set([

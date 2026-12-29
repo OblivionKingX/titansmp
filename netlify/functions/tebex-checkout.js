@@ -7,7 +7,7 @@ exports.handler = async (event, context) => {
   if (!STORE_URL) {
     return {
       statusCode: 500,
-      body: JSON.stringify({ error: "TEBEX_STORE_URL not set in environment variables. (e.g. https://store.titannetwork.eu)" })
+      body: JSON.stringify({ error: "TEBEX_STORE_URL not set in environment variables. (e.g. https://store.sryze.cc)" })
     };
   }
 

@@ -127,10 +127,10 @@ function inAllowedChannel(channelId) {
 function brandEmbed(title, description, color = 0xfeca2d) {
   return new EmbedBuilder()
     .setColor(color)
-    .setAuthor({ name: 'ObsidianNetwork', iconURL: 'https://titannetwork.eu/obsidiannetwork-logo.png?v=6' })
+    .setAuthor({ name: 'ObsidianNetwork', iconURL: 'https://obsidiannetwork.sryze.cc/obsidiannetwork-logo.png?v=6' })
     .setTitle(title)
     .setDescription(description)
-    .setFooter({ text: 'ObsidianNetwork · titannetwork.eu' })
+    .setFooter({ text: 'ObsidianNetwork · obsidiannetwork.sryze.cc' })
     .setTimestamp();
 }
 

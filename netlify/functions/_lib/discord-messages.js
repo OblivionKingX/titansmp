@@ -7,22 +7,22 @@
 // the bot holds **Embed Links** in that channel. Until the server owner grants
 // it, the same copy goes out as formatted text with the same link buttons.
 
-const SITE = 'https://titannetwork.eu';
+const SITE = 'https://obsidiannetwork.sryze.cc';
 const SETTINGS = `${SITE}/profile-settings.html`;
 const LOGO = `${SITE}/obsidiannetwork-logo.png?v=6`;
 const GOLD = 0xfeca2d; // site accent colour
-const FOOTER = { text: 'ObsidianNetwork · titannetwork.eu' };
+const FOOTER = { text: 'ObsidianNetwork · obsidiannetwork.sryze.cc' };
 const SMALL = `-# ${FOOTER.text}`;
 
 const STEPS = [
-  { label: 'Open the site', value: `[titannetwork.eu](${SITE})` },
+  { label: 'Open the site', value: `[obsidiannetwork.sryze.cc](${SITE})` },
   { label: 'Log in', value: 'Log in, or make a new account.' },
   { label: 'Link Discord', value: '**Account settings** → **Link Discord**' },
   { label: 'Get chat access', value: 'Press **Get chat access**. The **Verified** role arrives in one second.' }
 ];
 
 const STANDING_DESC =
-  '**Welcome to ObsidianNetwork!** Glad you are here.\n\nThis server is closed to accounts that are not linked. Link your Discord to **titannetwork.eu** and you can write here. Voice works too when voice channels are open.\n\n**It takes about one minute.**';
+  '**Welcome to ObsidianNetwork!** Glad you are here.\n\nThis server is closed to accounts that are not linked. Link your Discord to **obsidiannetwork.sryze.cc** and you can write here. Voice works too when voice channels are open.\n\n**It takes about one minute.**';
 
 const WELCOME_DESC =
   'You can read the server now. **Link your Discord to the site to write here.** Voice works too when voice channels are open.';
