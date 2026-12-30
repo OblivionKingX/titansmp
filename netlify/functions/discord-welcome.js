@@ -1,6 +1,6 @@
 'use strict';
 
-// Greet a member who has no Verified role yet, in #general, with the steps to
+// Greet a member who has no Verified role yet, in the #welcome channel, with the steps to
 // connect Discord on the site. Runs on a schedule, because a Netlify function
 // cannot hold the Discord gateway open. The greeting goes out once per member;
 // the list of greeted members lives in Supabase. The text and the embed live in
@@ -10,7 +10,7 @@ const { adminClient } = require('./_lib/supabase');
 const { greeting, greetingText } = require('./_lib/discord-messages');
 
 const API = 'https://discord.com/api/v10';
-const DEFAULT_CHANNEL = '1581015604813496640'; // 💬・general
+const DEFAULT_CHANNEL = '1581015586513887446'; // 👑・welcome
 const MAX_GREETS = 10; // keep a wiped table from flooding the channel
 
 async function listMembers(guild, botToken) {
@@ -82,7 +82,7 @@ exports.handler = async () => {
   const guild = process.env.DISCORD_GUILD_ID;
   const roleId = process.env.DISCORD_VERIFIED_ROLE_ID;
   const botToken = process.env.DISCORD_BOT_TOKEN;
-  const channelId = process.env.DISCORD_GENERAL_CHANNEL_ID || DEFAULT_CHANNEL;
+  const channelId = process.env.DISCORD_WELCOME_CHANNEL_ID || DEFAULT_CHANNEL;
 
   if (!guild || !roleId || !botToken) {
     console.error('[Discord welcome] Missing DISCORD_GUILD_ID, DISCORD_VERIFIED_ROLE_ID or DISCORD_BOT_TOKEN');

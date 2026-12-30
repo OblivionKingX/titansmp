@@ -7,7 +7,7 @@
  * for staff (every ban, mute, kick and warning of one player, with page buttons)
  * and runs the jobs that the old setup did in other places (Netlify scheduled
  * functions, SCNX custom bot, GitHub Actions):
- *   - welcome greeting for new members in #general (same copy as the site)
+ *   - welcome greeting for new members in #welcome only (same copy as the site)
  *   - Discord rank sync for linked accounts (netlify/functions/discord-role-sync.js)
  *   - website sync: players table (ob playerinfo) and leaderboards (rcon-bridge)
  *   - anti-nuke protection with the SCNX thresholds (on when the bot role can
@@ -28,7 +28,7 @@
  * Required for the Minecraft bridge (Render env / dashboard):
  *   MC_BRIDGE_SECRET (same secret as plugins/ObsidianCore/discord.yml)
  * Optional (see .env.example):
- *   DISCORD_GUILD_ID, DISCORD_GENERAL_CHANNEL_ID, DISCORD_VERIFIED_ROLE_ID,
+ *   DISCORD_GUILD_ID, DISCORD_GENERAL_CHANNEL_ID, DISCORD_WELCOME_CHANNEL_ID, DISCORD_VERIFIED_ROLE_ID,
  *   DISCORD_INFO_CHANNEL_ID, PLAYER_SYNC_MINUTES, BRIDGE_SYNC_MINUTES,
  *   ROLE_SYNC_MINUTES, WELCOME_SWEEP_MINUTES, ANTINUKE_POLL_SECONDS,
  *   MC_STATUS_POLL_SECONDS, DISCORD_MC_*_CHANNEL_ID, DISCORD_EVENTS_ROLE_ID
@@ -61,7 +61,7 @@ const backup = require('./backup');
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const APP_ID = process.env.DISCORD_APPLICATION_ID;
 const GUILD_ID = config.GUILD_ID;
-const GENERAL_CHANNEL_ID = config.GENERAL_CHANNEL_ID;
+const WELCOME_CHANNEL_ID = config.WELCOME_CHANNEL_ID;
 const VERIFIED_ROLE_ID = config.VERIFIED_ROLE_ID;
 const INFO_CHANNEL_ID = config.INFO_CHANNEL_ID;
 const COMMUNITY = config.COMMUNITY;
@@ -230,15 +230,15 @@ async function greetMember(member) {
     }
     if (!claim || claim.length === 0) return; // already greeted
 
-    const channel = await client.channels.fetch(GENERAL_CHANNEL_ID).catch(() => null);
+    const channel = await client.channels.fetch(WELCOME_CHANNEL_ID).catch(() => null);
     if (!channel || !channel.isTextBased()) {
-      console.error(`[Welcome] general channel ${GENERAL_CHANNEL_ID} not found or not a text channel.`);
+      console.error(`[Welcome] welcome channel ${WELCOME_CHANNEL_ID} not found or not a text channel.`);
       return;
     }
     const name = member.nickname || member.user.globalName || member.user.username;
     try {
       await channel.send(toSendOptions(messages.greeting(member.id, name)));
-      console.log(`[Welcome] greeted ${member.user.tag} (${member.id}) in #${channel.name || GENERAL_CHANNEL_ID}`);
+      console.log(`[Welcome] greeted ${member.user.tag} (${member.id}) in #${channel.name || WELCOME_CHANNEL_ID}`);
     } catch (e) {
       console.warn('[Welcome] embed message failed, sending text:', e.message);
       try {
@@ -320,14 +320,14 @@ async function reportPermissions(c) {
       + `Administrator=${p.has(PermissionFlagsBits.Administrator)} `
       + `ViewAuditLog=${p.has(PermissionFlagsBits.ViewAuditLog)} `
       + `ManageRoles=${p.has(PermissionFlagsBits.ManageRoles)}`);
-    const general = guild.channels.cache.get(GENERAL_CHANNEL_ID);
-    if (general) {
-      const gp = general.permissionsFor(me);
-      console.log(`[Bot] #${general.name}: ViewChannel=${gp.has(PermissionFlagsBits.ViewChannel)} `
-        + `SendMessages=${gp.has(PermissionFlagsBits.SendMessages)} `
-        + `EmbedLinks=${gp.has(PermissionFlagsBits.EmbedLinks)}`);
+    const welcome = guild.channels.cache.get(WELCOME_CHANNEL_ID);
+    if (welcome) {
+      const wp = welcome.permissionsFor(me);
+      console.log(`[Bot] #${welcome.name}: ViewChannel=${wp.has(PermissionFlagsBits.ViewChannel)} `
+        + `SendMessages=${wp.has(PermissionFlagsBits.SendMessages)} `
+        + `EmbedLinks=${wp.has(PermissionFlagsBits.EmbedLinks)}`);
     } else {
-      console.warn(`[Bot] General channel ${GENERAL_CHANNEL_ID} not found. Check DISCORD_GENERAL_CHANNEL_ID.`);
+      console.warn(`[Bot] Welcome channel ${WELCOME_CHANNEL_ID} not found. Check DISCORD_WELCOME_CHANNEL_ID.`);
     }
   } catch (e) {
     console.warn('[Bot] Permission check failed:', e.message);

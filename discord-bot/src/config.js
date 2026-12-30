@@ -30,12 +30,14 @@ if (process.env.RCON_PORT && LEGACY_RCON_PORTS.has(String(process.env.RCON_PORT)
 
 const GUILD_ID = process.env.DISCORD_GUILD_ID || '1581013228098683022';
 const GENERAL_CHANNEL_ID = process.env.DISCORD_GENERAL_CHANNEL_ID || '1581015604813496640'; // #general
+const WELCOME_CHANNEL_ID = process.env.DISCORD_WELCOME_CHANNEL_ID || '1581015586513887446'; // 👑・welcome
 const VERIFIED_ROLE_ID = process.env.DISCORD_VERIFIED_ROLE_ID || '1581463072596299887'; // Verified
 const INFO_CHANNEL_ID = process.env.DISCORD_INFO_CHANNEL_ID || ''; // empty = /info works in every channel
 
 // The two Netlify functions in netlify/functions/ read these names directly.
 process.env.DISCORD_GUILD_ID = process.env.DISCORD_GUILD_ID || GUILD_ID;
 process.env.DISCORD_GENERAL_CHANNEL_ID = process.env.DISCORD_GENERAL_CHANNEL_ID || GENERAL_CHANNEL_ID;
+process.env.DISCORD_WELCOME_CHANNEL_ID = process.env.DISCORD_WELCOME_CHANNEL_ID || WELCOME_CHANNEL_ID;
 process.env.DISCORD_VERIFIED_ROLE_ID = process.env.DISCORD_VERIFIED_ROLE_ID || VERIFIED_ROLE_ID;
 
 // Sync schedule, in minutes / seconds.
@@ -148,6 +150,7 @@ module.exports = {
   ROOT_DIR,
   GUILD_ID,
   GENERAL_CHANNEL_ID,
+  WELCOME_CHANNEL_ID,
   VERIFIED_ROLE_ID,
   INFO_CHANNEL_ID,
   PLAYER_SYNC_MINUTES,
