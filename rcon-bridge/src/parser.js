@@ -23,6 +23,9 @@ class Parser {
     // Trim leading/trailing whitespace to avoid issues with prefix/suffix spaces
     cleaned = cleaned.trim();
     
+    // 1b. Remove bracketed rank/status tags (for example "[Member] Steve" or "Steve [AFK]")
+    cleaned = cleaned.replace(/^(?:\[[^\]]*\]\s*)+/, '').replace(/(?:\s*\[[^\]]*\])+$/, '').trim();
+    
     // 2. Strip out common rank/status/AFK tags that appear in /list
     // Ordered from longest to shortest to ensure prefix matching works correctly (e.g., CO-OWNER before CO)
     const tags = [

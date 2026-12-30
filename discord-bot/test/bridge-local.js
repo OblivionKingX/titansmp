@@ -5,6 +5,7 @@ const assert = require('assert');
 const {
   createMcBridge, buildEventMessage, buildPublicStatusEmbed, sanitizePayload, parsePlayerCount, parseServerVersion, secretMatches, COLORS
 } = require('../src/mc-bridge');
+const parser = require('../../rcon-bridge/src/parser');
 
 let pass = 0;
 let fail = 0;
@@ -117,6 +118,14 @@ async function main() {
   check('parse server version from Paper version line', parseServerVersion('§fThis server is running Paper version 1.21.11-133-ver/1.21.11@55000b1 (2026-12-12T19:24:53Z) (Implementing API version 1.21.11-R0.1-SNAPSHOT)§r\n§aYou are running the latest version\n') === 'Paper 1.21.11');
   check('parse server version missing text gives empty', parseServerVersion('There are 0 of a max of 20 players online.') === '' && parseServerVersion('') === '' && parseServerVersion(null) === '');
   check('secret compare', secretMatches('test-secret', 'test-secret') && !secretMatches('bad', 'test-secret') && !secretMatches('', 'test-secret'));
+
+  // ---- RCON /list names with bracketed rank tags (website player sync)
+  check('parser: [Member] name from /list reads as the player name', parser.cleanName('[Member] JavaProbe103') === 'JavaProbe103', parser.cleanName('[Member] JavaProbe103'));
+  check('parser: several bracketed tags are removed', parser.cleanName('[Owner] [AFK] Some_Name') === 'Some_Name', parser.cleanName('[Owner] [AFK] Some_Name'));
+  check('parser: trailing bracketed tag is removed', parser.cleanName('Some_Name [AFK]') === 'Some_Name', parser.cleanName('Some_Name [AFK]'));
+  const listLine = 'There are 1 out of maximum 20 players online. default: [Member] JavaProbe103';
+  const listed = parser.cleanName(listLine.split(':').pop().split(',')[0]);
+  check('parser: full /list line gives a valid 3-16 char player name', listed === 'JavaProbe103' && listed.length >= 3 && listed.length <= 16, listed);
 
   // ---- public status embed (public #server-status channel)
   const pubNow = Date.parse('2026-12-30T12:00:00Z');
