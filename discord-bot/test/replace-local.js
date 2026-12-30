@@ -11,6 +11,7 @@ const levels = require('../src/levels');
 const logging = require('../src/logging');
 const backup = require('../src/backup');
 const welcomeGuard = require('../src/welcome-guard');
+const memberRole = require('../src/member-role');
 const { memberHasStaffRole, COLORS } = require('../src/brand');
 
 let pass = 0;
@@ -706,6 +707,39 @@ async function testBackup() {
 }
 
 // ===========================================================================
+async function testMemberRole() {
+  const settings = { guildId: 'g1', memberRoleId: 'role-member' };
+  const mkMember = (extra = {}) => {
+    const roles = extra.roles || { cache: new Map(), add: async () => {} };
+    return Object.assign({
+      id: 'u1', user: { id: 'u1', bot: false, username: 'Steve', tag: 'Steve#1' },
+      guild: { id: 'g1', ownerId: 'o1' },
+      roles
+    }, extra, { roles });
+  };
+  const added = [];
+  const newMember = mkMember({ roles: { cache: new Map(), add: async (id, reason) => { added.push([id, reason]); } } });
+  check('member role: new member gets Member', (await memberRole.handleMember(newMember, { settings, log: quiet })) === true && added.length === 1 && added[0][0] === 'role-member', added);
+  const botMember = mkMember({ id: 'b1', user: { id: 'b1', bot: true, username: 'Bot' } });
+  check('member role: bots skipped', (await memberRole.handleMember(botMember, { settings, log: quiet })) === false && added.length === 1);
+  const owner = mkMember({ id: 'o1', user: { id: 'o1', bot: false, username: 'Owner' } });
+  check('member role: server owner skipped', (await memberRole.handleMember(owner, { settings, log: quiet })) === false && added.length === 1);
+  const hasRole = mkMember({ roles: { cache: new Map([['role-member', {}]]), add: async () => { added.push(['dup']); } } });
+  check('member role: existing role skipped', (await memberRole.handleMember(hasRole, { settings, log: quiet })) === false && added.length === 1);
+  const otherGuild = mkMember({ guild: { id: 'g2', ownerId: 'o1' } });
+  check('member role: other guild skipped', (await memberRole.handleMember(otherGuild, { settings, log: quiet })) === false && added.length === 1);
+  const failing = mkMember({ id: 'u2', roles: { cache: new Map(), add: async () => { throw new Error('Missing Permissions'); } } });
+  check('member role: missing permission returns false', (await memberRole.handleMember(failing, { settings, log: quiet })) === false);
+  const cache = new Map([
+    ['u3', mkMember({ id: 'u3', user: { id: 'u3', bot: false, username: 'New' }, roles: { cache: new Map(), add: async (id) => { added.push(['sweep', id]); } } })],
+    ['u4', mkMember({ id: 'u4', roles: { cache: new Map([['role-member', {}]]), add: async () => { added.push(['dup']); } } })],
+    ['b2', mkMember({ id: 'b2', user: { id: 'b2', bot: true }, roles: { cache: new Map(), add: async () => { added.push(['bot']); } } })]
+  ]);
+  const n = await memberRole.sweep({ id: 'g1', ownerId: 'o1', members: { cache } }, { settings, log: quiet });
+  check('member role: sweep adds only to members without it', n === 1 && added.some((a) => a[0] === 'sweep' && a[1] === 'role-member') && !added.some((a) => a[0] === 'bot' || (a[0] === 'dup')), added);
+}
+
+// ===========================================================================
 async function testWelcomeGuard() {
   const settings = { generalChannelId: 'gen1', welcomeChannelId: 'wel1', verifiedRoleId: 'ver1' };
   const sent = [];
@@ -760,6 +794,7 @@ async function testBrand() {
   await testLogging();
   await testBackup();
   await testWelcomeGuard();
+  await testMemberRole();
   console.log(`\n${pass}/${pass + fail} checks passed${fail ? `, ${fail} FAILED` : ''}`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('TEST ERROR', e && e.stack ? e.stack : e); process.exit(1); });

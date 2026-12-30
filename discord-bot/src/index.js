@@ -8,6 +8,7 @@
  * and runs the jobs that the old setup did in other places (Netlify scheduled
  * functions, SCNX custom bot, GitHub Actions):
  *   - welcome greeting for new members in #welcome only (same copy as the site)
+ *   - Member role for new members on join (replaces the Carl-bot autorole)
  *   - Discord rank sync for linked accounts (netlify/functions/discord-role-sync.js)
  *   - website sync: players table (ob playerinfo) and leaderboards (rcon-bridge)
  *   - anti-nuke protection with the SCNX thresholds (on when the bot role can
@@ -58,12 +59,14 @@ const logging = require('./logging');
 const levels = require('./levels');
 const backup = require('./backup');
 const welcomeGuard = require('./welcome-guard');
+const memberRole = require('./member-role');
 
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const APP_ID = process.env.DISCORD_APPLICATION_ID;
 const GUILD_ID = config.GUILD_ID;
 const WELCOME_CHANNEL_ID = config.WELCOME_CHANNEL_ID;
 const VERIFIED_ROLE_ID = config.VERIFIED_ROLE_ID;
+const MEMBER_ROLE_ID = config.MEMBER_ROLE_ID;
 const INFO_CHANNEL_ID = config.INFO_CHANNEL_ID;
 const COMMUNITY = config.COMMUNITY;
 const WELCOME_GUARD = {
@@ -71,6 +74,7 @@ const WELCOME_GUARD = {
   welcomeChannelId: WELCOME_CHANNEL_ID,
   verifiedRoleId: VERIFIED_ROLE_ID
 };
+const MEMBER_ROLE_SETTINGS = { guildId: GUILD_ID, memberRoleId: MEMBER_ROLE_ID };
 
 if (!TOKEN || !APP_ID) {
   console.error('[Bot] Missing DISCORD_BOT_TOKEN or DISCORD_APPLICATION_ID in discord-bot/.env.');
@@ -354,6 +358,10 @@ client.once(Events.ClientReady, async (c) => {
   if (HAS_SUPABASE) {
     schedule('welcome sweep', config.WELCOME_SWEEP_MINUTES * 60000, runWelcomeSweep, 5000);
     schedule('welcome guard', config.WELCOME_SWEEP_MINUTES * 60000, () => welcomeGuard.sweep(c, { settings: WELCOME_GUARD, log: console }), 6000);
+    schedule('member role sweep', config.WELCOME_SWEEP_MINUTES * 60000, () => {
+      const guild = c.guilds.cache.get(GUILD_ID);
+      return guild ? memberRole.sweep(guild, { settings: MEMBER_ROLE_SETTINGS, log: console }) : 0;
+    }, 7000);
     schedule('player sync', config.PLAYER_SYNC_MINUTES * 60000, () => siteSync.syncPlayers(), 8000);
     if (botPermissions.manageRoles) {
       schedule('rank sync', config.ROLE_SYNC_MINUTES * 60000, runRoleSync, 12000);
@@ -394,6 +402,7 @@ client.on(Events.GuildCreate, async (guild) => {
 });
 
 client.on(Events.GuildMemberAdd, (member) => {
+  memberRole.handleMember(member, { settings: MEMBER_ROLE_SETTINGS, log: console }).catch((e) => console.error('[MemberRole] error:', e && e.message ? e.message : e));
   greetMember(member).catch((e) => console.error('[Welcome] error:', e && e.message ? e.message : e));
 });
 

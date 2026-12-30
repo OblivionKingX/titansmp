@@ -32,6 +32,7 @@ const GUILD_ID = process.env.DISCORD_GUILD_ID || '1581013228098683022';
 const GENERAL_CHANNEL_ID = process.env.DISCORD_GENERAL_CHANNEL_ID || '1581015604813496640'; // #general
 const WELCOME_CHANNEL_ID = process.env.DISCORD_WELCOME_CHANNEL_ID || '1581015586513887446'; // 👑・welcome
 const VERIFIED_ROLE_ID = process.env.DISCORD_VERIFIED_ROLE_ID || '1581463072596299887'; // Verified
+const MEMBER_ROLE_ID = process.env.DISCORD_MEMBER_ROLE_ID || '1581015553353715893'; // Member (given on join)
 const INFO_CHANNEL_ID = process.env.DISCORD_INFO_CHANNEL_ID || ''; // empty = /info works in every channel
 
 // The two Netlify functions in netlify/functions/ read these names directly.
@@ -152,6 +153,7 @@ module.exports = {
   GENERAL_CHANNEL_ID,
   WELCOME_CHANNEL_ID,
   VERIFIED_ROLE_ID,
+  MEMBER_ROLE_ID,
   INFO_CHANNEL_ID,
   PLAYER_SYNC_MINUTES,
   BRIDGE_SYNC_MINUTES,
