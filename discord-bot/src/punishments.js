@@ -5,7 +5,7 @@
  *
  * Two sources are merged:
  *   1. Supabase table public.punishments: bans and mutes made in game or on the
- *      website (reason, staff, duration, active / lifted / expired status).
+ *      website (reason, staff, duration, active / lifted / expired status, proofs).
  *   2. Discord channel #server-punishments (settings.punishChannelId): every
  *      "Punishment · ..." and "Punishment Lifted · ..." embed the bridge posted.
  *      This is the only place that stores kicks and warnings.
@@ -30,6 +30,7 @@ const FOOTER = { text: 'ObsidianNetwork · obsidiannetwork.sryze.cc' };
 const PAGE_SIZE = 5;
 const MAX_CHANNEL_PAGES = 30; // 3000 messages is far more than the channel holds
 const COLLECTOR_MS = 5 * 60 * 1000;
+const TITLE = 'Punishment History';
 const KIND_NAMES = { ban: 'Ban', mute: 'Mute', kick: 'Kick', warn: 'Warning' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -46,11 +47,32 @@ function plain(value) {
   return String(value == null ? '' : value).replace(/\*\*/g, '').replace(/`/g, '').replace(/\s+/g, ' ').trim();
 }
 
+function truncate(value, max) {
+  const s = String(value == null ? '' : value);
+  if (s.length <= max) return s;
+  return s.slice(0, Math.max(0, max - 1)).trimEnd() + '…';
+}
+
+function cleanUrl(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  return /^https?:\/\/[^\s<>]+$/i.test(s) ? s : '';
+}
+
+function proofLinks(list) {
+  const out = [];
+  for (const raw of Array.isArray(list) ? list : []) {
+    const url = cleanUrl(raw);
+    if (url && !out.includes(url)) out.push(url);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
 function formatDate(ms) {
   if (!ms) return 'Unknown date';
   const d = new Date(ms);
   const pad = (n) => String(n).padStart(2, '0');
-  return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
+  return `${pad(d.getUTCDate())} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())} UTC`;
 }
 
 function formatDuration(minutes, permanent) {
@@ -83,6 +105,7 @@ function parseChannelMessage(message) {
   const player = plain(fields.player || '');
   if (!player) return null;
   const at = Number(message.createdTimestamp) || Date.parse(data.timestamp || '') || 0;
+  const proofText = fields.proof || '';
   return {
     action: lifted ? 'lift' : 'issued',
     kind,
@@ -91,6 +114,7 @@ function parseChannelMessage(message) {
     reason: plain(fields.reason || ''),
     duration: plain(fields.duration || ''),
     caseId: plain(fields.case || '').replace(/^#/, ''),
+    proofs: proofLinks(proofText.match(/https?:\/\/[^\s<>]+/gi) || []),
     at
   };
 }
@@ -111,6 +135,9 @@ function fromRow(row, now) {
     else if (!permanent && expiresAt && expiresAt <= now) status = 'Expired';
     else status = 'Active';
   }
+  const rawProofs = [];
+  if (row.data && Array.isArray(row.data.proofs)) rawProofs.push(...row.data.proofs);
+  if (row.proof_url) rawProofs.push(row.proof_url);
   return {
     kind,
     player,
@@ -119,6 +146,9 @@ function fromRow(row, now) {
     duration: formatDuration(row.duration_minutes, permanent),
     caseId: String(row.id || '').trim(),
     status,
+    proofs: proofLinks(rawProofs),
+    expiresAt,
+    liftedAt,
     at: createdAt
   };
 }
@@ -158,6 +188,7 @@ function mergePunishments(rows, messages, { playerName, now = Date.now() } = {})
     entry.staff = entry.staff || post.staff;
     entry.reason = entry.reason || post.reason;
     entry.duration = post.duration || entry.duration;
+    entry.proofs = proofLinks([...(entry.proofs || []), ...(post.proofs || [])]);
     if (!entry.at) entry.at = post.at;
     mergedChannel.add(post);
   }
@@ -171,6 +202,9 @@ function mergePunishments(rows, messages, { playerName, now = Date.now() } = {})
       duration: post.duration,
       caseId: post.caseId,
       status: post.kind === 'ban' || post.kind === 'mute' ? 'Active' : '',
+      proofs: post.proofs || [],
+      expiresAt: 0,
+      liftedAt: 0,
       at: post.at,
       fromRow: false
     });
@@ -190,11 +224,24 @@ function mergePunishments(rows, messages, { playerName, now = Date.now() } = {})
         .sort((a, b) => b.at - a.at);
       target = candidates[0] || null;
     }
-    if (target) target.status = 'Lifted';
+    if (target) {
+      target.status = 'Lifted';
+      target.liftedAt = target.liftedAt || lift.at || 0;
+      target.staff = target.staff || '';
+    }
   }
 
   entries.sort((a, b) => b.at - a.at);
   return entries;
+}
+
+/** Extra status text for bans and mutes: "ends in 2 days", "ended 3 hours ago", "lifted ...". */
+function statusDetail(entry) {
+  const sec = (ms) => Math.floor(Number(ms) / 1000);
+  if (entry.status === 'Active' && entry.expiresAt > 0) return ` · ends <t:${sec(entry.expiresAt)}:R>`;
+  if (entry.status === 'Expired' && entry.expiresAt > 0) return ` · ended <t:${sec(entry.expiresAt)}:R>`;
+  if (entry.status === 'Lifted' && entry.liftedAt > 0) return ` · lifted <t:${sec(entry.liftedAt)}:R>`;
+  return '';
 }
 
 /** Build the embed for one page and clamp the page number. */
@@ -205,35 +252,48 @@ function buildEmbed(playerName, entries, page = 0, pageSize = PAGE_SIZE) {
   const embed = new EmbedBuilder()
     .setColor(GOLD)
     .setAuthor({ name: 'ObsidianNetwork', iconURL: LOGO })
-    .setTitle(`Punishments · ${playerName}`)
-    .setFooter(FOOTER);
+    .setTitle(`${TITLE} · ${truncate(playerName, 60)}`)
+    .setFooter(totalPages > 1 ? { text: `Page ${current + 1} of ${totalPages} · ObsidianNetwork · obsidiannetwork.sryze.cc` } : FOOTER)
+    .setTimestamp();
   if (!total) {
     embed.setColor(RED).setDescription(`No punishments found for **${playerName}**.`);
     return { embed, page: 0, totalPages: 1 };
   }
   const counts = { ban: 0, mute: 0, kick: 0, warn: 0 };
-  for (const e of entries) if (counts[e.kind] !== undefined) counts[e.kind]++;
+  let active = 0;
+  for (const e of entries) {
+    if (counts[e.kind] !== undefined) counts[e.kind]++;
+    if (e.status === 'Active') active++;
+  }
   const start = current * pageSize;
   const slice = entries.slice(start, start + pageSize);
-  embed.setDescription(
-    `**Total:** ${total} · **Bans:** ${counts.ban} · **Mutes:** ${counts.mute} · **Kicks:** ${counts.kick} · **Warnings:** ${counts.warn}\n`
-    + `Showing **${start + 1}–${start + slice.length}** of **${total}**`
-  );
+  embed.setThumbnail(`https://mc-heads.net/avatar/${encodeURIComponent(playerName)}/128`);
+  embed.setDescription([
+    `**${total}** punishment${total === 1 ? '' : 's'} · **${active}** active · Showing **${start + 1}–${start + slice.length}** of **${total}**`,
+    `**Bans:** ${counts.ban} · **Mutes:** ${counts.mute} · **Kicks:** ${counts.kick} · **Warnings:** ${counts.warn}`
+  ].join('\n'));
   slice.forEach((entry, i) => {
     const n = start + i + 1;
     const name = `${n}. ${KIND_NAMES[entry.kind] || entry.kind} · ${formatDate(entry.at)}`;
     const lines = [
-      `**Reason:** ${(entry.reason || 'No reason given').slice(0, 400)}`,
-      `**Punished by:** ${(entry.staff || 'Unknown').slice(0, 100)}`
+      `**Reason:** ${truncate(entry.reason || 'No reason given', 380)}`,
+      `**Punished by:** ${truncate(entry.staff || 'Unknown', 90)}`
     ];
     if (entry.kind === 'ban' || entry.kind === 'mute') {
       const parts = [];
       if (entry.duration) parts.push(`**Duration:** ${entry.duration}`);
-      if (entry.status) parts.push(`**Status:** ${entry.status}`);
+      if (entry.status) parts.push(`**Status:** ${entry.status}${statusDetail(entry)}`);
       if (parts.length) lines.push(parts.join(' · '));
     }
-    if (entry.caseId) lines.push(`**Case:** #${entry.caseId}`);
-    embed.addFields({ name: name.slice(0, 256), value: lines.join('\n').slice(0, 1024) });
+    const meta = [];
+    if (entry.caseId) meta.push(`**Case:** \`#${truncate(entry.caseId, 40)}\``);
+    if (entry.proofs && entry.proofs.length) {
+      const url = entry.proofs[0].replace(/[()]/g, (c) => encodeURIComponent(c));
+      const more = entry.proofs.length > 1 ? ` (+${entry.proofs.length - 1} more)` : '';
+      meta.push(`**Proof:** [View proof](${url})${more}`);
+    }
+    if (meta.length) lines.push(meta.join(' · '));
+    embed.addFields({ name: truncate(name, 256), value: truncate(lines.join('\n'), 1024) });
   });
   return { embed, page: current, totalPages };
 }
@@ -250,14 +310,14 @@ function buildComponents(token, page, totalPages) {
       .setDisabled(page <= 0),
     new ButtonBuilder()
       .setCustomId(`punish:${token}:page`)
-      .setLabel(`Page ${page + 1} / ${totalPages}`)
-      .setStyle(ButtonStyle.Primary)
+      .setLabel(`Page ${page + 1} of ${totalPages}`)
+      .setStyle(ButtonStyle.Secondary)
       .setDisabled(true),
     new ButtonBuilder()
       .setCustomId(`punish:${token}:next`)
       .setLabel('Next')
       .setEmoji('▶')
-      .setStyle(ButtonStyle.Secondary)
+      .setStyle(ButtonStyle.Primary)
       .setDisabled(page >= totalPages - 1)
   );
   return [row];
@@ -269,11 +329,12 @@ function plainEmbed(title, description, color) {
     .setAuthor({ name: 'ObsidianNetwork', iconURL: LOGO })
     .setTitle(title)
     .setDescription(description)
-    .setFooter(FOOTER);
+    .setFooter(FOOTER)
+    .setTimestamp();
 }
 
 async function respondError(interaction, description) {
-  const payload = { embeds: [plainEmbed('Punishments', description, RED)], components: [] };
+  const payload = { embeds: [plainEmbed(TITLE, description, RED)], components: [] };
   if (interaction.deferred || interaction.replied) await interaction.editReply(payload);
   else await interaction.reply({ ...payload, flags: MessageFlags.Ephemeral });
 }
@@ -353,7 +414,7 @@ async function handlePunishmentCommand(interaction, { client, settings, db, log 
     }
     if (!canLookup(interaction, channel)) {
       await interaction.reply({
-        embeds: [plainEmbed('Punishments', 'Only staff can use this command.', RED)],
+        embeds: [plainEmbed(TITLE, 'Only staff can use this command.', RED)],
         flags: MessageFlags.Ephemeral
       });
       return;
@@ -376,15 +437,16 @@ async function handlePunishmentCommand(interaction, { client, settings, db, log 
     }
 
     const entries = mergePunishments(rows, messages, { playerName, now: Date.now() });
+    const displayName = (entries[0] && entries[0].player) || playerName;
     const token = crypto.randomBytes(6).toString('hex');
     const view = (page) => {
-      const built = buildEmbed(playerName, entries, page, PAGE_SIZE);
+      const built = buildEmbed(displayName, entries, page, PAGE_SIZE);
       return { embeds: [built.embed], components: buildComponents(token, built.page, built.totalPages) };
     };
-    const first = buildEmbed(playerName, entries, 0, PAGE_SIZE);
+    const first = buildEmbed(displayName, entries, 0, PAGE_SIZE);
     const reply = await interaction.editReply(view(0));
     const actor = interaction.user ? (interaction.user.tag || interaction.user.id) : interaction.userId;
-    logger.log(`[Bot] /punishment ${playerName} by ${actor}: ${entries.length} result(s)`);
+    logger.log(`[Bot] /punishment ${displayName} by ${actor}: ${entries.length} result(s)`);
     if (first.totalPages <= 1 || !reply || typeof reply.createMessageComponentCollector !== 'function') return;
 
     let page = 0;
@@ -418,6 +480,7 @@ async function handlePunishmentCommand(interaction, { client, settings, db, log 
 
 module.exports = {
   PAGE_SIZE,
+  TITLE,
   parseChannelMessage,
   fromRow,
   mergePunishments,
