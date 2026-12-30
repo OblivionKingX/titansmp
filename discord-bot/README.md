@@ -5,6 +5,7 @@ Local Discord bot for ObsidianNetwork. It keeps the old `/info` command and now 
 | Feature | What it does | When |
 | --- | --- | --- |
 | `/info player:<name>` | Live player embed over RCON (`ob playerinfo`): status, title, clan, level, rank, balance, first join, playtime, kills/deaths, K/D, blocks, mob/boss kills. | On command |
+| `/punishment player:<name>` | Staff only (members who can view #server-punishments, or the guild owner). Shows every punishment of a Minecraft player: every ban, mute, kick and warning with the reason and who punished them, newest first. Reads the Supabase `punishments` table and the #server-punishments channel (kicks and warnings are only there). More than 5 entries get page buttons: Previous, the page number, Next. Reply is ephemeral. | On command |
 | Welcome message | Pings the new member and posts the welcome embed (steps 1–4, buttons, footer `ObsidianNetwork · obsidiannetwork.sryze.cc`) in #general. Uses the same copy as the site (`netlify/functions/_lib/discord-messages.js`). | On join, plus a sweep every minute for members who joined while the bot was off |
 | Rank sync | Calls the same handler as `netlify/functions/discord-role-sync.js`: linked accounts get their Discord rank roles. Runs when the bot role has Manage Roles. | Every 2 minutes |
 | Website player sync | Reads `ob playerinfo` for online players and known rows, writes `players` (Players page and player profiles). | Every 2 minutes |
@@ -39,6 +40,7 @@ Fresh setup:
 ## Discord permissions
 
 - `/info`, the welcome message and the log in #general work with View Channel, Send Messages and Embed Links.
+- `/punishment` needs the bot role to read #server-punishments (View Channel, Read Message History; the role has Administrator) and Supabase (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`). Only members who can view #server-punishments and the guild owner can use the command.
 - The rank sync job starts only when the bot role has **Manage Roles**, and the bot role must be above the roles it gives.
 - Anti-nuke starts only when the bot role has **View Audit Log** (or Administrator). To take roles it also needs **Manage Roles** and a position above the member roles: the bot can remove only roles below its own role.
 - The bot checks these permissions at startup and prints `off` messages for the jobs it cannot run. Restart the bot after a role change. Give the `ObsidianNetwork` bot role **Administrator** and move it above the staff roles (above Admin / Management; the old SCNX bot role was in the top area) to turn everything on.
@@ -105,6 +107,7 @@ Optional (defaults are the live server values): `DISCORD_GUILD_ID`, `DISCORD_GEN
 npm run test:stats      # live RCON checks for /info (uses the real Minecraft server)
 npm run test:antinuke   # offline anti-nuke checks
 npm run test:bridge     # offline Minecraft bridge checks
+npm run test:punishments # offline /punishment checks
 ```
 
 ## Important

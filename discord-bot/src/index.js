@@ -3,9 +3,10 @@
 /**
  * ObsidianNetwork Discord bot.
  *
- * Keeps the existing /info player:<name> command and runs the jobs that the
- * old setup did in other places (Netlify scheduled functions, SCNX custom bot,
- * GitHub Actions):
+ * Keeps the existing /info player:<name> command, adds /punishment player:<name>
+ * for staff (every ban, mute, kick and warning of one player, with page buttons)
+ * and runs the jobs that the old setup did in other places (Netlify scheduled
+ * functions, SCNX custom bot, GitHub Actions):
  *   - welcome greeting for new members in #general (same copy as the site)
  *   - Discord rank sync for linked accounts (netlify/functions/discord-role-sync.js)
  *   - website sync: players table (ob playerinfo) and leaderboards (rcon-bridge)
@@ -44,6 +45,7 @@ const { createAntiNuke } = require('./antinuke');
 const siteSync = require('./site-sync');
 const messages = require('../../netlify/functions/_lib/discord-messages.js');
 const { createMcBridge } = require('./mc-bridge');
+const { handlePunishmentCommand } = require('./punishments');
 
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const APP_ID = process.env.DISCORD_APPLICATION_ID;
@@ -102,9 +104,19 @@ const infoCommand = new SlashCommandBuilder()
       .setMaxLength(16))
   .toJSON();
 
+const punishmentCommand = new SlashCommandBuilder()
+  .setName('punishment')
+  .setDescription('Show all punishments for a Minecraft player')
+  .addStringOption((option) =>
+    option.setName('player')
+      .setDescription('Minecraft player name')
+      .setRequired(true)
+      .setMaxLength(16))
+  .toJSON();
+
 async function registerCommands(c) {
   const rest = new REST({ version: '10' }).setToken(TOKEN);
-  const body = [infoCommand];
+  const body = [infoCommand, punishmentCommand];
   const guildIds = new Set(c.guilds.cache.keys());
   if (GUILD_ID) guildIds.add(GUILD_ID);
 
@@ -112,7 +124,7 @@ async function registerCommands(c) {
     try {
       await rest.put(Routes.applicationGuildCommands(APP_ID, guildId), { body });
       const guild = c.guilds.cache.get(guildId);
-      console.log(`[Bot] Registered /info in guild ${guild ? guild.name : guildId} (${guildId}).`);
+      console.log(`[Bot] Registered /info and /punishment in guild ${guild ? guild.name : guildId} (${guildId}).`);
     } catch (e) {
       console.error(`[Bot] Failed to register guild command in ${guildId}:`, e.message);
     }
@@ -326,8 +338,8 @@ client.once(Events.ClientReady, async (c) => {
 client.on(Events.GuildCreate, async (guild) => {
   try {
     const rest = new REST({ version: '10' }).setToken(TOKEN);
-    await rest.put(Routes.applicationGuildCommands(APP_ID, guild.id), { body: [infoCommand] });
-    console.log(`[Bot] Registered /info in new guild ${guild.name} (${guild.id}).`);
+    await rest.put(Routes.applicationGuildCommands(APP_ID, guild.id), { body: [infoCommand, punishmentCommand] });
+    console.log(`[Bot] Registered /info and /punishment in new guild ${guild.name} (${guild.id}).`);
   } catch (e) {
     console.error(`[Bot] Failed to register guild command in ${guild.id}:`, e.message);
   }
@@ -360,6 +372,10 @@ client.on(Events.InteractionCreate, async (interaction) => {
     return;
   }
   if (!interaction.isChatInputCommand()) return;
+  if (interaction.commandName === 'punishment') {
+    await handlePunishmentCommand(interaction, { client, settings: config.MC, db: getDb(), log: console });
+    return;
+  }
   if (interaction.commandName !== 'info') return;
   try {
     if (!inAllowedChannel(interaction.channelId)) {
