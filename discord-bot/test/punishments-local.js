@@ -160,13 +160,14 @@ async function main() {
 
   // ---- handler
   const makeInteraction = (player, opts) => {
-    const out = { replies: [], edits: [], deferred: false, replied: false, options: { getString: () => player } };
+    const out = { replies: [], edits: [], deleted: 0, deferred: false, replied: false, options: { getString: () => player } };
     const o = Object.assign({
       inGuild: true, guild: { ownerId: 'owner1' }, user: { id: 'u1', tag: 'staff#1' }, userId: 'u1',
       member: { id: 'u1' },
       reply: async (p) => { out.replies.push(p); out.replied = true; },
       deferReply: async (p) => { out.deferred = true; out.deferOpts = p; },
       editReply: async (p) => { out.edits.push(p); return out.replyMessage; },
+      deleteReply: async () => { out.deleted++; },
       options: out.options
     }, opts || {});
     return Object.assign(out, o);
@@ -180,7 +181,7 @@ async function main() {
   const interaction = makeInteraction('Steve');
   interaction.replyMessage = replyMessage;
   await handlePunishmentCommand(interaction, { client, settings: { punishChannelId: 'c-punish' }, db: fakeDb(rows), log: logger });
-  check('handler defers ephemerally', interaction.deferred === true && interaction.deferOpts.flags === 64, interaction.deferOpts);
+  check('handler defers a public reply', interaction.deferred === true && interaction.deferOpts === undefined, interaction.deferOpts);
   check('handler sends one embed page and buttons', interaction.edits.length === 1 && interaction.edits[0].embeds.length === 1 && interaction.edits[0].components.length === 1, interaction.edits[0]);
   const firstEmbed = interaction.edits[0].embeds[0].data;
   check('handler first page has 5 fields and page footer', firstEmbed.fields.length === 5 && firstEmbed.footer.text.startsWith('Page 1 of 2 · '), firstEmbed.footer);
@@ -201,11 +202,12 @@ async function main() {
   const pageBtn = { user: { id: 'u1' }, customId: pageId, update: async () => { throw new Error('disabled button should not update'); } };
   await replyCollector.emit('collect', pageBtn);
   check('middle page button does nothing', true);
-  const otherUser = { user: { id: 'u2' }, customId: nextId, update: async () => { throw new Error('other user should be ignored'); } };
+  const otherUser = { user: { id: 'u2' }, customId: nextId, reply: async (p) => { otherUser.notice = p; }, update: async () => { throw new Error('other user should not change the page'); } };
   await replyCollector.emit('collect', otherUser);
-  check('other user click is ignored', true);
+  check('other user click only gets an ephemeral notice', otherUser.notice && otherUser.notice.flags === 64 && otherUser.notice.content.includes('Only the staff member'), otherUser.notice);
+  check('collector end deletes the public message', interaction.deleted === 0, interaction.deleted);
   await replyCollector.emit('end');
-  check('collector end removes buttons', interaction.edits[interaction.edits.length - 1].components.length === 0, interaction.edits[interaction.edits.length - 1]);
+  check('collector end deletes the reply', interaction.deleted === 1, interaction.deleted);
 
   // canonical player name from the records
   const canonical = makeInteraction('steve');
@@ -219,6 +221,14 @@ async function main() {
   const channelAlex = fakeChannel([kickPost('Alex', 'One kick', '2026-12-29T22:30:00Z')], true);
   await handlePunishmentCommand(onePage, { client: { channels: { fetch: async () => channelAlex } }, settings: { punishChannelId: 'c' }, db: fakeDb([]), log: logger });
   check('single result has no buttons and no collector', onePage.edits.length === 1 && onePage.edits[0].components.length === 0, onePage.edits[0]);
+
+  // single-page reply is deleted after the time limit
+  const timed = makeInteraction('Alex');
+  const channelTimed = fakeChannel([kickPost('Alex', 'One kick', '2026-12-29T22:30:00Z')], true);
+  await handlePunishmentCommand(timed, { client: { channels: { fetch: async () => channelTimed } }, settings: { punishChannelId: 'c' }, db: fakeDb([]), log: logger, deleteAfterMs: 20 });
+  check('single-page reply is still there at first', timed.deleted === 0, timed.deleted);
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  check('single-page reply is deleted after the time limit', timed.deleted === 1, timed.deleted);
 
   // no results
   const none = makeInteraction('NoSuchPlayer');

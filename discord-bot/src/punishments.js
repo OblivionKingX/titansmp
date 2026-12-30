@@ -29,7 +29,7 @@ const LOGO = 'https://obsidiannetwork.sryze.cc/obsidiannetwork-logo.png?v=6';
 const FOOTER = { text: 'ObsidianNetwork · obsidiannetwork.sryze.cc' };
 const PAGE_SIZE = 5;
 const MAX_CHANNEL_PAGES = 30; // 3000 messages is far more than the channel holds
-const COLLECTOR_MS = 5 * 60 * 1000;
+const DELETE_AFTER_MS = 2 * 60 * 1000; // the public answer is removed after this time
 const TITLE = 'Punishment History';
 const KIND_NAMES = { ban: 'Ban', mute: 'Mute', kick: 'Kick', warn: 'Warning' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -389,7 +389,7 @@ function canLookup(interaction, channel) {
   }
 }
 
-async function handlePunishmentCommand(interaction, { client, settings, db, log } = {}) {
+async function handlePunishmentCommand(interaction, { client, settings, db, log, deleteAfterMs } = {}) {
   const logger = log || console;
   try {
     const raw = interaction.options.getString('player', true);
@@ -420,7 +420,7 @@ async function handlePunishmentCommand(interaction, { client, settings, db, log 
       return;
     }
 
-    await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+    await interaction.deferReply();
     let rows = [];
     try {
       rows = await fetchRows(db, playerName);
@@ -443,18 +443,33 @@ async function handlePunishmentCommand(interaction, { client, settings, db, log 
       const built = buildEmbed(displayName, entries, page, PAGE_SIZE);
       return { embeds: [built.embed], components: buildComponents(token, built.page, built.totalPages) };
     };
+    const lifetime = Number.isFinite(Number(deleteAfterMs)) && Number(deleteAfterMs) > 0 ? Number(deleteAfterMs) : DELETE_AFTER_MS;
+    const removeReply = async () => {
+      try {
+        await interaction.deleteReply();
+      } catch (_) { /* the message is already gone or the token expired */ }
+    };
     const first = buildEmbed(displayName, entries, 0, PAGE_SIZE);
     const reply = await interaction.editReply(view(0));
     const actor = interaction.user ? (interaction.user.tag || interaction.user.id) : interaction.userId;
     logger.log(`[Bot] /punishment ${displayName} by ${actor}: ${entries.length} result(s)`);
-    if (first.totalPages <= 1 || !reply || typeof reply.createMessageComponentCollector !== 'function') return;
+    if (first.totalPages <= 1 || !reply || typeof reply.createMessageComponentCollector !== 'function') {
+      const timer = setTimeout(removeReply, lifetime);
+      if (timer && typeof timer.unref === 'function') timer.unref();
+      return;
+    }
 
     let page = 0;
     const prefix = `punish:${token}:`;
-    const collector = reply.createMessageComponentCollector({ time: COLLECTOR_MS });
+    const collector = reply.createMessageComponentCollector({ time: lifetime });
     collector.on('collect', async (button) => {
       try {
-        if (!button || !button.user || button.user.id !== interaction.user.id) return;
+        if (!button || !button.user || button.user.id !== interaction.user.id) {
+          if (button && typeof button.reply === 'function') {
+            await button.reply({ content: 'Only the staff member who ran this lookup can turn the pages.', flags: MessageFlags.Ephemeral });
+          }
+          return;
+        }
         const id = String(button.customId || '');
         if (!id.startsWith(prefix)) return;
         const action = id.slice(prefix.length);
@@ -466,9 +481,7 @@ async function handlePunishmentCommand(interaction, { client, settings, db, log 
       }
     });
     collector.on('end', async () => {
-      try {
-        await interaction.editReply({ components: [] });
-      } catch (_) { /* message is gone or the token expired */ }
+      await removeReply();
     });
   } catch (e) {
     logger.error(`[Bot] /punishment error: ${e && e.message ? e.message : e}`);
@@ -480,6 +493,7 @@ async function handlePunishmentCommand(interaction, { client, settings, db, log 
 
 module.exports = {
   PAGE_SIZE,
+  DELETE_AFTER_MS,
   TITLE,
   parseChannelMessage,
   fromRow,
