@@ -3,7 +3,7 @@
 // (roles + prefix commands, tickets, suggestions, logging, leveling, backups).
 // No Discord connection and no Supabase connection are used.
 const assert = require('assert');
-const { ChannelType, Events } = require('discord.js');
+const { ChannelType, Events, OverwriteType, PermissionOverwrites } = require('discord.js');
 const roles = require('../src/roles');
 const tickets = require('../src/tickets');
 const suggestions = require('../src/suggestions');
@@ -122,7 +122,7 @@ async function testRoles() {
   check('roles: DM click gets a private notice', i3.replies[0].embeds[0].data.description.includes('inside the server'));
 
   // Prefix commands
-  check('prefix: ?ip has IP and status channel', roles.prefixReplyText('ip', {}).description.includes('`play.obsidiannetwork.sryze.cc`') && roles.prefixReplyText('ip', {}).description.includes('<#1581015591173496842>'));
+  check('prefix: ?ip has IP and status channel', roles.prefixReplyText('ip', {}).description.includes('`play.obsidiannetwork.sryze.cc`') && roles.prefixReplyText('ip', {}).description.includes('<#1581015591173496842>') && !roles.prefixReplyText('ip', {}).description.includes('is online!'));
   check('prefix: ?rules points to #rules', roles.prefixReplyText('rules', {}).description.includes('<#1581015587851604089>'));
   check('prefix: ?ticket and ?tickets', roles.prefixReplyText('ticket', {}).description.includes('<#1581015613013368933>') && roles.prefixReplyText('tickets', {}).description.includes('Open a Ticket'));
   check('prefix: ?info updated text', roles.prefixReplyText('info', {}).description.includes('<#1581015589458280579>') && roles.prefixReplyText('info', {}).description.includes('status'));
@@ -172,6 +172,7 @@ async function testTickets() {
     suggestionsChannelId: 'sugg1'
   };
   check('tickets: channel check', tickets.isTicketChannel({ parentId: 'cat1', name: 'ticket-0010' }, settings) === true && tickets.isTicketChannel({ parentId: 'cat1', name: 'general' }, settings) === false && tickets.isTicketChannel({ parentId: 'other', name: 'ticket-0010' }, settings) === false);
+  check('tickets: renamed or moved ticket found by topic', tickets.isTicketChannel({ parentId: 'other', name: 'renamed', topic: 'ticketOwner:42' }, settings) === true && tickets.isTicketChannel({ parentId: 'other', name: 'renamed', topic: 'general chat' }, settings) === false);
 
   const existing = { id: 'old10', name: 'ticket-0010', parentId: 'cat1', topic: 'ticketOwner:1199', permissionOverwrites: { cache: new Map() } };
   const otherCat = { id: 'x1', name: 'general', parentId: 'other', permissionOverwrites: { cache: new Map() } };
@@ -228,6 +229,11 @@ async function testTickets() {
   check('tickets: owner can view and write', userOw && userOw.allow.includes(1024n) && userOw.allow.includes(2048n) && userOw.allow.includes(32768n), userOw);
   check('tickets: staff role can view', staffOw && staffOw.allow.includes(1024n) && staffOw.allow.includes(2048n), staffOw);
   check('tickets: bot can manage', botOw && botOw.allow.includes(1024n) && botOw.allow.includes(16n), botOw);
+  check('tickets: overwrites have explicit type', everyoneOw.type === OverwriteType.Role && staffOw.type === OverwriteType.Role && userOw.type === OverwriteType.Member && botOw.type === OverwriteType.Member, { everyoneOw, userOw, staffOw, botOw });
+  let rawOverwrites = null;
+  try { rawOverwrites = ow.map((o) => PermissionOverwrites.resolve(o, null)); } catch (e) { rawOverwrites = { error: e.message }; }
+  const rawOwner = Array.isArray(rawOverwrites) && rawOverwrites.find((o) => o.id === '42');
+  check('tickets: discord.js resolves overwrites without a user cache', Array.isArray(rawOverwrites) && rawOverwrites.length === 4 && rawOwner && Number(rawOwner.type) === 1 && (BigInt(rawOwner.allow) & 1024n) === 1024n, rawOverwrites);
   const welcome = newChannel.sent[0];
   check('tickets: welcome message pings owner', welcome.content === '<@42>' && welcome.allowedMentions.users.includes('42'));
   check('tickets: welcome embed + close button', welcome.embeds[0].data.title === 'Support Ticket' && welcome.components[0].toJSON().components[0].custom_id === 'ticket:close');
@@ -488,6 +494,35 @@ async function testLevels() {
   const iRankNone = Object.assign({}, iRank, { edits: [], deferred: false });
   await levels.handleRankCommand(iRankNone, { db: null, settings, log: quiet });
   check('levels: /rank without db shows error', iRankNone.edits[0].embeds[0].data.title === 'Rank' && iRankNone.edits[0].embeds[0].data.description.includes('not available'));
+
+  // A database read error must not cache a zero profile or overwrite real XP
+  levels._reset();
+  const realDb = makeDb();
+  realDb.rows.set('discord_levels/g1/u11', { path: 'discord_levels/g1/u11', value: { xp: 70, messages: 5, name: 'Real' } });
+  let badUpserts = 0;
+  const failDb = {
+    from() {
+      return {
+        select() { return this; },
+        eq() { return this; },
+        maybeSingle: async () => ({ data: null, error: { code: '57014', message: 'canceling statement' } }),
+        upsert: async () => { badUpserts++; return { error: null }; }
+      };
+    }
+  };
+  const errRes = await levels.handleMessage(makeMsg('hello', 'u11', 5_000_000), { db: failDb, settings, log: quiet, random: () => 0, now: 5_000_000 });
+  check('levels: db read error skips save', errRes && errRes.skipped === 'db-error' && badUpserts === 0, errRes);
+  const loadedReal = await levels.loadProfile(realDb, 'g1', 'u11');
+  check('levels: db read error does not cache zero profile', loadedReal && loadedReal.xp === 70, loadedReal);
+  const okRes = await levels.handleMessage(makeMsg('hello again', 'u11', 5_061_000), { db: realDb, settings, log: quiet, random: () => 0, now: 5_061_000 });
+  check('levels: real XP kept after read error', okRes && okRes.xp === 85 && realDb.rows.get('discord_levels/g1/u11').value.xp === 85, okRes);
+
+  // Default time path (no now option, like the live handler)
+  levels._reset();
+  const liveDb = makeDb();
+  const live1 = await levels.handleMessage(makeMsg('live one', 'u12', 0), { db: liveDb, settings, log: quiet, random: () => 0 });
+  const live2 = await levels.handleMessage(makeMsg('live two', 'u12', 0), { db: liveDb, settings, log: quiet, random: () => 0 });
+  check('levels: works without now override', live1 && live1.xpGained === 15 && live2 && live2.skipped === 'cooldown' && liveDb.rows.get('discord_levels/g1/u12').value.xp === 15, { live1, live2 });
   levels._reset();
 }
 
@@ -550,6 +585,11 @@ async function testLogging() {
   check('logging: message delete entry', del.title === 'Message deleted in #general' && del.description.includes('secret message') && del.description.includes('Author: <@u1>') && del.description.includes('Message ID: m1') && del.color === COLORS.RED, del);
   check('logging: bot message delete ignored', logging.messageDeleteEntry({ id: 'm2', guild: { id: 'g1' }, author: { id: 'b1', bot: true }, content: 'x', channel: {} }) === null);
   check('logging: ticket message delete ignored', logging.messageDeleteEntry({ id: 'm3', guild: { id: 'g1' }, author: { id: 'u1', bot: false }, content: 'x', channel: { name: 'ticket-0011', parentId: 'cat1' } }, { ticketsCategoryId: 'cat1' }) === null);
+  const bulkHuman = { id: 'mb1', author: { id: 'u1', bot: false }, content: 'x' };
+  const bulkBot = { id: 'mb2', author: { id: 'b1', bot: true }, content: 'y' };
+  const bulk = logging.messageBulkDeleteEntry(new Map([['mb1', bulkHuman], ['mb2', bulkBot]]), { name: 'general', parentId: 'other' }, { ticketsCategoryId: 'cat1' });
+  check('logging: bulk delete entry counts human messages', bulk && bulk.title === 'Messages bulk deleted in #general' && bulk.description.includes('**Deleted messages:** 1') && bulk.description.includes('skipped: 1') && bulk.color === COLORS.RED, bulk);
+  check('logging: bulk delete ignored for bots and tickets', logging.messageBulkDeleteEntry(new Map([['mb2', bulkBot]]), { name: 'general', parentId: 'other' }, {}) === null && logging.messageBulkDeleteEntry(new Map([['mb1', bulkHuman]]), { name: 'ticket-0011', parentId: 'cat1' }, { ticketsCategoryId: 'cat1' }) === null);
   const edit = logging.messageUpdateEntry({ content: 'old text', partial: false }, { id: 'm1', guild: { id: 'g1' }, channelId: 'c1', author: { id: 'u1', bot: false }, content: 'new text', channel: { name: 'general', parentId: 'other' } }, { ticketsCategoryId: 'cat1' });
   check('logging: message edit entry', edit && edit.title === 'Message edited in #general' && edit.description.includes('**Before:** old text') && edit.description.includes('**After:** new text') && edit.description.includes('discord.com/channels/g1/c1/m1'), edit);
   check('logging: same content is not logged', logging.messageUpdateEntry({ content: 'same', partial: false }, { id: 'm1', guild: { id: 'g1' }, author: { id: 'u1', bot: false }, content: 'same', channel: {} }) === null);
@@ -564,7 +604,7 @@ async function testLogging() {
   };
   const logger = logging.createLogger({ client: fakeClient, settings: { guildId: 'g1', logChannelId: 'log1', ticketsCategoryId: 'cat1' }, log: quiet });
   logger.attach();
-  check('logging: attach registers member join', typeof handlers[Events.GuildMemberAdd] === 'function' && typeof handlers[Events.MessageDelete] === 'function' && typeof handlers[Events.ChannelUpdate] === 'function');
+  check('logging: attach registers member join', typeof handlers[Events.GuildMemberAdd] === 'function' && typeof handlers[Events.MessageDelete] === 'function' && typeof handlers[Events.MessageBulkDelete] === 'function' && typeof handlers[Events.ChannelUpdate] === 'function');
   handlers[Events.GuildMemberAdd](human);
   await new Promise((r) => setTimeout(r, 20));
   check('logging: member join posts embed', logCh.sent.length === 1 && logCh.sent[0].embeds[0].data.title === 'Member joined' && logCh.sent[0].allowedMentions.parse.length === 0, logCh.sent[0] && logCh.sent[0].embeds[0].data);

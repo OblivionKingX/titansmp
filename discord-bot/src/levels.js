@@ -79,7 +79,11 @@ async function loadProfile(db, guildId, userId) {
       const { data, error } = await db.from('documents').select('value').eq('path', levelPath(guildId, userId)).maybeSingle();
       if (error && error.code !== 'PGRST116') throw error;
       if (data && data.value !== undefined && data.value !== null) profile = cleanValue(data.value);
-    } catch (_) { /* start from 0 when the table cannot be read */ }
+    } catch (_) {
+      // Do not cache or save after a read error: a zero profile would wipe
+      // the member's real XP on the next save.
+      return null;
+    }
   }
   cache.set(key, profile);
   return profile;
@@ -101,6 +105,7 @@ async function saveProfile(db, guildId, userId, profile) {
 
 async function addXp(db, guildId, userId, amount, name) {
   const profile = await loadProfile(db, guildId, userId);
+  if (!profile) return { profile: null, before: 0, after: 0, leveledUp: false, saved: false, error: 'db-error' };
   const before = levelForXp(profile.xp);
   profile.xp += Math.max(0, Number(amount) || 0);
   profile.messages += 1;
@@ -149,7 +154,8 @@ function rankEmbed({ name, rank, total, xp, messages }) {
 }
 
 async function rankFor(db, guildId, userId, fallbackName) {
-  const profile = db ? await loadProfile(db, guildId, userId) : { xp: 0, messages: 0, name: '' };
+  const loaded = db ? await loadProfile(db, guildId, userId) : null;
+  const profile = loaded || { xp: 0, messages: 0, name: '' };
   const top = db ? await getLeaderboard(db, guildId, 1000) : [];
   const idx = top.findIndex((r) => r.userId === userId);
   const rank = idx >= 0 ? idx + 1 : 0;
@@ -235,6 +241,7 @@ async function handleMessage(message, { db, settings = {}, log = console, random
   const amount = XP_MIN + Math.floor(Math.max(0, Math.min(0.999999, Number(random()) || 0)) * (XP_MAX - XP_MIN + 1));
   const name = displayNameOf(message);
   const result = await addXp(db, guildId, userId, amount, name);
+  if (result.error) return { skipped: 'db-error' };
   if (result.leveledUp && channel) {
     try {
       await channel.send({

@@ -15,7 +15,7 @@ const {
   EmbedBuilder,
   MessageFlags
 } = require('discord.js');
-const { brandEmbed, COLORS, LOGO, FOOTER, memberHasStaffRole } = require('./brand');
+const { brandEmbed, COLORS, FOOTER, memberHasStaffRole } = require('./brand');
 
 const BUTTON_PREFIX = 'suggest:';
 const COOLDOWN_MS = 30 * 1000;
@@ -185,7 +185,6 @@ module.exports = {
   BUTTON_PREFIX,
   ACTIONS,
   COOLDOWN_MS,
-  LOGO,
   buttonsRow,
   buildSuggestionEmbed,
   handleSuggestCommand,

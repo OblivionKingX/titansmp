@@ -15,6 +15,7 @@ const {
   ButtonStyle,
   ChannelType,
   MessageFlags,
+  OverwriteType,
   PermissionFlagsBits
 } = require('discord.js');
 const { brandEmbed, COLORS, memberHasStaffRole } = require('./brand');
@@ -76,8 +77,11 @@ function ticketOwnerOf(channel, botId) {
   return null;
 }
 
+/** Ticket channels are found by the ticketOwner topic or by the TICKETS category + name. */
 function isTicketChannel(channel, settings = {}) {
-  return Boolean(channel && settings.ticketsCategoryId && channel.parentId === settings.ticketsCategoryId && /^ticket-\d+$/.test(String(channel.name || '')));
+  if (!channel) return false;
+  if (String(channel.topic || '').includes(TOPIC_PREFIX)) return true;
+  return Boolean(settings.ticketsCategoryId && channel.parentId === settings.ticketsCategoryId && /^ticket-\d+$/.test(String(channel.name || '')));
 }
 
 function categoryChannels(guild, settings) {
@@ -143,16 +147,19 @@ async function openTicket(interaction, { client, settings, log = console }) {
     }
     await interaction.deferReply({ flags: MessageFlags.Ephemeral });
     const name = nextTicketName(guild, settings);
+    // Give every overwrite its type: Discord then needs no cached user or role.
     const overwrites = [
-      { id: guild.roles.everyone.id, deny: [P.ViewChannel] },
+      { id: guild.roles.everyone.id, type: OverwriteType.Role, deny: [P.ViewChannel] },
       {
         id: userId,
+        type: OverwriteType.Member,
         allow: [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.AttachFiles, P.ReadMessageHistory, P.AddReactions]
       }
     ];
-    if (settings.ticketStaffRoleId) overwrites.push({ id: settings.ticketStaffRoleId, allow: [P.ViewChannel, P.SendMessages] });
+    if (settings.ticketStaffRoleId) overwrites.push({ id: settings.ticketStaffRoleId, type: OverwriteType.Role, allow: [P.ViewChannel, P.SendMessages] });
     overwrites.push({
       id: client.user.id,
+      type: OverwriteType.Member,
       allow: [P.ViewChannel, P.SendMessages, P.EmbedLinks, P.AttachFiles, P.ReadMessageHistory, P.ManageMessages, P.ManageChannels]
     });
     const channel = await guild.channels.create({

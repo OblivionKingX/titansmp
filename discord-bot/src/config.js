@@ -106,8 +106,6 @@ const MC = {
 const COMMUNITY = {
   guildId: GUILD_ID,
   serverIp: MC.serverIp,
-  informationChannelId: process.env.DISCORD_INFO_PANEL_CHANNEL_ID || '1581015589458280579', // #information
-  botCommandsChannelId: process.env.DISCORD_BOT_COMMANDS_CHANNEL_ID || '1581015606638158026', // #bot-cmds
   ticketsChannelId: process.env.DISCORD_TICKETS_CHANNEL_ID || '1581015613013368933', // #tickets panel
   ticketsCategoryId: process.env.DISCORD_TICKETS_CATEGORY_ID || '1584988151481634936', // TICKETS category
   ticketLogChannelId: process.env.DISCORD_TICKET_LOG_CHANNEL_ID || '1584988549525274735', // #log-tickets

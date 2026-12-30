@@ -73,7 +73,7 @@ function prefixReplyText(command, settings = {}) {
     case 'ip':
       return {
         title: 'Server IP',
-        description: `**ObsidianNetwork** is online!\n\n**IP:** \`${s.serverIp}\`\n**Version:** Java 1.21.11\n\nLive status and players online: <#${s.statusChannelId}>`
+        description: `**Server:** ObsidianNetwork\n\n**IP:** \`${s.serverIp}\`\n**Version:** Java 1.21.11\n\nLive status and players online: <#${s.statusChannelId}>`
       };
     case 'rules':
       return { title: 'Server Rules', description: `Read the server rules here: <#${s.rulesChannelId}>.\nYou must accept them before you can chat.` };

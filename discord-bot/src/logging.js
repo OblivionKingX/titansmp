@@ -5,7 +5,7 @@
  *
  * Logs: member join / leave / role changes / avatar, username and nickname
  * changes / timeouts, channel create / delete / update (with permission
- * overwrite changes), role create / delete / update, message delete / edit,
+ * overwrite changes), role create / delete / update, message delete / bulk delete / edit,
  * thread create / delete and server name / icon changes.
  *
  * Bot accounts, webhooks and managed (bot) roles are ignored, so the log stays
@@ -315,6 +315,20 @@ function messageDeleteEntry(message, settings = {}) {
   return entry(`Message deleted in #${channel.name || 'unknown'}`, parts.join('\n\n'), COLORS.RED);
 }
 
+function messageBulkDeleteEntry(messages, channel, settings = {}) {
+  const list = messages
+    ? (typeof messages.values === 'function' ? [...messages.values()] : Array.isArray(messages) ? messages : [])
+    : [];
+  const humans = list.filter((m) => m && !(m.author && m.author.bot) && !m.webhookId && !m.system);
+  if (!humans.length) return null;
+  const ch = channel || {};
+  if (settings.ticketsCategoryId && ch.parentId === settings.ticketsCategoryId) return null;
+  const count = humans.length;
+  const parts = [`**Deleted messages:** ${count}${count === 1 ? ' (1 human message)' : ' (human messages)'}`];
+  if (list.length !== humans.length) parts.push(`Bot and system messages skipped: ${list.length - humans.length}`);
+  return entry(`Messages bulk deleted in #${ch.name || 'unknown'}`, parts.join('\n'), COLORS.RED);
+}
+
 function messageUpdateEntry(oldMessage, newMessage, settings = {}) {
   if (!oldMessage || !newMessage || !newMessage.guild) return null;
   if (newMessage.author && newMessage.author.bot) return null;
@@ -408,6 +422,7 @@ function createLogger({ client, settings = {}, log = console }) {
     roleDelete: (r) => roleDeleteEntry(r),
     roleUpdate: (o, n) => roleUpdateEntries(o, n),
     messageDelete: (m) => messageDeleteEntry(m, settings),
+    bulkDelete: (messages, channel) => messageBulkDeleteEntry(messages, channel, settings),
     messageUpdate: (o, n) => messageUpdateEntry(o, n, settings),
     threadCreate: (t) => threadCreateEntry(t),
     threadDelete: (t) => threadDeleteEntry(t),
@@ -434,6 +449,9 @@ function createLogger({ client, settings = {}, log = console }) {
     client.on(Events.RoleDelete, (r) => { if (guildOk(r.guild)) fire(() => handlers.roleDelete(r)); });
     client.on(Events.RoleUpdate, (o, n) => { if (guildOk(n.guild)) fire(() => handlers.roleUpdate(o, n)); });
     client.on(Events.MessageDelete, (m) => { if (guildOk(m.guild)) fire(() => handlers.messageDelete(m)); });
+    client.on(Events.MessageBulkDelete, (messages, channel) => {
+      if (guildOk(channel && channel.guild)) fire(() => handlers.bulkDelete(messages, channel));
+    });
     client.on(Events.MessageUpdate, (o, n) => { if (guildOk(n.guild)) fire(() => handlers.messageUpdate(o, n)); });
     client.on(Events.ThreadCreate, (t) => { if (guildOk(t.guild)) fire(() => handlers.threadCreate(t)); });
     client.on(Events.ThreadDelete, (t) => { if (guildOk(t.guild)) fire(() => handlers.threadDelete(t)); });
@@ -457,6 +475,7 @@ module.exports = {
   roleDeleteEntry,
   roleUpdateEntries,
   messageDeleteEntry,
+  messageBulkDeleteEntry,
   messageUpdateEntry,
   threadCreateEntry,
   threadDeleteEntry,

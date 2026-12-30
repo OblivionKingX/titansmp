@@ -13,7 +13,7 @@
  * channels from a snapshot by itself.
  */
 const { EmbedBuilder, MessageFlags, PermissionFlagsBits } = require('discord.js');
-const { brandEmbed, COLORS, LOGO, FOOTER } = require('./brand');
+const { brandEmbed, COLORS } = require('./brand');
 
 const BACKUP_PREFIX = 'discord_backups/';
 const KEEP = 14;
@@ -217,7 +217,5 @@ module.exports = {
   pruneSnapshots,
   runBackup,
   startBackup,
-  handleBackupCommand,
-  LOGO,
-  FOOTER
+  handleBackupCommand
 };
