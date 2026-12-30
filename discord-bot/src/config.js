@@ -99,6 +99,52 @@ const MC = {
   bridgeSecret: process.env.MC_BRIDGE_SECRET || ''
 };
 
+// Community features that replace the other Discord bots (Phase 98, 30 Dec 2026):
+// role buttons and ? commands in #information (Dyno), tickets (Ticket Tool),
+// /suggest in #suggestions and the log in #channel_logs (Carl-bot), leveling
+// (AmariBot) and the daily backup snapshot (Xenon).
+const COMMUNITY = {
+  guildId: GUILD_ID,
+  serverIp: MC.serverIp,
+  informationChannelId: process.env.DISCORD_INFO_PANEL_CHANNEL_ID || '1581015589458280579', // #information
+  botCommandsChannelId: process.env.DISCORD_BOT_COMMANDS_CHANNEL_ID || '1581015606638158026', // #bot-cmds
+  ticketsChannelId: process.env.DISCORD_TICKETS_CHANNEL_ID || '1581015613013368933', // #tickets panel
+  ticketsCategoryId: process.env.DISCORD_TICKETS_CATEGORY_ID || '1584988151481634936', // TICKETS category
+  ticketLogChannelId: process.env.DISCORD_TICKET_LOG_CHANNEL_ID || '1584988549525274735', // #log-tickets
+  ticketStaffRoleId: process.env.DISCORD_TICKET_STAFF_ROLE_ID || '1581015538564341870', // Staff Team
+  suggestionsChannelId: process.env.DISCORD_SUGGESTIONS_CHANNEL_ID || '1581015609771032678', // #suggestions
+  logChannelId: process.env.DISCORD_LOG_CHANNEL_ID || '1581015637847843006', // #channel_logs
+  rulesChannelId: '1581015587851604089', // #rules
+  verifyChannelId: '1587499529090113626', // #verify
+  statusChannelId: MC.publicStatusChannelId,
+  ignoreChannelIds: [MC.consoleChannelId, MC.chatChannelId],
+  staffRoleIds: [
+    '1581015525142560881', // Owner
+    '1584685283264176138', // Management
+    '1581015534424686642', // Developer
+    '1581015527369740452', // Head of Admin
+    '1584685102636601344', // Admin
+    '1581015529282478091', // Trial Admin
+    '1581015530662264873', // Head of Mod
+    '1581015531824226329', // Mod
+    '1584684767725756518', // Trial Mod
+    '1584686022795730985', // Head of Supporter
+    '1584685846760529971', // Supporter
+    '1584685709581746227', // Trial Supporter
+    '1581015538564341870', // Staff Team
+    '1581015567316549672', // Tickets Support
+    '1581015533418184755' // Web Developer
+  ],
+  roleButtons: [
+    { id: 'role:java', roleId: '1581317784091107441', label: 'Java', emoji: '☕' },
+    { id: 'role:bedrock', roleId: '1581318482971205713', label: 'Bedrock', emoji: '🪨' },
+    { id: 'role:announcements', roleId: '1581015556457238660', label: 'Announcements', emoji: '📢' },
+    { id: 'role:giveaways', roleId: '1581015555282964571', label: 'Giveaways', emoji: '🎁' },
+    { id: 'role:updates', roleId: '1581015560010076223', label: 'Updates', emoji: '📣' }
+  ]
+};
+const BACKUP_HOURS = Math.max(1, Number(process.env.BACKUP_HOURS || 24));
+
 module.exports = {
   BOT_DIR,
   ROOT_DIR,
@@ -112,5 +158,7 @@ module.exports = {
   WELCOME_SWEEP_MINUTES,
   ANTINUKE_POLL_SECONDS,
   ANTI_NUKE,
-  MC
+  MC,
+  COMMUNITY,
+  BACKUP_HOURS
 };

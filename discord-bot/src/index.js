@@ -15,6 +15,11 @@
  *   - Minecraft <-> Discord bridge (mc-bridge.js): Minecraft chat, console,
  *     punishments, server status and boss/server events as embeds, console
  *     commands from #console, the Events role button and the offline monitor
+ *   - Community modules that replace the other server bots (Phase 98): role
+ *     buttons in #information and ? prefix commands (roles.js, Dyno), tickets
+ *     (tickets.js, Ticket Tool), /suggest in #suggestions and the server log
+ *     in #channel_logs (suggestions.js + logging.js, Carl-bot), leveling
+ *     (levels.js, AmariBot) and the daily backup snapshot (backup.js, Xenon)
  *
  * Required environment variables (discord-bot/.env):
  *   DISCORD_BOT_TOKEN, DISCORD_APPLICATION_ID, RCON_HOST, RCON_PORT, RCON_PASSWORD
@@ -46,6 +51,12 @@ const siteSync = require('./site-sync');
 const messages = require('../../netlify/functions/_lib/discord-messages.js');
 const { createMcBridge } = require('./mc-bridge');
 const { handlePunishmentCommand } = require('./punishments');
+const roles = require('./roles');
+const tickets = require('./tickets');
+const suggestions = require('./suggestions');
+const logging = require('./logging');
+const levels = require('./levels');
+const backup = require('./backup');
 
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const APP_ID = process.env.DISCORD_APPLICATION_ID;
@@ -53,6 +64,7 @@ const GUILD_ID = config.GUILD_ID;
 const GENERAL_CHANNEL_ID = config.GENERAL_CHANNEL_ID;
 const VERIFIED_ROLE_ID = config.VERIFIED_ROLE_ID;
 const INFO_CHANNEL_ID = config.INFO_CHANNEL_ID;
+const COMMUNITY = config.COMMUNITY;
 
 if (!TOKEN || !APP_ID) {
   console.error('[Bot] Missing DISCORD_BOT_TOKEN or DISCORD_APPLICATION_ID in discord-bot/.env.');
@@ -93,6 +105,8 @@ const client = new Client({
 });
 
 const mcBridge = createMcBridge({ client, settings: config.MC });
+const serverLogger = logging.createLogger({ client, settings: COMMUNITY, log: console });
+serverLogger.attach();
 
 const infoCommand = new SlashCommandBuilder()
   .setName('info')
@@ -114,9 +128,34 @@ const punishmentCommand = new SlashCommandBuilder()
       .setMaxLength(16))
   .toJSON();
 
+const suggestCommand = new SlashCommandBuilder()
+  .setName('suggest')
+  .setDescription('Post an idea for the server in the suggestions channel')
+  .addStringOption((option) =>
+    option.setName('idea')
+      .setDescription('Your idea (5 to 500 characters)')
+      .setRequired(true)
+      .setMaxLength(500))
+  .toJSON();
+
+const rankCommand = new SlashCommandBuilder()
+  .setName('rank')
+  .setDescription('Show the level and XP of a member')
+  .addUserOption((option) =>
+    option.setName('user')
+      .setDescription('Member to show (default: you)'))
+  .toJSON();
+
+const backupCommand = new SlashCommandBuilder()
+  .setName('backup')
+  .setDescription('Save a backup of the server settings (owner or managers)')
+  .toJSON();
+
+const slashCommands = [infoCommand, punishmentCommand, suggestCommand, rankCommand, backupCommand];
+
 async function registerCommands(c) {
   const rest = new REST({ version: '10' }).setToken(TOKEN);
-  const body = [infoCommand, punishmentCommand];
+  const body = slashCommands;
   const guildIds = new Set(c.guilds.cache.keys());
   if (GUILD_ID) guildIds.add(GUILD_ID);
 
@@ -124,7 +163,7 @@ async function registerCommands(c) {
     try {
       await rest.put(Routes.applicationGuildCommands(APP_ID, guildId), { body });
       const guild = c.guilds.cache.get(guildId);
-      console.log(`[Bot] Registered /info and /punishment in guild ${guild ? guild.name : guildId} (${guildId}).`);
+      console.log(`[Bot] Registered /info, /punishment, /suggest, /rank and /backup in guild ${guild ? guild.name : guildId} (${guildId}).`);
     } catch (e) {
       console.error(`[Bot] Failed to register guild command in ${guildId}:`, e.message);
     }
@@ -222,6 +261,7 @@ async function greetMember(member) {
 const timers = [];
 const botPermissions = { viewAuditLog: false, manageRoles: false };
 let antiNuke = null;
+let backupJob = null;
 
 function schedule(label, ms, fn, delayMs) {
   let running = false;
@@ -314,6 +354,7 @@ client.once(Events.ClientReady, async (c) => {
       console.warn('[Bot] Rank sync job is off: the bot role needs Manage Roles (Server Settings -> Roles). Restart the bot after the change.');
     }
     schedule('leaderboard sync', config.BRIDGE_SYNC_MINUTES * 60000, () => siteSync.syncBridge(), 20000);
+    backupJob = backup.startBackup({ client: c, db: getDb(), settings: COMMUNITY, hours: config.BACKUP_HOURS, log: console });
   } else {
     console.warn('[Bot] Jobs that need Supabase are off.');
   }
@@ -338,8 +379,8 @@ client.once(Events.ClientReady, async (c) => {
 client.on(Events.GuildCreate, async (guild) => {
   try {
     const rest = new REST({ version: '10' }).setToken(TOKEN);
-    await rest.put(Routes.applicationGuildCommands(APP_ID, guild.id), { body: [infoCommand, punishmentCommand] });
-    console.log(`[Bot] Registered /info and /punishment in new guild ${guild.name} (${guild.id}).`);
+    await rest.put(Routes.applicationGuildCommands(APP_ID, guild.id), { body: slashCommands });
+    console.log(`[Bot] Registered /info, /punishment, /suggest, /rank and /backup in new guild ${guild.name} (${guild.id}).`);
   } catch (e) {
     console.error(`[Bot] Failed to register guild command in ${guild.id}:`, e.message);
   }
@@ -351,6 +392,8 @@ client.on(Events.GuildMemberAdd, (member) => {
 
 client.on(Events.MessageCreate, (message) => {
   mcBridge.handleMessage(message).catch((e) => console.error('[Minecraft] Message error:', e && e.message ? e.message : e));
+  roles.handlePrefixCommand(message, { settings: COMMUNITY, log: console }).catch((e) => console.error('[Roles] Prefix command error:', e && e.message ? e.message : e));
+  levels.handleMessage(message, { db: getDb(), settings: COMMUNITY, log: console }).catch((e) => console.error('[Levels] Message error:', e && e.message ? e.message : e));
 });
 
 async function replyWithError(interaction, content, ephemeral) {
@@ -368,12 +411,31 @@ async function replyWithError(interaction, content, ephemeral) {
 
 client.on(Events.InteractionCreate, async (interaction) => {
   if (interaction.isButton()) {
-    await mcBridge.handleButton(interaction);
+    try {
+      if (await mcBridge.handleButton(interaction)) return;
+      if (await roles.handleRoleButton(interaction, { settings: COMMUNITY, log: console })) return;
+      if (await tickets.handleTicketButton(interaction, { client, settings: COMMUNITY, log: console })) return;
+      if (await suggestions.handleSuggestionButton(interaction, { settings: COMMUNITY, log: console })) return;
+    } catch (e) {
+      console.error('[Bot] Button error:', e && e.message ? e.message : e);
+    }
     return;
   }
   if (!interaction.isChatInputCommand()) return;
   if (interaction.commandName === 'punishment') {
     await handlePunishmentCommand(interaction, { client, settings: config.MC, db: getDb(), log: console });
+    return;
+  }
+  if (interaction.commandName === 'suggest') {
+    await suggestions.handleSuggestCommand(interaction, { client, settings: COMMUNITY, log: console });
+    return;
+  }
+  if (interaction.commandName === 'rank') {
+    await levels.handleRankCommand(interaction, { db: getDb(), settings: COMMUNITY, log: console });
+    return;
+  }
+  if (interaction.commandName === 'backup') {
+    await backup.handleBackupCommand(interaction, { client, db: getDb(), settings: COMMUNITY, log: console });
     return;
   }
   if (interaction.commandName !== 'info') return;
@@ -438,6 +500,7 @@ function shutdown() {
   for (const t of timers) clearInterval(t);
   timers.length = 0;
   if (antiNuke) antiNuke.stop();
+  if (backupJob) backupJob.stop();
   try { mcBridge.close(); } catch (_) { /* ignore */ }
   if (keepAliveServer) keepAliveServer.close();
   try {
