@@ -10,6 +10,7 @@ const suggestions = require('../src/suggestions');
 const levels = require('../src/levels');
 const logging = require('../src/logging');
 const backup = require('../src/backup');
+const welcomeGuard = require('../src/welcome-guard');
 const { memberHasStaffRole, COLORS } = require('../src/brand');
 
 let pass = 0;
@@ -705,6 +706,44 @@ async function testBackup() {
 }
 
 // ===========================================================================
+async function testWelcomeGuard() {
+  const settings = { generalChannelId: 'gen1', welcomeChannelId: 'wel1', verifiedRoleId: 'ver1' };
+  const sent = [];
+  const welcomeCh = { id: 'wel1', send: async (p) => { sent.push(p); return {}; } };
+  const client = { user: { id: 'ourbot' }, channels: { cache: new Map([['wel1', welcomeCh]]), fetch: async () => null } };
+  const mk = (extra = {}) => {
+    const deleted = [];
+    return Object.assign({
+      id: 'm1', channelId: 'gen1', content: '', embeds: [],
+      author: { id: 'oldbot', bot: true },
+      guild: { members: { cache: new Map(), fetch: async () => null } },
+      delete: async function () { deleted.push(this.id); },
+      deleted
+    }, extra);
+  };
+  const oldMsg = mk({ embeds: [{ title: 'Welcome, Bob!' }], content: '<@42>' });
+  const r1 = await welcomeGuard.handleMessage(oldMsg, { client, settings, log: quiet });
+  check('guard: old bot welcome deleted from #general', r1 === true && oldMsg.deleted.length === 1 && sent.length === 0);
+  const human = mk({ author: { id: 'u1', bot: false }, content: 'Welcome!', embeds: [] });
+  check('guard: human message in #general untouched', (await welcomeGuard.handleMessage(human, { client, settings, log: quiet })) === false && human.deleted.length === 0);
+  const other = mk({ channelId: 'c2', embeds: [{ title: 'Welcome, Bob!' }] });
+  check('guard: other channel ignored', (await welcomeGuard.handleMessage(other, { client, settings, log: quiet })) === false && other.deleted.length === 0);
+  const member = { id: '42', nickname: 'Bob', user: { id: '42', bot: false, username: 'bob' }, roles: { cache: new Map() } };
+  const netMsg = mk({ author: { id: 'ourbot', bot: true }, content: '<@42>', embeds: [{ title: 'Welcome, Bob!' }], guild: { members: { cache: new Map([['42', member]]), fetch: async () => member } } });
+  const r4 = await welcomeGuard.handleMessage(netMsg, { client, settings, log: quiet });
+  check('guard: old Netlify welcome deleted and moved to #welcome', r4 === true && netMsg.deleted.length === 1 && sent.length === 1 && sent[0].content === '<@42>' && sent[0].embeds[0].title === 'Welcome, Bob!' && sent[0].allowedMentions.users.includes('42'), sent[0] && sent[0].embeds[0]);
+  const verifiedMember = Object.assign({}, member, { roles: { cache: new Map([['ver1', {}]]) } });
+  const netMsg2 = mk({ id: 'm2', author: { id: 'ourbot', bot: true }, content: '<@42>', embeds: [{ title: 'Welcome, Bob!' }], guild: { members: { cache: new Map([['42', verifiedMember]]), fetch: async () => verifiedMember } } });
+  const r5 = await welcomeGuard.handleMessage(netMsg2, { client, settings, log: quiet });
+  check('guard: verified member is not welcomed again', r5 === true && netMsg2.deleted.length === 1 && sent.length === 1);
+  const list = new Map([['a', mk({ id: 'a', embeds: [{ title: 'Welcome, Old!' }] })], ['b', mk({ id: 'b', author: { id: 'u2', bot: false }, content: 'hello' })], ['c', mk({ id: 'c', content: 'Welcome <@42>! You can read this server now.' })]]);
+  const genCh = { id: 'gen1', messages: { fetch: async () => list } };
+  const client2 = { user: { id: 'ourbot' }, channels: { cache: new Map([['gen1', genCh], ['wel1', welcomeCh]]), fetch: async () => null } };
+  const n = await welcomeGuard.sweep(client2, { settings, log: quiet });
+  check('guard: sweep deletes old welcomes but keeps human messages', n === 2 && list.get('a').deleted.length === 1 && list.get('c').deleted.length === 1 && list.get('b').deleted.length === 0, { n });
+}
+
+// ===========================================================================
 async function testBrand() {
   check('brand: staff role check', memberHasStaffRole({ id: 'u1', guild: { ownerId: 'o1' }, roles: { cache: new Map([['staff1', {}]]) }, permissions: { has: () => false } }, { staffRoleIds: ['staff1'] }) === true);
   check('brand: owner check', memberHasStaffRole({ id: 'o1', guild: { ownerId: 'o1' }, roles: { cache: new Map() }, permissions: { has: () => false } }, { staffRoleIds: [] }) === true);
@@ -720,6 +759,7 @@ async function testBrand() {
   await testLevels();
   await testLogging();
   await testBackup();
+  await testWelcomeGuard();
   console.log(`\n${pass}/${pass + fail} checks passed${fail ? `, ${fail} FAILED` : ''}`);
   process.exit(fail ? 1 : 0);
 })().catch((e) => { console.error('TEST ERROR', e && e.stack ? e.stack : e); process.exit(1); });

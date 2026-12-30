@@ -57,6 +57,7 @@ const suggestions = require('./suggestions');
 const logging = require('./logging');
 const levels = require('./levels');
 const backup = require('./backup');
+const welcomeGuard = require('./welcome-guard');
 
 const TOKEN = process.env.DISCORD_BOT_TOKEN;
 const APP_ID = process.env.DISCORD_APPLICATION_ID;
@@ -65,6 +66,11 @@ const WELCOME_CHANNEL_ID = config.WELCOME_CHANNEL_ID;
 const VERIFIED_ROLE_ID = config.VERIFIED_ROLE_ID;
 const INFO_CHANNEL_ID = config.INFO_CHANNEL_ID;
 const COMMUNITY = config.COMMUNITY;
+const WELCOME_GUARD = {
+  generalChannelId: config.GENERAL_CHANNEL_ID,
+  welcomeChannelId: WELCOME_CHANNEL_ID,
+  verifiedRoleId: VERIFIED_ROLE_ID
+};
 
 if (!TOKEN || !APP_ID) {
   console.error('[Bot] Missing DISCORD_BOT_TOKEN or DISCORD_APPLICATION_ID in discord-bot/.env.');
@@ -347,6 +353,7 @@ client.once(Events.ClientReady, async (c) => {
 
   if (HAS_SUPABASE) {
     schedule('welcome sweep', config.WELCOME_SWEEP_MINUTES * 60000, runWelcomeSweep, 5000);
+    schedule('welcome guard', config.WELCOME_SWEEP_MINUTES * 60000, () => welcomeGuard.sweep(c, { settings: WELCOME_GUARD, log: console }), 6000);
     schedule('player sync', config.PLAYER_SYNC_MINUTES * 60000, () => siteSync.syncPlayers(), 8000);
     if (botPermissions.manageRoles) {
       schedule('rank sync', config.ROLE_SYNC_MINUTES * 60000, runRoleSync, 12000);
@@ -391,6 +398,7 @@ client.on(Events.GuildMemberAdd, (member) => {
 });
 
 client.on(Events.MessageCreate, (message) => {
+  welcomeGuard.handleMessage(message, { client, settings: WELCOME_GUARD, log: console }).catch((e) => console.error('[Welcome] Guard error:', e && e.message ? e.message : e));
   mcBridge.handleMessage(message).catch((e) => console.error('[Minecraft] Message error:', e && e.message ? e.message : e));
   roles.handlePrefixCommand(message, { settings: COMMUNITY, log: console }).catch((e) => console.error('[Roles] Prefix command error:', e && e.message ? e.message : e));
   levels.handleMessage(message, { db: getDb(), settings: COMMUNITY, log: console }).catch((e) => console.error('[Levels] Message error:', e && e.message ? e.message : e));
