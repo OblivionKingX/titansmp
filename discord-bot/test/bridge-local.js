@@ -3,7 +3,7 @@
 const http = require('http');
 const assert = require('assert');
 const {
-  createMcBridge, buildEventMessage, buildPublicStatusEmbed, sanitizePayload, parsePlayerCount, secretMatches, COLORS
+  createMcBridge, buildEventMessage, buildPublicStatusEmbed, sanitizePayload, parsePlayerCount, parseServerVersion, secretMatches, COLORS
 } = require('../src/mc-bridge');
 
 let pass = 0;
@@ -114,6 +114,8 @@ async function main() {
   const bossDefeatMsg = buildEventMessage(sanitizePayload({ type: 'boss_defeat', boss: 'Obsidian King', killer: 'Steve' }));
   check('boss_defeat goes to bosses channel with ping', bossDefeatMsg.ping === true && bossDefeatMsg.target === 'bossChannelId');
   check('parse player count (colored)', parsePlayerCount('§6There are §c3§6 out of maximum §c20§6 players online.') === 3);
+  check('parse server version from Paper version line', parseServerVersion('§fThis server is running Paper version 1.21.11-133-ver/1.21.11@55000b1 (2026-12-12T19:24:53Z) (Implementing API version 1.21.11-R0.1-SNAPSHOT)§r\n§aYou are running the latest version\n') === 'Paper 1.21.11');
+  check('parse server version missing text gives empty', parseServerVersion('There are 0 of a max of 20 players online.') === '' && parseServerVersion('') === '' && parseServerVersion(null) === '');
   check('secret compare', secretMatches('test-secret', 'test-secret') && !secretMatches('bad', 'test-secret') && !secretMatches('', 'test-secret'));
 
   // ---- public status embed (public #server-status channel)
@@ -133,7 +135,12 @@ async function main() {
   let rconCount = 2;
   const bridge = createMcBridge({
     client, settings: SETTINGS, log: { info() {}, warn() {}, error() {} },
-    sendRcon: async (cmd) => { rconCalls.push(cmd); if (!rconOnline) throw new Error('connect ECONNREFUSED'); return `There are ${rconCount} of a max of 20 players online.`; },
+    sendRcon: async (cmd) => {
+      rconCalls.push(cmd);
+      if (!rconOnline) throw new Error('connect ECONNREFUSED');
+      if (cmd === 'version') return '§fThis server is running Paper version 1.21.11-133-ver/1.21.11@55000b1 (2026-12-12T19:24:53Z) (Implementing API version 1.21.11-R0.1-SNAPSHOT)§r\n§aYou are running the latest version\n';
+      return `There are ${rconCount} of a max of 20 players online.`;
+    },
     closeRcon: async () => {}
   });
   const server = http.createServer((req, res) => bridge.handleHttp(req, res));
@@ -238,6 +245,28 @@ async function main() {
   const st2 = await bridge2.pollStatus(true);
   check('restarted bridge reuses the pinned status message', st2 && st2.online === true && pub.sent.length === 2 && pub.messages.size === 1 && lastPub().id === keptId && lastPub().edits.length === keptEdits + 1 && lastPubJson().fields[1].value === '1', { sent: pub.sent.length, edits: lastPub().edits.length });
   await bridge2.close();
+
+  // A fresh bridge learns the version from RCON `version` and adds it to the public status.
+  const pub3 = makePublicChannel();
+  const client3 = { user: { id: 'bot1' }, channels: { cache: new Map([['c-public', pub3.channel]]), fetch: async () => null } };
+  const rcon3 = [];
+  const bridge3 = createMcBridge({
+    client: client3, settings: Object.assign({}, SETTINGS, { statusChannelId: 'staff-none' }), log: { info() {}, warn() {}, error() {} },
+    sendRcon: async (cmd) => {
+      rcon3.push(cmd);
+      if (cmd === 'version') return '§fThis server is running Paper version 1.21.11-133-ver/1.21.11@55000b1 (2026-12-12T19:24:53Z) (Implementing API version 1.21.11-R0.1-SNAPSHOT)§r';
+      return 'There are 3 of a max of 20 players online.';
+    },
+    closeRcon: async () => {}
+  });
+  const st3 = await bridge3.pollStatus(true);
+  const pub3Msg = [...pub3.state.messages.values()][0];
+  const pub3Fields = pub3Msg ? pub3Msg.embeds[0].toJSON().fields : [];
+  check('fresh bridge reads RCON version and shows version, IP and players', st3 && st3.online === true && rcon3.includes('list') && rcon3.includes('version') && pub3Fields.length === 3 && pub3Fields[0].value === '`play.obsidiannetwork.sryze.cc`' && pub3Fields[1].value === '3' && pub3Fields[2].name === 'Version' && pub3Fields[2].value === 'Paper 1.21.11', { rcon3, pub3Fields });
+  await bridge3.processEvent({ type: 'server_stop' });
+  const pub3Off = pub3Msg.embeds[0].toJSON();
+  check('offline hides the version and shows dash players', pub3Off.fields.length === 2 && pub3Off.fields[1].value === '—' && pub3Off.color === COLORS.RED, pub3Off.fields);
+  await bridge3.close();
 
   // ---- console command from Discord
   function fakeMessage(roleIds, content) {

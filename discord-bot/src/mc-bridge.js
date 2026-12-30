@@ -248,6 +248,13 @@ function parsePlayerCount(text) {
   return m ? Number(m[1]) : null;
 }
 
+/** "Paper 1.21.11" from the Paper `version` console line, or '' when it cannot be read. */
+function parseServerVersion(text) {
+  const plain = stripColors(text);
+  const m = /Paper version\s+([0-9]+(?:\.[0-9]+)+)/i.exec(plain) || /MC:\s*([0-9]+(?:\.[0-9]+)+)/i.exec(plain);
+  return m ? `Paper ${m[1]}` : '';
+}
+
 function secretMatches(provided, expected) {
   if (!expected) return false;
   const a = Buffer.from(String(provided == null ? '' : provided), 'utf8');
@@ -602,6 +609,13 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log: logTarget 
         serverOnline = true;
         statusFails = 0;
         lastPlayerCount = count;
+        if (!serverVersion) {
+          // The Paper `version` command answers right away over RCON; read it once for the public status.
+          try {
+            const v = parseServerVersion(await rconSend('version'));
+            if (v) serverVersion = v;
+          } catch (_) { /* try again on the next poll */ }
+        }
         if (was === false && !initial) {
           await sendStatus(onlineEmbed(count), 'server online');
           log(`[Minecraft] Server is back online (players=${count == null ? '?' : count}).`);
@@ -776,6 +790,7 @@ module.exports = {
   buildPublicStatusEmbed,
   sanitizePayload,
   parsePlayerCount,
+  parseServerVersion,
   secretMatches,
   stripColors,
   discordChatText,
