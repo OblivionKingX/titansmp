@@ -22,6 +22,9 @@
  *
  * The status monitor polls RCON `list`; when the server goes away without a
  * stop event (crash, host outage) it posts the offline embed after two misses.
+ * The same poll keeps one pinned public Server Status message up to date in
+ * the public #server-status channel (online/offline, server IP, players
+ * online and version), so every member can see how to join.
  */
 const crypto = require('crypto');
 const { EmbedBuilder, MessageFlags } = require('discord.js');
@@ -34,6 +37,9 @@ const LOGO = 'https://obsidiannetwork.sryze.cc/obsidiannetwork-logo.png?v=6';
 const FOOTER = { text: 'ObsidianNetwork · obsidiannetwork.sryze.cc' };
 const MAX_BODY = 64 * 1024;
 const EVENTS_BUTTON_ID = 'events_role_toggle';
+const PUBLIC_STATUS_TITLE = 'Server Status';
+const DEFAULT_SERVER_IP = 'play.obsidiannetwork.sryze.cc';
+const PUBLIC_STATUS_REFRESH_MS = 5 * 60 * 1000; // refresh the pinned public status at least this often
 const ALLOWED_TYPES = new Set([
   'chat', 'console', 'punish', 'boss_spawn', 'boss_defeat',
   'event_start', 'event_end', 'server_start', 'server_stop'
@@ -220,6 +226,22 @@ function offlineEmbed(description) {
   return embed(RED, 'Server Offline', description || 'The Minecraft server is offline.');
 }
 
+/** Public status embed for the public #server-status channel: status, IP, players and version. */
+function buildPublicStatusEmbed({ online, players, version, ip, now = Date.now() } = {}) {
+  const isOnline = Boolean(online);
+  const address = clean(String(ip || DEFAULT_SERVER_IP), 100) || DEFAULT_SERVER_IP;
+  const text = isOnline
+    ? '**Online** · The server is open. Copy the IP and join the game!'
+    : '**Offline** · The server is offline or restarting. Try again soon.';
+  const e = embed(isOnline ? GREEN : RED, PUBLIC_STATUS_TITLE, `${text}\nUpdated <t:${Math.floor(Number(now) / 1000)}:R>`);
+  e.addFields(
+    { name: 'Server IP', value: `\`${address}\``, inline: true },
+    { name: 'Players online', value: isOnline && players != null ? String(players) : '—', inline: true }
+  );
+  if (isOnline && version) e.addFields({ name: 'Version', value: clean(String(version), 60), inline: true });
+  return e;
+}
+
 function parsePlayerCount(text) {
   const plain = stripColors(text);
   const m = plain.match(/There are (\d+)(?: of a max of \d+| out of maximum \d+)? players online/i);
@@ -314,8 +336,9 @@ function createRconSender() {
   return { send, close };
 }
 
-function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
-  const logger = log || console;
+function createMcBridge({ client, settings, sendRcon, closeRcon, log: logTarget }) {
+  // Keep the option apart from the local log() helper below, or the helper hides the logger.
+  const logger = logTarget || console;
   const ownRcon = sendRcon ? null : createRconSender();
   const rconSend = sendRcon || ownRcon.send;
   const rconClose = closeRcon || (ownRcon ? ownRcon.close : async () => {});
@@ -327,6 +350,12 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
   let initialTimer = null;
   const lastCommandAt = new Map();
   const lastChatAt = new Map();
+  let serverVersion = '';
+  let lastPlayerCount = null;
+  let publicStatusMessageId = null;
+  let publicStatusSignature = '';
+  let lastPublicStatusAt = 0;
+  let publicStatusChain = Promise.resolve();
 
   function log(msg) {
     const fn = logger.info || logger.log;
@@ -384,20 +413,25 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
       const was = serverOnline;
       serverOnline = true;
       statusFails = 0;
+      lastPlayerCount = null;
+      if (p.version) serverVersion = p.version;
       if (was !== true) {
         await sendStatus(onlineEmbed(null, p.version), 'server online');
         log('[Minecraft] Server started (status posted).');
       }
+      await queuePublicStatus();
       return;
     }
     if (p.type === 'server_stop') {
       const was = serverOnline;
       serverOnline = false;
       statusFails = 0;
+      lastPlayerCount = null;
       if (was !== false) {
         await sendStatus(offlineEmbed('The Minecraft server is stopping or restarting.'), 'server offline');
         log('[Minecraft] Server stopping (status posted).');
       }
+      await queuePublicStatus();
       return;
     }
     const built = buildEventMessage(p);
@@ -461,6 +495,95 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
     });
   }
 
+  function isPublicStatusMessage(message) {
+    if (!message) return false;
+    const meId = client.user && client.user.id;
+    if (meId && message.author && message.author.id && message.author.id !== meId) return false;
+    const raw = Array.isArray(message.embeds) ? message.embeds[0] : null;
+    const data = raw && typeof raw.toJSON === 'function' ? raw.toJSON() : raw;
+    if (!data || data.title !== PUBLIC_STATUS_TITLE) return false;
+    return (data.fields || []).some((f) => f && f.name === 'Server IP');
+  }
+
+  // One pinned message in the public #server-status channel: create and pin it once,
+  // then edit it when the state, player count or version changes.
+  async function syncPublicStatusNow({ force = false } = {}) {
+    const channelId = settings.publicStatusChannelId;
+    if (!channelId) return;
+    const online = serverOnline === true;
+    const players = online && lastPlayerCount != null ? lastPlayerCount : null;
+    const version = online ? serverVersion : '';
+    const ip = settings.serverIp || DEFAULT_SERVER_IP;
+    const signature = `${online ? 'online' : 'offline'}|${players == null ? '' : players}|${version}|${ip}`;
+    const stale = Date.now() - lastPublicStatusAt > PUBLIC_STATUS_REFRESH_MS;
+    if (!force && !stale && publicStatusMessageId && signature === publicStatusSignature) return;
+    const ch = await getChannel(channelId);
+    if (!ch || !ch.messages) return;
+
+    const embedObj = buildPublicStatusEmbed({ online, players, version, ip });
+    let message = null;
+    if (publicStatusMessageId) {
+      try {
+        const found = await ch.messages.fetch(publicStatusMessageId);
+        if (isPublicStatusMessage(found)) message = found;
+      } catch (e) {
+        if (e && e.code !== 10008) warn(`[Minecraft] Could not fetch the public status message: ${e.message}`);
+      }
+      if (!message) publicStatusMessageId = null;
+    }
+    if (!message && typeof ch.messages.fetchPinned === 'function') {
+      // After a bot restart: reuse the status message that is already pinned in the channel.
+      try {
+        const pins = await ch.messages.fetchPinned();
+        const list = pins ? [...(pins.values ? pins.values() : pins)] : [];
+        const existing = list.find(isPublicStatusMessage) || null;
+        if (existing) {
+          message = existing;
+          publicStatusMessageId = existing.id;
+        }
+      } catch (e) {
+        warn(`[Minecraft] Could not read pinned messages in the public status channel: ${e.message}`);
+      }
+    }
+    if (message) {
+      try {
+        await message.edit({ embeds: [embedObj], allowedMentions: { parse: [] } });
+        log(`[Minecraft] Public server status updated (${online ? `online, ${players == null ? '?' : players} players` : 'offline'}).`);
+      } catch (e) {
+        if (e && e.code === 10008) {
+          // The message was deleted: post a new one below.
+          publicStatusMessageId = null;
+          message = null;
+        } else {
+          throw e;
+        }
+      }
+    }
+    if (!message) {
+      const sent = await ch.send({ embeds: [embedObj], allowedMentions: { parse: [] } });
+      publicStatusMessageId = sent && sent.id ? sent.id : null;
+      let pinned = false;
+      if (sent && typeof sent.pin === 'function') {
+        try {
+          await sent.pin('ObsidianNetwork server status');
+          pinned = true;
+        } catch (e) {
+          warn(`[Minecraft] Could not pin the public status message: ${e.message}`);
+        }
+      }
+      log(`[Minecraft] Public server status posted in #${ch.name || channelId}${pinned ? ' and pinned' : ''}.`);
+    }
+    publicStatusSignature = signature;
+    lastPublicStatusAt = Date.now();
+  }
+
+  function queuePublicStatus(options) {
+    publicStatusChain = publicStatusChain
+      .then(() => syncPublicStatusNow(options))
+      .catch((e) => warn('[Minecraft] Public status update failed: ' + (e && e.message ? e.message : e)));
+    return publicStatusChain;
+  }
+
   async function pollStatus(initial) {
     if (statusBusy) return null;
     statusBusy = true;
@@ -478,18 +601,24 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
         const was = serverOnline;
         serverOnline = true;
         statusFails = 0;
+        lastPlayerCount = count;
         if (was === false && !initial) {
           await sendStatus(onlineEmbed(count), 'server online');
           log(`[Minecraft] Server is back online (players=${count == null ? '?' : count}).`);
         }
+        await queuePublicStatus();
       } else {
         statusFails += 1;
         if (serverOnline === true && statusFails >= 2) {
           serverOnline = false;
+          lastPlayerCount = null;
           await sendStatus(offlineEmbed('The Minecraft server is not responding. It may be offline or restarting.'), 'server offline');
           log('[Minecraft] Server is not responding (offline alert posted).');
+          await queuePublicStatus();
         } else if (serverOnline === null) {
           serverOnline = false;
+          lastPlayerCount = null;
+          await queuePublicStatus();
         }
       }
       return { online: ok, players: count };
@@ -644,6 +773,7 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log }) {
 module.exports = {
   createMcBridge,
   buildEventMessage,
+  buildPublicStatusEmbed,
   sanitizePayload,
   parsePlayerCount,
   secretMatches,

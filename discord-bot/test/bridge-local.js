@@ -3,7 +3,7 @@
 const http = require('http');
 const assert = require('assert');
 const {
-  createMcBridge, buildEventMessage, sanitizePayload, parsePlayerCount, secretMatches, COLORS
+  createMcBridge, buildEventMessage, buildPublicStatusEmbed, sanitizePayload, parsePlayerCount, secretMatches, COLORS
 } = require('../src/mc-bridge');
 
 let pass = 0;
@@ -19,6 +19,8 @@ const SETTINGS = {
   chatChannelId: 'c-chat',
   punishChannelId: 'c-punish',
   statusChannelId: 'c-status',
+  publicStatusChannelId: 'c-public',
+  serverIp: 'play.obsidiannetwork.sryze.cc',
   eventsChannelId: 'c-events',
   bossChannelId: 'c-boss',
   eventsRoleId: 'r-events',
@@ -37,7 +39,36 @@ function makeClient() {
       send: async (opts) => { sent[id].push(opts); return { id: 'msg-' + sent[id].length }; }
     });
   }
-  return { sent, channels: { cache: channels, fetch: async () => null } };
+  return { user: { id: 'bot1' }, sent, channels: { cache: channels, fetch: async () => null } };
+}
+
+// Fake public #server-status channel: one pinned message that the bot creates, pins and edits.
+function makePublicChannel() {
+  const state = { messages: new Map(), sent: [], seq: 0 };
+  function buildMsg(id, embeds) {
+    const m = { id, author: { id: 'bot1', bot: true }, embeds, pinned: false, edits: [], pinLabel: '' };
+    m.pin = async (reason) => { m.pinned = true; m.pinLabel = reason || ''; return m; };
+    m.edit = async (opts) => { m.edits.push(opts); m.embeds = opts.embeds; return m; };
+    return m;
+  }
+  const channel = {
+    name: 'server-status',
+    isTextBased: () => true,
+    send: async (opts) => {
+      state.sent.push(opts);
+      const m = buildMsg('ps-' + (++state.seq), opts.embeds);
+      state.messages.set(m.id, m);
+      return m;
+    },
+    messages: {
+      fetch: async (id) => {
+        if (state.messages.has(id)) return state.messages.get(id);
+        const e = new Error('Unknown Message'); e.code = 10008; throw e;
+      },
+      fetchPinned: async () => new Map([...state.messages.values()].filter((m) => m.pinned).map((m) => [m.id, m]))
+    }
+  };
+  return { channel, state };
 }
 
 async function main() {
@@ -85,13 +116,24 @@ async function main() {
   check('parse player count (colored)', parsePlayerCount('§6There are §c3§6 out of maximum §c20§6 players online.') === 3);
   check('secret compare', secretMatches('test-secret', 'test-secret') && !secretMatches('bad', 'test-secret') && !secretMatches('', 'test-secret'));
 
+  // ---- public status embed (public #server-status channel)
+  const pubNow = Date.parse('2026-12-30T12:00:00Z');
+  const pubOn = buildPublicStatusEmbed({ online: true, players: 4, version: 'Paper 1.21.11', ip: 'play.obsidiannetwork.sryze.cc', now: pubNow }).toJSON();
+  check('public status online: green, Online text, IP, players, version, updated time', pubOn.title === 'Server Status' && pubOn.color === COLORS.GREEN && pubOn.description.includes('**Online**') && pubOn.description.includes(`Updated <t:${Math.floor(pubNow / 1000)}:R>`) && pubOn.fields.length === 3 && pubOn.fields[0].name === 'Server IP' && pubOn.fields[0].value === '`play.obsidiannetwork.sryze.cc`' && pubOn.fields[0].inline === true && pubOn.fields[1].name === 'Players online' && pubOn.fields[1].value === '4' && pubOn.fields[2].name === 'Version' && pubOn.fields[2].value === 'Paper 1.21.11', pubOn);
+  check('public status online footer is the brand footer', pubOn.footer.text === 'ObsidianNetwork · obsidiannetwork.sryze.cc' && pubOn.author.name === 'ObsidianNetwork', pubOn.footer);
+  const pubOff = buildPublicStatusEmbed({ online: false, players: 4, version: 'Paper 1.21.11', ip: 'play.obsidiannetwork.sryze.cc' }).toJSON();
+  check('public status offline: red, Offline text, dash players, no version', pubOff.title === 'Server Status' && pubOff.color === COLORS.RED && pubOff.description.includes('**Offline**') && pubOff.fields.length === 2 && pubOff.fields[0].value === '`play.obsidiannetwork.sryze.cc`' && pubOff.fields[1].value === '—', pubOff);
+
   // ---- HTTP endpoint + dispatch
   const client = makeClient();
+  const publicCh = makePublicChannel();
+  client.channels.cache.set('c-public', publicCh.channel);
   const rconCalls = [];
   let rconOnline = true;
+  let rconCount = 2;
   const bridge = createMcBridge({
     client, settings: SETTINGS, log: { info() {}, warn() {}, error() {} },
-    sendRcon: async (cmd) => { rconCalls.push(cmd); if (!rconOnline) throw new Error('connect ECONNREFUSED'); return 'There are 2 of a max of 20 players online.'; },
+    sendRcon: async (cmd) => { rconCalls.push(cmd); if (!rconOnline) throw new Error('connect ECONNREFUSED'); return `There are ${rconCount} of a max of 20 players online.`; },
     closeRcon: async () => {}
   });
   const server = http.createServer((req, res) => bridge.handleHttp(req, res));
@@ -158,6 +200,44 @@ async function main() {
   rconOnline = true;
   await bridge.pollStatus(false);
   check('poll recovery posts online embed', client.sent['c-status'].length === 5 && client.sent['c-status'][4].embeds[0].data.title === 'Server Online');
+
+  // ---- public live status message in the public #server-status channel
+  const pub = publicCh.state;
+  const lastPub = () => { const list = [...pub.messages.values()]; return list[list.length - 1]; };
+  const lastPubJson = () => lastPub().embeds[0].toJSON();
+  check('public status posted once and pinned', pub.sent.length === 1 && pub.messages.size === 1 && lastPub().pinned === true, { sent: pub.sent.length, size: pub.messages.size, pinned: lastPub().pinned });
+  const firstPub = lastPub();
+  const firstPubData = lastPubJson();
+  check('public status shows title, IP and online players', firstPubData.title === 'Server Status' && firstPubData.color === COLORS.GREEN && firstPubData.fields[0].name === 'Server IP' && firstPubData.fields[0].value === '`play.obsidiannetwork.sryze.cc`' && firstPubData.fields[1].value === '2', firstPubData.fields);
+  const editsBefore = firstPub.edits.length;
+  await bridge.pollStatus(false);
+  check('unchanged state does not edit the public status', pub.sent.length === 1 && firstPub.edits.length === editsBefore, firstPub.edits.length);
+  rconCount = 5;
+  await bridge.pollStatus(false);
+  check('player count change edits the same public message', pub.sent.length === 1 && pub.messages.size === 1 && firstPub.edits.length === editsBefore + 1 && lastPubJson().fields[1].value === '5', lastPubJson().fields);
+  await bridge.processEvent({ type: 'server_stop' });
+  const pubStop = lastPubJson();
+  check('server stop edits public status to offline', pub.sent.length === 1 && pubStop.color === COLORS.RED && pubStop.description.includes('**Offline**') && pubStop.fields.length === 2 && pubStop.fields[1].value === '—', pubStop);
+  await bridge.processEvent({ type: 'server_start', version: 'Paper 1.21.12' });
+  const pubStart = lastPubJson();
+  check('server start edits public status online with version and dash players', pubStart.color === COLORS.GREEN && pubStart.description.includes('**Online**') && pubStart.fields.length === 3 && pubStart.fields[1].value === '—' && pubStart.fields[2].name === 'Version' && pubStart.fields[2].value === 'Paper 1.21.12', pubStart.fields);
+  await bridge.pollStatus(false);
+  const pubPoll = lastPubJson();
+  check('next poll fills the player count and keeps the version', pubPoll.fields[1].value === '5' && pubPoll.fields[2].value === 'Paper 1.21.12', pubPoll.fields);
+  pub.messages.delete(firstPub.id);
+  rconCount = 1;
+  await bridge.pollStatus(false);
+  check('deleted public message is posted and pinned again', pub.sent.length === 2 && pub.messages.size === 1 && lastPub().pinned === true && lastPub().id !== firstPub.id && lastPubJson().fields[1].value === '1', { sent: pub.sent.length, size: pub.messages.size, id: lastPub().id });
+  const keptId = lastPub().id;
+  const keptEdits = lastPub().edits.length;
+  const bridge2 = createMcBridge({
+    client, settings: SETTINGS, log: { info() {}, warn() {}, error() {} },
+    sendRcon: async () => 'There are 1 of a max of 20 players online.',
+    closeRcon: async () => {}
+  });
+  const st2 = await bridge2.pollStatus(true);
+  check('restarted bridge reuses the pinned status message', st2 && st2.online === true && pub.sent.length === 2 && pub.messages.size === 1 && lastPub().id === keptId && lastPub().edits.length === keptEdits + 1 && lastPubJson().fields[1].value === '1', { sent: pub.sent.length, edits: lastPub().edits.length });
+  await bridge2.close();
 
   // ---- console command from Discord
   function fakeMessage(roleIds, content) {

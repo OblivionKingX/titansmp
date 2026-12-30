@@ -79,7 +79,8 @@ const ANTI_NUKE = {
 // Minecraft <-> Discord bridge (Phase 69, 25 Dec 2026). The Minecraft plugin
 // ObsidianCore (DiscordBridge) posts JSON events to POST /mc/event with the
 // shared MC_BRIDGE_SECRET. The IDs below are the live #console, #minecraft-chat,
-// #server-punishments, #server-status, #events and #bosses channels plus the Events role.
+// #server-punishments, #server-status (staff), the public #server-status
+// (Verified members), #events and #bosses channels plus the Events role.
 // Set the matching env name to override one.
 const MC = {
   guildId: GUILD_ID,
@@ -87,6 +88,8 @@ const MC = {
   chatChannelId: process.env.DISCORD_MC_CHAT_CHANNEL_ID || '1586023107028844716',
   punishChannelId: process.env.DISCORD_MC_PUNISH_CHANNEL_ID || '1586023108853375129',
   statusChannelId: process.env.DISCORD_MC_STATUS_CHANNEL_ID || '1586023110690218096',
+  publicStatusChannelId: process.env.DISCORD_MC_PUBLIC_STATUS_CHANNEL_ID || '1581015591173496842', // public #server-status (Verified members)
+  serverIp: process.env.MC_SERVER_IP || 'play.obsidiannetwork.sryze.cc', // join address in the public status message
   eventsChannelId: process.env.DISCORD_EVENTS_CHANNEL_ID || '1581015600426258515', // #events in NEWS (big events)
   bossChannelId: process.env.DISCORD_MC_BOSS_CHANNEL_ID || '1587284540194291813', // #bosses in NEWS (boss spawns and defeats)
   eventsRoleId: process.env.DISCORD_EVENTS_ROLE_ID || '1586023094252863568', // Events
