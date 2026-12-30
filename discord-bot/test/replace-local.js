@@ -451,6 +451,42 @@ async function testLevels() {
   check('levels: level up at 55 XP', res5 && res5.leveledUp === true && res5.level === 1 && res5.xp === 60, res5);
   check('levels: level-up message sent', sent.length === 1 && sent[0].content === '<@u3>' && sent[0].embeds[0].data.title === 'Steve leveled up!' && sent[0].embeds[0].data.description.includes('level **1**') && sent[0].allowedMentions.users.includes('u3'), sent[0] && sent[0].embeds[0].data);
 
+  // Level-ups go only to the level-up channel, never to the channel where the member wrote
+  levels._reset();
+  const lvlDb = makeDb();
+  await levels.addXp(lvlDb, 'g1', 'u20', 45, 'Alex');
+  const lvlSent = [];
+  const lvlChannel = { id: 'c-level', send: async (payload) => { lvlSent.push(payload); return { id: 'lu2' }; } };
+  const lvlSettings = Object.assign({}, settings, { levelUpChannelId: 'c-level' });
+  const mSrc = makeMsg('almost there', 'u20', 6_000_000, {
+    client: { channels: { cache: new Map([['c-level', lvlChannel]]), fetch: async () => null } }
+  });
+  const lvlRes = await levels.handleMessage(mSrc, { db: lvlDb, settings: lvlSettings, log: quiet, random: () => 0, now: 6_000_000 });
+  check('levels: level up goes to level-up channel only', lvlRes && lvlRes.leveledUp === true && lvlRes.level === 1 && mSrc.sent.length === 0 && lvlSent.length === 1 && lvlSent[0].embeds[0].data.title === 'Steve leveled up!' && lvlSent[0].allowedMentions.users.includes('u20'), { lvlRes, sourceSent: mSrc.sent.length, targetSent: lvlSent.length });
+
+  // Channel missing from the cache is fetched once
+  levels._reset();
+  const fetchDb = makeDb();
+  await levels.addXp(fetchDb, 'g1', 'u21', 45, 'Sam');
+  const fetchSent = [];
+  const mFetch = makeMsg('fetch test', 'u21', 6_100_000, {
+    client: { channels: { cache: new Map(), fetch: async (id) => (id === 'c-level' ? { id, send: async (p) => { fetchSent.push(p); } } : null) } }
+  });
+  const fetchRes = await levels.handleMessage(mFetch, { db: fetchDb, settings: lvlSettings, log: quiet, random: () => 0, now: 6_100_000 });
+  check('levels: level-up channel fetched when not cached', fetchRes && fetchRes.leveledUp === true && mFetch.sent.length === 0 && fetchSent.length === 1, { fetchRes, sourceSent: mFetch.sent.length, targetSent: fetchSent.length });
+
+  // If the level-up channel is missing, no message goes anywhere else
+  levels._reset();
+  const missDb = makeDb();
+  await levels.addXp(missDb, 'g1', 'u22', 45, 'Jo');
+  const warnings = [];
+  const missLog = { warn: (m) => warnings.push(String(m)), error: () => {} };
+  const mMiss = makeMsg('miss test', 'u22', 6_200_000, {
+    client: { channels: { cache: new Map(), fetch: async () => { throw new Error('Unknown Channel'); } } }
+  });
+  const missRes = await levels.handleMessage(mMiss, { db: missDb, settings: lvlSettings, log: missLog, random: () => 0, now: 6_200_000 });
+  check('levels: missing level-up channel sends nowhere', missRes && missRes.leveledUp === true && mMiss.sent.length === 0 && warnings.some((w) => w.includes('level-up')), { missRes, sourceSent: mMiss.sent.length, warnings });
+
   // max random roll
   levels._reset();
   const maxDb = makeDb();

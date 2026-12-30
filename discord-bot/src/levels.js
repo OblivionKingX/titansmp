@@ -5,7 +5,10 @@
  *
  * - Every normal message gives 15 to 25 XP (one time per minute per member).
  * - Level up: XP needed for level L = 5 * L^2 + 50 * L (level 1 = 55 XP).
- * - Level-up messages go to the channel where the member wrote (like AmariBot).
+ * - Level-up messages go to the level-up channel only (settings.levelUpChannelId,
+ *   #🏆・level-up). If no level-up channel is set, the channel where the member
+ *   wrote is used. If the set channel is not available, the message is skipped
+ *   and nothing is posted in the channel where the member wrote.
  * - `:?rank` and `:?top` work as text commands; `/rank [user]` is a slash command.
  * - XP is stored in Supabase `documents` rows: path discord_levels/<guild>/<user>,
  *   value { xp, messages, name }.
@@ -201,6 +204,22 @@ async function replyTop(message, { db, guildId, log = console }) {
   }
 }
 
+async function levelUpChannel(client, channelId, log) {
+  const manager = client && client.channels;
+  if (!manager) return null;
+  const cached = manager.cache && typeof manager.cache.get === 'function' ? manager.cache.get(channelId) : null;
+  if (cached && typeof cached.send === 'function') return cached;
+  if (typeof manager.fetch === 'function') {
+    try {
+      const fetched = await manager.fetch(channelId);
+      if (fetched && typeof fetched.send === 'function') return fetched;
+    } catch (e) {
+      if (log && log.warn) log.warn('[Levels] Could not get the level-up channel: ' + (e && e.message ? e.message : e));
+    }
+  }
+  return null;
+}
+
 /**
  * MessageCreate handler: gives XP, sends the level-up message and answers
  * :?rank / :?top. Returns null when the message is ignored, or a small info
@@ -242,15 +261,21 @@ async function handleMessage(message, { db, settings = {}, log = console, random
   const name = displayNameOf(message);
   const result = await addXp(db, guildId, userId, amount, name);
   if (result.error) return { skipped: 'db-error' };
-  if (result.leveledUp && channel) {
-    try {
-      await channel.send({
-        content: `<@${userId}>`,
-        embeds: [brandEmbed(`${name} leveled up!`, `**CONGRATS**\nYou are now level **${result.after}**!`)],
-        allowedMentions: { parse: [], users: [userId] }
-      });
-    } catch (e) {
-      if (log && log.warn) log.warn('[Levels] Level-up message failed: ' + (e && e.message ? e.message : e));
+  if (result.leveledUp) {
+    const targetId = String(settings.levelUpChannelId || '').trim();
+    const target = targetId ? await levelUpChannel(message.client, targetId, log) : channel;
+    if (target) {
+      try {
+        await target.send({
+          content: `<@${userId}>`,
+          embeds: [brandEmbed(`${name} leveled up!`, `**CONGRATS**\nYou are now level **${result.after}**!`)],
+          allowedMentions: { parse: [], users: [userId] }
+        });
+      } catch (e) {
+        if (log && log.warn) log.warn('[Levels] Level-up message failed: ' + (e && e.message ? e.message : e));
+      }
+    } else if (log && log.warn) {
+      log.warn(`[Levels] Level-up message skipped: channel ${targetId || '(none)'} is not available`);
     }
   }
   return { xpGained: amount, xp: result.profile.xp, level: result.after, leveledUp: result.leveledUp, saved: result.saved };
@@ -298,6 +323,7 @@ module.exports = {
   levelForXp,
   progressForXp,
   progressBar,
+  levelUpChannel,
   levelPath,
   loadProfile,
   saveProfile,

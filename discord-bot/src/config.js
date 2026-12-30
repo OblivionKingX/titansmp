@@ -114,6 +114,7 @@ const COMMUNITY = {
   ticketLogChannelId: process.env.DISCORD_TICKET_LOG_CHANNEL_ID || '1584988549525274735', // #log-tickets
   ticketStaffRoleId: process.env.DISCORD_TICKET_STAFF_ROLE_ID || '1581015538564341870', // Staff Team
   suggestionsChannelId: process.env.DISCORD_SUGGESTIONS_CHANNEL_ID || '1581015609771032678', // #suggestions
+  levelUpChannelId: process.env.DISCORD_LEVEL_UP_CHANNEL_ID || '1587894744330010634', // 🏆・level-up (level-up messages only)
   logChannelId: process.env.DISCORD_LOG_CHANNEL_ID || '1581015637847843006', // #channel_logs
   rulesChannelId: '1581015587851604089', // #rules
   verifyChannelId: '1587499529090113626', // #verify
