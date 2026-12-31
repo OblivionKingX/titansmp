@@ -22,6 +22,8 @@ const SETTINGS = {
   statusChannelId: 'c-status',
   publicStatusChannelId: 'c-public',
   serverIp: 'play.obsidiannetwork.sryze.cc',
+  bedrockIp: 'bedrock.obsidiannetwork.sryze.cc',
+  bedrockPort: '443',
   eventsChannelId: 'c-events',
   bossChannelId: 'c-boss',
   eventsRoleId: 'r-events',
@@ -129,11 +131,11 @@ async function main() {
 
   // ---- public status embed (public #server-status channel)
   const pubNow = Date.parse('2026-12-30T12:00:00Z');
-  const pubOn = buildPublicStatusEmbed({ online: true, players: 4, version: 'Paper 1.21.11', ip: 'play.obsidiannetwork.sryze.cc', now: pubNow }).toJSON();
-  check('public status online: green, Online text, IP, players, version, updated time', pubOn.title === 'Server Status' && pubOn.color === COLORS.GREEN && pubOn.description.includes('**Online**') && pubOn.description.includes(`Updated <t:${Math.floor(pubNow / 1000)}:R>`) && pubOn.fields.length === 3 && pubOn.fields[0].name === 'Server IP' && pubOn.fields[0].value === '`play.obsidiannetwork.sryze.cc`' && pubOn.fields[0].inline === true && pubOn.fields[1].name === 'Players online' && pubOn.fields[1].value === '4' && pubOn.fields[2].name === 'Version' && pubOn.fields[2].value === 'Paper 1.21.11', pubOn);
+  const pubOn = buildPublicStatusEmbed({ online: true, players: 4, version: 'Paper 1.21.11', ip: 'play.obsidiannetwork.sryze.cc', bedrockIp: 'bedrock.obsidiannetwork.sryze.cc', bedrockPort: '443', now: pubNow }).toJSON();
+  check('public status online: green, Online text, Java IP, Bedrock IP, players, version, updated time', pubOn.title === 'Server Status' && pubOn.color === COLORS.GREEN && pubOn.description.includes('**Online**') && pubOn.description.includes(`Updated <t:${Math.floor(pubNow / 1000)}:R>`) && pubOn.fields.length === 4 && pubOn.fields[0].name === 'Server IP' && pubOn.fields[0].value === '`play.obsidiannetwork.sryze.cc`' && pubOn.fields[0].inline === true && pubOn.fields[1].name === 'Bedrock IP' && pubOn.fields[1].value === '`bedrock.obsidiannetwork.sryze.cc` · port `443`' && pubOn.fields[1].inline === true && pubOn.fields[2].name === 'Players online' && pubOn.fields[2].value === '4' && pubOn.fields[3].name === 'Version' && pubOn.fields[3].value === 'Paper 1.21.11', pubOn);
   check('public status online footer is the brand footer', pubOn.footer.text === 'ObsidianNetwork · obsidiannetwork.sryze.cc' && pubOn.author.name === 'ObsidianNetwork', pubOn.footer);
-  const pubOff = buildPublicStatusEmbed({ online: false, players: 4, version: 'Paper 1.21.11', ip: 'play.obsidiannetwork.sryze.cc' }).toJSON();
-  check('public status offline: red, Offline text, dash players, no version', pubOff.title === 'Server Status' && pubOff.color === COLORS.RED && pubOff.description.includes('**Offline**') && pubOff.fields.length === 2 && pubOff.fields[0].value === '`play.obsidiannetwork.sryze.cc`' && pubOff.fields[1].value === '—', pubOff);
+  const pubOff = buildPublicStatusEmbed({ online: false, players: 4, version: 'Paper 1.21.11', ip: 'play.obsidiannetwork.sryze.cc', bedrockIp: 'bedrock.obsidiannetwork.sryze.cc', bedrockPort: '443' }).toJSON();
+  check('public status offline: red, Offline text, Java IP, Bedrock IP, dash players, no version', pubOff.title === 'Server Status' && pubOff.color === COLORS.RED && pubOff.description.includes('**Offline**') && pubOff.fields.length === 3 && pubOff.fields[0].value === '`play.obsidiannetwork.sryze.cc`' && pubOff.fields[1].name === 'Bedrock IP' && pubOff.fields[1].value === '`bedrock.obsidiannetwork.sryze.cc` · port `443`' && pubOff.fields[2].value === '—', pubOff);
 
   // ---- HTTP endpoint + dispatch
   const client = makeClient();
@@ -224,26 +226,26 @@ async function main() {
   check('public status posted once and pinned', pub.sent.length === 1 && pub.messages.size === 1 && lastPub().pinned === true, { sent: pub.sent.length, size: pub.messages.size, pinned: lastPub().pinned });
   const firstPub = lastPub();
   const firstPubData = lastPubJson();
-  check('public status shows title, IP and online players', firstPubData.title === 'Server Status' && firstPubData.color === COLORS.GREEN && firstPubData.fields[0].name === 'Server IP' && firstPubData.fields[0].value === '`play.obsidiannetwork.sryze.cc`' && firstPubData.fields[1].value === '2', firstPubData.fields);
+  check('public status shows title, Java IP, Bedrock IP and online players', firstPubData.title === 'Server Status' && firstPubData.color === COLORS.GREEN && firstPubData.fields[0].name === 'Server IP' && firstPubData.fields[0].value === '`play.obsidiannetwork.sryze.cc`' && firstPubData.fields[1].name === 'Bedrock IP' && firstPubData.fields[1].value === '`bedrock.obsidiannetwork.sryze.cc` · port `443`' && firstPubData.fields[2].value === '2', firstPubData.fields);
   const editsBefore = firstPub.edits.length;
   await bridge.pollStatus(false);
   check('unchanged state does not edit the public status', pub.sent.length === 1 && firstPub.edits.length === editsBefore, firstPub.edits.length);
   rconCount = 5;
   await bridge.pollStatus(false);
-  check('player count change edits the same public message', pub.sent.length === 1 && pub.messages.size === 1 && firstPub.edits.length === editsBefore + 1 && lastPubJson().fields[1].value === '5', lastPubJson().fields);
+  check('player count change edits the same public message', pub.sent.length === 1 && pub.messages.size === 1 && firstPub.edits.length === editsBefore + 1 && lastPubJson().fields[2].value === '5', lastPubJson().fields);
   await bridge.processEvent({ type: 'server_stop' });
   const pubStop = lastPubJson();
-  check('server stop edits public status to offline', pub.sent.length === 1 && pubStop.color === COLORS.RED && pubStop.description.includes('**Offline**') && pubStop.fields.length === 2 && pubStop.fields[1].value === '—', pubStop);
+  check('server stop edits public status to offline', pub.sent.length === 1 && pubStop.color === COLORS.RED && pubStop.description.includes('**Offline**') && pubStop.fields.length === 3 && pubStop.fields[2].value === '—', pubStop);
   await bridge.processEvent({ type: 'server_start', version: 'Paper 1.21.12' });
   const pubStart = lastPubJson();
-  check('server start edits public status online with version and dash players', pubStart.color === COLORS.GREEN && pubStart.description.includes('**Online**') && pubStart.fields.length === 3 && pubStart.fields[1].value === '—' && pubStart.fields[2].name === 'Version' && pubStart.fields[2].value === 'Paper 1.21.12', pubStart.fields);
+  check('server start edits public status online with version and dash players', pubStart.color === COLORS.GREEN && pubStart.description.includes('**Online**') && pubStart.fields.length === 4 && pubStart.fields[2].value === '—' && pubStart.fields[3].name === 'Version' && pubStart.fields[3].value === 'Paper 1.21.12', pubStart.fields);
   await bridge.pollStatus(false);
   const pubPoll = lastPubJson();
-  check('next poll fills the player count and keeps the version', pubPoll.fields[1].value === '5' && pubPoll.fields[2].value === 'Paper 1.21.12', pubPoll.fields);
+  check('next poll fills the player count and keeps the version', pubPoll.fields[2].value === '5' && pubPoll.fields[3].value === 'Paper 1.21.12', pubPoll.fields);
   pub.messages.delete(firstPub.id);
   rconCount = 1;
   await bridge.pollStatus(false);
-  check('deleted public message is posted and pinned again', pub.sent.length === 2 && pub.messages.size === 1 && lastPub().pinned === true && lastPub().id !== firstPub.id && lastPubJson().fields[1].value === '1', { sent: pub.sent.length, size: pub.messages.size, id: lastPub().id });
+  check('deleted public message is posted and pinned again', pub.sent.length === 2 && pub.messages.size === 1 && lastPub().pinned === true && lastPub().id !== firstPub.id && lastPubJson().fields[2].value === '1', { sent: pub.sent.length, size: pub.messages.size, id: lastPub().id });
   const keptId = lastPub().id;
   const keptEdits = lastPub().edits.length;
   const bridge2 = createMcBridge({
@@ -252,7 +254,7 @@ async function main() {
     closeRcon: async () => {}
   });
   const st2 = await bridge2.pollStatus(true);
-  check('restarted bridge reuses the pinned status message', st2 && st2.online === true && pub.sent.length === 2 && pub.messages.size === 1 && lastPub().id === keptId && lastPub().edits.length === keptEdits + 1 && lastPubJson().fields[1].value === '1', { sent: pub.sent.length, edits: lastPub().edits.length });
+  check('restarted bridge reuses the pinned status message', st2 && st2.online === true && pub.sent.length === 2 && pub.messages.size === 1 && lastPub().id === keptId && lastPub().edits.length === keptEdits + 1 && lastPubJson().fields[2].value === '1', { sent: pub.sent.length, edits: lastPub().edits.length });
   await bridge2.close();
 
   // A fresh bridge learns the version from RCON `version` and adds it to the public status.
@@ -271,10 +273,10 @@ async function main() {
   const st3 = await bridge3.pollStatus(true);
   const pub3Msg = [...pub3.state.messages.values()][0];
   const pub3Fields = pub3Msg ? pub3Msg.embeds[0].toJSON().fields : [];
-  check('fresh bridge reads RCON version and shows version, IP and players', st3 && st3.online === true && rcon3.includes('list') && rcon3.includes('version') && pub3Fields.length === 3 && pub3Fields[0].value === '`play.obsidiannetwork.sryze.cc`' && pub3Fields[1].value === '3' && pub3Fields[2].name === 'Version' && pub3Fields[2].value === 'Paper 1.21.11', { rcon3, pub3Fields });
+  check('fresh bridge reads RCON version and shows version, Java IP, Bedrock IP and players', st3 && st3.online === true && rcon3.includes('list') && rcon3.includes('version') && pub3Fields.length === 4 && pub3Fields[0].value === '`play.obsidiannetwork.sryze.cc`' && pub3Fields[1].name === 'Bedrock IP' && pub3Fields[1].value === '`bedrock.obsidiannetwork.sryze.cc` · port `443`' && pub3Fields[2].value === '3' && pub3Fields[3].name === 'Version' && pub3Fields[3].value === 'Paper 1.21.11', { rcon3, pub3Fields });
   await bridge3.processEvent({ type: 'server_stop' });
   const pub3Off = pub3Msg.embeds[0].toJSON();
-  check('offline hides the version and shows dash players', pub3Off.fields.length === 2 && pub3Off.fields[1].value === '—' && pub3Off.color === COLORS.RED, pub3Off.fields);
+  check('offline hides the version and shows dash players', pub3Off.fields.length === 3 && pub3Off.fields[2].value === '—' && pub3Off.color === COLORS.RED, pub3Off.fields);
   await bridge3.close();
 
   // ---- console command from Discord

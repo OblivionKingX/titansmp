@@ -124,7 +124,7 @@ async function testRoles() {
   check('roles: DM click gets a private notice', i3.replies[0].embeds[0].data.description.includes('inside the server'));
 
   // Prefix commands
-  check('prefix: ?ip has IP and status channel', roles.prefixReplyText('ip', {}).description.includes('`play.obsidiannetwork.sryze.cc`') && roles.prefixReplyText('ip', {}).description.includes('<#1581015591173496842>') && !roles.prefixReplyText('ip', {}).description.includes('is online!'));
+  check('prefix: ?ip has Java IP, Bedrock IP, port and status channel', roles.prefixReplyText('ip', {}).description.includes('`play.obsidiannetwork.sryze.cc`') && roles.prefixReplyText('ip', {}).description.includes('`bedrock.obsidiannetwork.sryze.cc`') && roles.prefixReplyText('ip', {}).description.includes('`443`') && roles.prefixReplyText('ip', {}).description.includes('<#1581015591173496842>') && !roles.prefixReplyText('ip', {}).description.includes('is online!'));
   check('prefix: ?rules points to #rules', roles.prefixReplyText('rules', {}).description.includes('<#1581015587851604089>'));
   check('prefix: ?ticket and ?tickets', roles.prefixReplyText('ticket', {}).description.includes('<#1581015613013368933>') && roles.prefixReplyText('tickets', {}).description.includes('Open a Ticket'));
   check('prefix: ?info updated text', roles.prefixReplyText('info', {}).description.includes('<#1581015589458280579>') && roles.prefixReplyText('info', {}).description.includes('status'));
@@ -141,7 +141,7 @@ async function testRoles() {
     reply: async (opts) => { replies.push(opts); }
   };
   const handled = await roles.handlePrefixCommand(msg, { settings: { guildId: 'g1' }, log: quiet });
-  check('prefix: ?ip replies with Server IP embed', handled === true && replies.length === 1 && replies[0].embeds[0].data.title === 'Server IP' && replies[0].embeds[0].data.description.includes('play.obsidiannetwork.sryze.cc'), replies[0] && replies[0].embeds[0].data);
+  check('prefix: ?ip replies with Server IP embed and both addresses', handled === true && replies.length === 1 && replies[0].embeds[0].data.title === 'Server IP' && replies[0].embeds[0].data.description.includes('play.obsidiannetwork.sryze.cc') && replies[0].embeds[0].data.description.includes('bedrock.obsidiannetwork.sryze.cc') && replies[0].embeds[0].data.description.includes('443'), replies[0] && replies[0].embeds[0].data);
   await roles.handlePrefixCommand(msg, { settings: { guildId: 'g1' }, log: quiet });
   check('prefix: cooldown stops a second reply', replies.length === 1);
   check('prefix: bot messages ignored', (await roles.handlePrefixCommand(Object.assign({}, msg, { author: { id: 'b1', bot: true } }), { settings: { guildId: 'g1' }, log: quiet })) === false);

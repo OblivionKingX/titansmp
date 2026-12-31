@@ -92,7 +92,9 @@ const MC = {
   punishChannelId: process.env.DISCORD_MC_PUNISH_CHANNEL_ID || '1586023108853375129',
   statusChannelId: process.env.DISCORD_MC_STATUS_CHANNEL_ID || '1586023110690218096',
   publicStatusChannelId: process.env.DISCORD_MC_PUBLIC_STATUS_CHANNEL_ID || '1581015591173496842', // public #server-status (Verified members)
-  serverIp: process.env.MC_SERVER_IP || 'play.obsidiannetwork.sryze.cc', // join address in the public status message
+  serverIp: process.env.MC_SERVER_IP || 'play.obsidiannetwork.sryze.cc', // Java join address in the public status message and ?ip
+  bedrockIp: process.env.MC_BEDROCK_IP || 'bedrock.obsidiannetwork.sryze.cc', // Bedrock join address in the public status message and ?ip
+  bedrockPort: process.env.MC_BEDROCK_PORT || '443', // Bedrock port (Geyser)
   eventsChannelId: process.env.DISCORD_EVENTS_CHANNEL_ID || '1581015600426258515', // #events in NEWS (big events)
   bossChannelId: process.env.DISCORD_MC_BOSS_CHANNEL_ID || '1587284540194291813', // #bosses in NEWS (boss spawns and defeats)
   eventsRoleId: process.env.DISCORD_EVENTS_ROLE_ID || '1586023094252863568', // Events
@@ -109,6 +111,8 @@ const MC = {
 const COMMUNITY = {
   guildId: GUILD_ID,
   serverIp: MC.serverIp,
+  bedrockIp: MC.bedrockIp,
+  bedrockPort: MC.bedrockPort,
   ticketsChannelId: process.env.DISCORD_TICKETS_CHANNEL_ID || '1581015613013368933', // #tickets panel
   ticketsCategoryId: process.env.DISCORD_TICKETS_CATEGORY_ID || '1584988151481634936', // TICKETS category
   ticketLogChannelId: process.env.DISCORD_TICKET_LOG_CHANNEL_ID || '1584988549525274735', // #log-tickets

@@ -43,7 +43,9 @@ const PREFIX_DEFAULTS = {
   verifyChannelId: '1587499529090113626',
   infoChannelId: '1581015589458280579',
   statusChannelId: '1581015591173496842',
-  serverIp: 'play.obsidiannetwork.sryze.cc'
+  serverIp: 'play.obsidiannetwork.sryze.cc',
+  bedrockIp: 'bedrock.obsidiannetwork.sryze.cc',
+  bedrockPort: '443'
 };
 
 function roleButtons(settings = {}) {
@@ -73,7 +75,7 @@ function prefixReplyText(command, settings = {}) {
     case 'ip':
       return {
         title: 'Server IP',
-        description: `**Server:** ObsidianNetwork\n\n**IP:** \`${s.serverIp}\`\n**Version:** Java 1.21.11\n\nLive status and players online: <#${s.statusChannelId}>`
+        description: `**Server:** ObsidianNetwork\n\n**Java IP:** \`${s.serverIp}\`\n**Bedrock IP:** \`${s.bedrockIp}\` (port \`${s.bedrockPort}\`)\n**Version:** Java 1.21.11 · Bedrock cross-play\n\nLive status and players online: <#${s.statusChannelId}>`
       };
     case 'rules':
       return { title: 'Server Rules', description: `Read the server rules here: <#${s.rulesChannelId}>.\nYou must accept them before you can chat.` };

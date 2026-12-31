@@ -39,6 +39,8 @@ const MAX_BODY = 64 * 1024;
 const EVENTS_BUTTON_ID = 'events_role_toggle';
 const PUBLIC_STATUS_TITLE = 'Server Status';
 const DEFAULT_SERVER_IP = 'play.obsidiannetwork.sryze.cc';
+const DEFAULT_BEDROCK_IP = 'bedrock.obsidiannetwork.sryze.cc';
+const DEFAULT_BEDROCK_PORT = '443';
 const PUBLIC_STATUS_REFRESH_MS = 5 * 60 * 1000; // refresh the pinned public status at least this often
 const ALLOWED_TYPES = new Set([
   'chat', 'console', 'punish', 'boss_spawn', 'boss_defeat',
@@ -226,16 +228,19 @@ function offlineEmbed(description) {
   return embed(RED, 'Server Offline', description || 'The Minecraft server is offline.');
 }
 
-/** Public status embed for the public #server-status channel: status, IP, players and version. */
-function buildPublicStatusEmbed({ online, players, version, ip, now = Date.now() } = {}) {
+/** Public status embed for the public #server-status channel: status, Java IP, Bedrock IP, players and version. */
+function buildPublicStatusEmbed({ online, players, version, ip, bedrockIp, bedrockPort, now = Date.now() } = {}) {
   const isOnline = Boolean(online);
   const address = clean(String(ip || DEFAULT_SERVER_IP), 100) || DEFAULT_SERVER_IP;
+  const bedrockAddress = clean(String(bedrockIp || DEFAULT_BEDROCK_IP), 100) || DEFAULT_BEDROCK_IP;
+  const bedrockPortNumber = clean(String(bedrockPort || DEFAULT_BEDROCK_PORT), 10) || DEFAULT_BEDROCK_PORT;
   const text = isOnline
     ? '**Online** · The server is open. Copy the IP and join the game!'
     : '**Offline** · The server is offline or restarting. Try again soon.';
   const e = embed(isOnline ? GREEN : RED, PUBLIC_STATUS_TITLE, `${text}\nUpdated <t:${Math.floor(Number(now) / 1000)}:R>`);
   e.addFields(
     { name: 'Server IP', value: `\`${address}\``, inline: true },
+    { name: 'Bedrock IP', value: `\`${bedrockAddress}\` · port \`${bedrockPortNumber}\``, inline: true },
     { name: 'Players online', value: isOnline && players != null ? String(players) : '—', inline: true }
   );
   if (isOnline && version) e.addFields({ name: 'Version', value: clean(String(version), 60), inline: true });
@@ -521,13 +526,15 @@ function createMcBridge({ client, settings, sendRcon, closeRcon, log: logTarget 
     const players = online && lastPlayerCount != null ? lastPlayerCount : null;
     const version = online ? serverVersion : '';
     const ip = settings.serverIp || DEFAULT_SERVER_IP;
-    const signature = `${online ? 'online' : 'offline'}|${players == null ? '' : players}|${version}|${ip}`;
+    const bedrockIp = settings.bedrockIp || DEFAULT_BEDROCK_IP;
+    const bedrockPort = String(settings.bedrockPort || DEFAULT_BEDROCK_PORT);
+    const signature = `${online ? 'online' : 'offline'}|${players == null ? '' : players}|${version}|${ip}|${bedrockIp}|${bedrockPort}`;
     const stale = Date.now() - lastPublicStatusAt > PUBLIC_STATUS_REFRESH_MS;
     if (!force && !stale && publicStatusMessageId && signature === publicStatusSignature) return;
     const ch = await getChannel(channelId);
     if (!ch || !ch.messages) return;
 
-    const embedObj = buildPublicStatusEmbed({ online, players, version, ip });
+    const embedObj = buildPublicStatusEmbed({ online, players, version, ip, bedrockIp, bedrockPort });
     let message = null;
     if (publicStatusMessageId) {
       try {
